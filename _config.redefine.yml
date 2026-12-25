@@ -45,6 +45,9 @@ navbar:
     Categories:
       path: /categories/
       icon: fa-solid fa-folder
+    友链:
+      path: /friends/
+      icon: fa-solid fa-link
     我的:
       icon: fa-regular fa-user
       submenus:

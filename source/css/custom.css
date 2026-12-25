@@ -24,3 +24,35 @@
     line-height: 1.35;
   }
 }
+
+/* Redefine uses square avatars. Give the wide TUSHER wordmark a dark tile. */
+.friends-link-container a[href="https://tusher.cn/"] > div {
+  gap: 0.75rem !important;
+  padding-right: 0.75rem;
+}
+
+.friends-link-container div:has(> img[src="/images/tusher-reverse.svg"]) {
+  flex: 0 0 clamp(5.5rem, 25vw, 8rem);
+  align-self: stretch;
+  height: auto !important;
+  background: #192435;
+}
+
+.friends-link-container img[src="/images/tusher-reverse.svg"] {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 4rem;
+  padding: 0.625rem;
+  object-fit: contain;
+}
+
+.friends-link-container .ellipsis {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 800px) {
+  .friends-link-container > ul {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
