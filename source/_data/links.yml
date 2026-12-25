@@ -1,5 +1,9 @@
 - links_category: 朋友们
   list:
+    - name: Sigma的博客
+      link: https://s1gma0.github.io/
+      avatar: /images/sigma.jpeg
+      description: "喜欢二次猿のSigma男人！"
     - name: 拓式集团（TUSHER）
       link: https://tusher.cn/
       avatar: /images/tusher-reverse.svg
