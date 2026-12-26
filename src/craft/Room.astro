@@ -187,7 +187,9 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <div class="paper">
         <div class="binding">
           <button class="back" aria-label="返回列表" hidden data-i18n>
-            ←
+            <svg aria-hidden="true" viewBox="0 0 18 16" shape-rendering="crispEdges">
+              <path fill="currentColor" d="M6 1h2v4h7v2h2v7h-3V8H8v4H6v-2H4V8H2V6H0V5h2V4h2V2h2z" />
+            </svg>
           </button>
           <h1 id="panel-title"></h1>
           <button
@@ -203,7 +205,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             ×
           </button>
         </div>
-        <section id="listing">
+        <section id="listing" class="listing-page">
           <div class="index-shade" aria-hidden="true"></div>
           <div class="leaf index-leaf" id="book-index" role="navigation" aria-labelledby="index-label">
             <div class="book-mark" aria-hidden="true"></div>
@@ -247,9 +249,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
                 data-i18n
               />
             </div>
-            <div class="turn-stack">
-              <div class="titles"></div>
-            </div>
+            <div class="titles"></div>
             <nav class="pagination" aria-label="文章目录翻页" data-i18n>
               <button class="prev-page" aria-label="上一页" data-i18n>
                 <PageArrow />
@@ -261,15 +261,13 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             </nav>
           </div>
         </section>
-        <section id="reading" hidden>
-          <div class="turn-stack">
-            <div class="reading-spread">
-              <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
-                <h2 data-i18n>文章目录</h2>
-                <div class="chapter-links"></div>
-              </nav>
-              <article tabindex="0" aria-label="文章正文" data-i18n></article>
-            </div>
+        <section id="reading" class="reading-page" hidden>
+          <div class="reading-spread">
+            <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
+              <h2 data-i18n>文章目录</h2>
+              <div class="chapter-links"></div>
+            </nav>
+            <article tabindex="0" aria-label="文章正文" data-i18n></article>
           </div>
           <nav class="turn" aria-label="相邻文章" data-i18n>
             <button class="prev-post" data-i18n>

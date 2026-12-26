@@ -469,23 +469,51 @@ dialog[data-view='reading'] .paper {
   height: min(calc(97cqh - 20px), 1240px);
   max-height: none;
 }
+/* The section name is printed on the leaf. The corner tabs attach to the
+   cover, so the reader can still leave or close the book during either turn. */
 dialog[data-view='reading'] .binding {
-  padding: 5px clamp(10px, 1.6cqw, 22px);
-  gap: 10px;
-  border-bottom-width: 2px;
+  justify-content: center;
+  padding: 5px 60px;
+  background: linear-gradient(#c17a332b, transparent);
+  color: #713621;
+  border-bottom: 3px double #bd8244;
 }
 dialog[data-view='reading'] .binding h1 {
-  font-size: 18px;
+  font-size: 17px;
+  line-height: 32px;
+  text-shadow: 0 1px #ffefc5;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
-  margin-right: auto;
+  letter-spacing: 0.09em;
+}
+dialog[data-view='reading'] .binding h1::before,
+dialog[data-view='reading'] .binding h1::after {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #b26e34;
+  margin: 0 12px 3px;
 }
 dialog[data-view='reading'] .binding button {
-  flex-shrink: 0;
+  position: absolute;
+  z-index: 6;
+  top: 0;
   margin: 0;
+  height: 39px;
+  box-shadow: inset 0 3px #eda757, inset 0 -3px #68271d, 0 3px #422017;
 }
-#reading {
+dialog[data-view='reading'] :is(.back, .close) {
+  width: 42px;
+}
+dialog[data-view='reading'] .back { left: 0; }
+dialog[data-view='reading'] .back svg { width: 19px; height: 17px; }
+dialog[data-view='reading'] .close { right: 0; }
+dialog[data-view='reading'] .outline-toggle { right: 48px; }
+.reading-page {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -529,6 +557,8 @@ dialog:is([data-view='listing'], [data-view='friends']) .binding {
   background: none;
   border: 0;
 }
+/* Keep the corner clasp above the outgoing sheet in both directions. */
+dialog[data-view='listing'] .binding { z-index: 6; }
 dialog:is([data-view='listing'], [data-view='friends']) .close {
   pointer-events: auto;
   position: absolute;
@@ -552,7 +582,7 @@ dialog[data-view='listing'] .paper {
     0 7px #d48e44;
   max-height: calc(96cqh - 24px);
 }
-#listing {
+.listing-page {
   display: grid;
   grid-template-columns: 36% 64%;
   padding: 0;
@@ -751,7 +781,7 @@ article {
 .index-heading {
   position: relative;
 }
-.compact-book #listing {
+.compact-book .listing-page {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   position: relative;
@@ -760,10 +790,10 @@ article {
   isolation: isolate;
 }
 /* Browsers resolve touch gestures up to the closest scrolling container. */
-.compact-book :is(#listing, .titles, .chapters) {
+.compact-book :is(.listing-page, .titles, .chapters) {
   touch-action: pan-y;
 }
-body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
+body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
   touch-action: pan-x;
 }
 .compact-book .leaf {
@@ -915,43 +945,21 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
   padding: 6px clamp(14px, 2.4cqw, 36px) 8px;
   border-top: 1px solid #c78b4e;
 }
-/* Keep the curled corner and its moving shadow inside the current page. */
-.turn-stack {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  display: flex;
-  position: relative;
+/* The moving layer spans the complete inside of the cover. It has no live
+   controls. All input stays with the original page underneath. */
+.titles { min-width: 0; }
+.turned-paper, .paper-curl {
+  position: absolute;
+  pointer-events: none;
   overflow: clip;
-  isolation: isolate;
+  z-index: 4;
 }
-.turn-stack > .titles {
-  min-width: 0;
-}
-.turned-paper,
-.turn-sheet,
-.turn-under {
-  background: linear-gradient(90deg, #ac602a22, transparent 5%, transparent 96%, #b2702322), var(--paper);
-  pointer-events: none;
-  position: relative;
-}
-.paper-curl {
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-}
-.turn-stack > .turned-paper {
-  position: absolute;
-  overflow: hidden;
-}
-.turn-sheet {
-  z-index: 1;
-  will-change: clip-path;
-}
-.turn-under {
-  z-index: 0;
-}
-#reading article[aria-busy=true] {
+.turned-paper { will-change: clip-path; }
+.paper-curl { z-index: 5; }
+dialog.turning :is(.reading-spread, .titles) { pointer-events: none; }
+dialog.turning .turn button[data-preview]::after { display: none; }
+dialog.turning .turned-paper .leaf > * { animation: none; }
+.reading-page article[aria-busy=true] {
   cursor: progress;
 }
 .page-arrow {
@@ -961,7 +969,7 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
   flex: none;
   filter: drop-shadow(0 2px #55260f55);
 }
-:is(.prev-post, .prev-page) .page-arrow {
+:is(.turn, .pagination) button:first-child .page-arrow {
   transform: scaleX(-1);
 }
 .pagination button,
@@ -1414,7 +1422,7 @@ dialog.arrived::backdrop {
   .tooltip, .turn button[data-preview]:is(:hover, :focus-visible)::after {
     animation: ink-in 145ms ease-out both;
   }
-  dialog.arrived:not(.desk) .leaf > :not(.book-mark, .turned-paper, .turn-sheet, .turn-under) {
+  dialog.arrived:not(.desk) .leaf > :not(.book-mark) {
     animation: ink-in 175ms ease-out both;
   }
   @keyframes ink-in {
@@ -1529,6 +1537,9 @@ dialog.arrived::backdrop {
   display: none;
 }
 @container craft (max-width: 820px) {
+  dialog[data-view='reading'] .binding {
+    padding-inline: min(132px, 31cqw);
+  }
   .binding .outline-toggle {
     display: block;
   }
@@ -1555,9 +1566,8 @@ dialog.arrived::backdrop {
 }
 
 @container craft (max-height: 520px) {
-  dialog[data-view='reading'] .binding {
-    padding: 2px 10px;
-  }
+  dialog[data-view='reading'] .binding { padding-block: 2px; }
+  dialog[data-view='reading'] .binding button { height: 35px; }
   .turn {
     gap: 6px;
     padding: 3px 10px 5px;

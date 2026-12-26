@@ -44,7 +44,7 @@ export function foldGeometry(w: number, h: number, progress: number) {
       });
     }
   }
-  return { face, edge, nx, ny, offset, radius };
+  return { face, back, edge, nx, ny, offset, radius };
 }
 
 // The live DOM carries the printed face. Draw only the exposed reverse side,
@@ -55,11 +55,12 @@ export function paintCurl(
   h: number,
   progress: number,
   night: boolean,
+  reverse = false,
 ) {
   c.clearRect(0, 0, w, h);
-  if (progress <= 0) return 'none';
-  if (progress >= 1) return 'inset(100%)';
-  const { face, edge, nx, ny, offset, radius } = foldGeometry(w, h, progress);
+  if (progress <= 0) return reverse ? 'inset(100%)' : 'none';
+  if (progress >= 1) return reverse ? 'none' : 'inset(100%)';
+  const { face, back, edge, nx, ny, offset, radius } = foldGeometry(w, h, progress);
   const gradient = (from: number, to: number) =>
     c.createLinearGradient(
       nx * (offset + from),
@@ -93,5 +94,8 @@ export function paintCurl(
   c.lineWidth = 1.3;
   c.stroke();
   c.restore();
-  return 'polygon(' + face.map(({ x, y }) => x + 'px ' + y + 'px').join(',') + ')';
+  // Keep the live page unclipped in both directions. On a reverse turn the
+  // departing page occupies the opposite half-plane behind the lifted leaf.
+  const visible = reverse ? back : face;
+  return 'polygon(' + visible.map(({ x, y }) => x + 'px ' + y + 'px').join(',') + ')';
 }

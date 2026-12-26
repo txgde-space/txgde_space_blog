@@ -10,6 +10,7 @@ const {
     theme,
     tiltTracker,
     cameraAxis,
+    departingPage,
     foldGeometry,
     paintCurl,
     paperAngle,
@@ -409,6 +410,8 @@ for (const [w, h] of [
   }
   assert.equal(paintCurl(surface, w, h, 0, false), 'none');
   assert.equal(paintCurl(surface, w, h, 1, false), 'inset(100%)');
+  assert.equal(paintCurl(surface, w, h, 1, false, true), 'none');
+  assert.equal(paintCurl(surface, w, h, 0, false, true), 'inset(100%)');
 }
 {
   const move = cameraAxis();
@@ -542,6 +545,29 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const $ = (s) => document.querySelector(s);
   const canvas = $('#world');
   const shell = $('.room');
+  // Use the actual room markup, including the header and full footer. Never
+  // duplicate the fixed controls, hidden panels or IDs in the departing page.
+  for (const [id, body, expected] of [
+    ['reading', 'article', ['.binding h1', '.chapter-nav', '.turn span', '.turn .page-arrow']],
+    [
+      'listing',
+      '.titles',
+      ['.chapter-heading', '.index-leaf', '.pagination span', '.pagination .page-arrow'],
+    ],
+  ]) {
+    const paper = $('.paper').cloneNode(true);
+    const section = paper.querySelector('#' + id);
+    section.hidden = false;
+    const content = section.querySelector(body);
+    content.innerHTML = '<b id="example">Previous</b>';
+    const leaf = departingPage(paper, section, content);
+    assert.equal(leaf.getAttribute('aria-hidden'), 'true');
+    assert.ok(leaf.inert);
+    assert.ok(!leaf.querySelector('[id], .binding button, [data-component]'));
+    assert.equal(leaf.querySelectorAll('section').length, 1);
+    assert.equal(leaf.querySelector(body).textContent, 'Previous');
+    for (const selector of expected) assert.ok(leaf.querySelector(selector), selector);
+  }
   const loadingCanvas = $('#generation canvas');
   assert.ok(shell.hasAttribute('inert') && loadingCanvas.hidden);
   assert.ok(!$('.shelf-signs button:not([hidden])'));
