@@ -50,7 +50,14 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     {navigation.rss && <link rel="alternate" type="application/rss+xml" href={navigation.rss} />}
   </head>
   <body>
-    <main class="room" aria-label="方块书房">
+    <noscript>书房需要启用 JavaScript。</noscript>
+    {theme.loading && (
+      <div id="generation" role="status" aria-label="正在生成世界">
+        <span aria-hidden="true"></span>
+        <canvas aria-hidden="true" hidden></canvas>
+      </div>
+    )}
+    <main class="room" inert aria-label="方块书房">
       <canvas
         id="world"
         aria-label="点书架浏览分类和标签，点桌上的书查看最新文章，点放大镜搜索。"
@@ -88,7 +95,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <ProjectRack {projects} interval={theme.projects?.interval} />
       <div class="shelf-signs">
         {shelfNames.map((name, i) => (
-          <button data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>
+          <button hidden data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>
             {name}
           </button>
         ))}
@@ -110,7 +117,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景">
         ↶ 全景
       </button>
-      <noscript>书房需要启用 JavaScript。</noscript>
     </main>
     <dialog aria-labelledby="panel-title" id="panel">
       <div class="paper">

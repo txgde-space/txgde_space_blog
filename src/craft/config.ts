@@ -31,6 +31,7 @@ export type CraftConfig = {
   features?: Partial<Record<Tool, boolean>>;
   scene?: {
     lighting?: 'day' | 'night' | 'auto';
+    loading?: boolean;
     parallax?: boolean;
     pins?: Tool[];
     hotbar?: Tool[];
@@ -121,6 +122,7 @@ export function defineCraftConfig(input: CraftConfig) {
     navigation: navigation ?? {},
     friends: input.friends ?? [],
     enabled,
+    loading: scene?.loading ?? true,
     hotbar: select(scene?.hotbar ?? []),
     linkBar: scene?.hotbar !== undefined ? [] : linkBar,
     pins: select(scene?.pins ?? ['shelf', 'map', 'book', 'projects']).map((item) => ({

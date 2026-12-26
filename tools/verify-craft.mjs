@@ -3,6 +3,7 @@ import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+import { prepareWorld } from '../src/craft/generation.ts';
 import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
 import { inscription } from '../src/craft/runes.ts';
@@ -18,6 +19,17 @@ import theme from '../craft.config.ts';
 import { defineCraftConfig } from '../src/craft/config.ts';
 import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
+// A missing or stalled web font must not keep the shell invisible.
+assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, false);
+{
+  const { document } = parseHTML('<main inert></main>');
+  const room = document.querySelector('main');
+  document.fonts = { load: () => new Promise(() => {}) };
+  const boot = prepareWorld(room, false);
+  assert.equal(boot(100, {}, false), false);
+  assert.equal(boot(1700, {}, false), true);
+  assert.ok(!room.hasAttribute('inert'));
+}
 // The sun rises on the left, reaches the top at noon and sets on the right.
 assert.equal(clockSize.w / clockSize.h, 14 / 15);
 const dial = createCanvas(clockSize.w, clockSize.h).getContext('2d');
@@ -363,7 +375,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const { document, Event } = parseHTML(source);
   const $ = (s) => document.querySelector(s);
   const canvas = $('#world');
-  assert.equal(document.querySelectorAll('canvas').length, 1);
+  const shell = $('.room');
+  const loadingCanvas = $('#generation canvas');
+  assert.ok(shell.hasAttribute('inert') && loadingCanvas.hidden);
+  assert.ok(!$('.shelf-signs button:not([hidden])'));
+  const splash = createCanvas(1280, 720);
+  loadingCanvas.getContext = () => splash.getContext('2d');
   assert.ok(!$('.slot'));
   assert.deepEqual(
     [...document.querySelectorAll('header nav > *')].map((el) => el.dataset.act),
@@ -395,9 +412,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const create = document.createElement.bind(document);
   document.createElement = (tag) => (tag === 'canvas' ? createCanvas(1, 1) : create(tag));
   canvas.getContext = () => buffer.getContext('2d');
-  Object.defineProperties(canvas, { clientWidth: { value: 1280 }, clientHeight: { value: 720 } });
+  let layoutWidth = 0;
+  Object.defineProperties(canvas, {
+    clientWidth: { get: () => layoutWidth },
+    clientHeight: { value: 720 },
+  });
   canvas.setPointerCapture = () => {};
-  let frame;
+  let raf;
+  const frame = (t) => raf(t + 1300);
   const storage = new Map();
   const dlg = $('dialog');
   dlg.showModal = () => {
@@ -408,7 +430,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     dlg.open = false;
     dlg.dispatchEvent(new Event('close'));
   };
-  let reduced = true;
+  let reduced = source !== html;
   const resize = [];
   const env = {
     document,
@@ -428,7 +450,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
         return reduced;
       },
     }),
-    requestAnimationFrame: (fn) => (frame = fn),
+    requestAnimationFrame: (fn) => (raf = fn),
     location: new URL('http://localhost/craft/'),
     fetch: async (url) => new Response(read('dist' + decodeURIComponent(url) + 'index.html')),
   };
@@ -437,7 +459,34 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     ? read('dist' + module.getAttribute('src'))
     : module.textContent;
   new Function(...Object.keys(env), script)(...Object.values(env));
+  raf(40);
+  assert.ok(shell.hasAttribute('inert') && loadingCanvas.hidden);
+  layoutWidth = 1280;
+  if (!reduced) {
+    raf(100);
+    assert.ok(shell.hasAttribute('inert') && !loadingCanvas.hidden);
+    const start = splash.toBuffer('image/png');
+    layoutWidth = 420;
+    raf(600);
+    assert.equal(loadingCanvas.width, 420);
+    assert.equal(canvas.width, 420);
+    layoutWidth = 1280;
+    assert.ok(!start.equals(splash.toBuffer('image/png')));
+    assert.ok(shell.hasAttribute('inert'));
+    raf(1050);
+    assert.equal(loadingCanvas.width, 1280);
+    assert.ok(shell.hasAttribute('inert'));
+    raf(1200);
+    assert.ok(!shell.hasAttribute('inert') && Number($('#generation').style.opacity) < 1);
+    assert.ok($('.pin:not([hidden])').style.transform);
+    assert.ok($('.shelf-signs button').style.transform);
+    raf(1320);
+    assert.ok(!$('#generation'));
+    reduced = true;
+  }
   frame(100);
+  assert.ok(!shell.hasAttribute('inert') && !$('#generation'));
+  assert.equal(document.querySelectorAll('canvas').length, 1);
   const frames = [...document.querySelectorAll('.project-rack a')];
   assert.ok(frames.length > 3);
   const visibleProjects = () =>
@@ -902,6 +951,6 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

@@ -38,6 +38,46 @@ a:focus-visible {
   outline: 3px solid #ffec86;
   outline-offset: 4px;
 }
+/* Keep layout measurable, but never expose the shell before its first paint. */
+.room[inert] {
+  visibility: hidden;
+}
+#generation {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: #151321;
+}
+#generation span {
+  width: 8px;
+  height: 8px;
+  background: #a1ed71;
+  box-shadow: -14px 0 #53933c, 14px 0 #53933c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #generation span {
+    animation: preparing 700ms steps(3) infinite alternate;
+  }
+  @keyframes preparing {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+  }
+}
+#generation canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+noscript {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  padding: 2rem;
+  background: #231823;
+}
 .room,
 #world,
 .pins {

@@ -1,3 +1,4 @@
+import { prepareWorld } from './generation';
 import { RackScroll } from './carousel';
 import { uptime } from './time';
 import { connectOutline } from './outline';
@@ -463,6 +464,7 @@ let destX = 0,
   target: Hit['id'] | undefined;
 let flight: Flight | undefined;
 const roomUI = get('.room');
+let loading: ReturnType<typeof prepareWorld> | undefined = prepareWorld(roomUI, state.night);
 const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
@@ -623,6 +625,7 @@ function reset() {
   destX = destY = 0;
 }
 document.addEventListener('keydown', (e) => {
+  if (loading) return;
   if (flight) {
     if (e.key === 'Escape') stopFlight();
     return;
@@ -648,7 +651,10 @@ window.addEventListener('pagehide', saveScroll);
 function clamp(n: number, a: number, b: number) {
   return Math.max(a, Math.min(b, n));
 }
-let ratio = 1;
+let initialPaint = true;
+let ratio = 1,
+  layoutWidth = 0,
+  layoutHeight = 0;
 function scale() {
   return Math.max(
     canvas.width / 758,
@@ -662,6 +668,10 @@ function limit() {
 function size() {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
+  if (!w || !h) return;
+  initialPaint = !!loading;
+  layoutWidth = w;
+  layoutHeight = h;
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
@@ -872,6 +882,20 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const slow = reduced.matches;
+  if (loading) {
+    if (canvas.clientWidth !== layoutWidth || canvas.clientHeight !== layoutHeight) size();
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    if (initialPaint) {
+      room.draw(c, state, canvas.width, canvas.height, names);
+      badges();
+      initialPaint = false;
+    }
+    if (loading(now, canvas, slow)) {
+      loading = undefined;
+      if (canvas.width / canvas.height < 1.38) tell('左右拖动，看看书架和地图');
+    }
+    return;
+  }
   const ease = slow ? 1 : 1 - Math.exp(-dt * 7);
   const move = (value: number, goal: number) =>
     Math.abs(value - goal) < 0.001 ? goal : value + (goal - value) * ease;
@@ -908,4 +932,3 @@ function frame(now: number) {
   badges();
 }
 requestAnimationFrame(frame);
-if (canvas.width / canvas.height < 1.38) tell('左右拖动，看看书架和地图');

@@ -269,6 +269,16 @@ function blade(c: Ctx, t: number, night: boolean) {
   rect(c, 304, 143, 5, 5, '#633d35');
   rect(c, 305, 144, 3, 3, '#df9756');
 }
+// A wider view of the landscape outside the window, without the room layers.
+export function paintPanorama(c: Ctx, night: boolean) {
+  c.save();
+  c.translate(-152, -31);
+  sky(c, night);
+  mountain(c, night);
+  valley(c, night);
+  blade(c, 0, night);
+  c.restore();
+}
 function board(
   c: Ctx,
   x: number,
