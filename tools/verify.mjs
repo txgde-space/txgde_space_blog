@@ -21,7 +21,9 @@ for (const file of files) {
   assert.equal(canonical.origin, origin);
   assert.equal(resolve(canonical), file);
   assert.equal($('script[src="/js/site-counter.js"]').length, 1);
+  for (const key of ['site_pv', 'site_uv']) assert.equal($('#busuanzi_value_' + key).length, 1, file);
   if ($('[data-pagefind-body]').length) {
+    assert.equal($('#busuanzi_value_page_pv').length, 1, file);
     expected.add(file);
     assert.ok($('.prose').text().trim().length || $('.prose img').length, file);
     assert.ok($('meta[name=description]').attr('content')?.trim());
@@ -49,6 +51,13 @@ for (const { path, title } of legacy) {
   const $ = html(path);
   assert.equal($('meta[property="og:title"]').attr('content'), title);
 }
+const home = html('index.html');
+assert.equal(home('#world').length, 1);
+assert.deepEqual(
+  new Set(JSON.parse(home('#books').text()).map(({ url }) => resolve(new URL(url, origin)))),
+  expected,
+);
+assert.ok(home('a[href="/posts/"]').length);
 assert.equal(previews.length, expected.size);
 assert.deepEqual(new Set(previews), expected);
 const feed = load(read('dist/rss.xml'), { xml: true });

@@ -15,7 +15,7 @@ import { classic } from '../../craft.config';
 export const name = classic.title;
 export { avatar, summary } from '../../craft.config';
 export const pageSize = classic.pageSize;
-export const pageUrl = (n: number) => (n === 1 ? '/' : '/page/' + n + '/');
+export const pageUrl = (n: number) => (n === 1 ? '/posts/' : '/page/' + n + '/');
 export const tagUrl = (tag: string) => '/tags/' + encodeURIComponent(tag.replace(/^\./, '')) + '/';
 export const categoryUrl = (label: string) =>
   '/categories/' + label.split('/').map(encodeURIComponent).join('/') + '/';

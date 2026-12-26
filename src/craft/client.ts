@@ -171,7 +171,7 @@ let screen = 'shelf',
   book = -1,
   categoryScroll = 0,
   loadId = 0;
-const contents = new Map<number, HTMLElement>();
+const contents = new Map<number, { body: HTMLElement; canonical: string }>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
 const sections = all('#panel .paper > section');
@@ -397,9 +397,8 @@ async function read(i: number) {
     if (!contents.has(i)) {
       const res = pages ? new Response(pages[i]) : await fetch(p.url);
       if (!res.ok) throw Error();
-      const el = new DOMParser()
-        .parseFromString(await res.text(), 'text/html')
-        .querySelector<HTMLElement>('.reading .prose');
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      const el = doc.querySelector<HTMLElement>('.reading .prose');
       if (!el) throw Error();
       el.querySelectorAll('script,style,iframe,object,embed').forEach((node) => node.remove());
       el.querySelectorAll('a[href]').forEach((node) => {
@@ -410,11 +409,16 @@ async function read(i: number) {
       el.querySelectorAll('img').forEach((img) => {
         img.loading = 'lazy';
       });
-      contents.set(i, el);
+      contents.set(i, {
+        body: el,
+        canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || p.url,
+      });
     }
     if (id !== loadId || !panel.open) return;
     remember(p.url);
-    status.replaceWith(contents.get(i)!.cloneNode(true));
+    const { body, canonical } = contents.get(i)!;
+    status.replaceWith(body.cloneNode(true));
+    if (!pages) meta.dispatchEvent(new CustomEvent('craft:read', { bubbles: true, detail: { url: canonical } }));
     outline.build();
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });

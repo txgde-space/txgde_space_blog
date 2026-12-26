@@ -72,7 +72,7 @@ export function exerciseRoom(dist, file) {
   return { canvas, find, panel, options, tap, frame, buffer };
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  for (const file of ['dist/craft/index.html', ...process.argv.slice(2)]) {
+  for (const file of ['dist/index.html', ...process.argv.slice(2)]) {
     const { options } = exerciseRoom('dist', file);
     console.log(
       'Verified configured room:',

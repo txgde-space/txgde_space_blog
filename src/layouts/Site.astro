@@ -16,9 +16,7 @@ const { title, description = summary, article = false } = Astro.props;
 const { nav } = classic;
 const { siteInfo, navigation, site } = config;
 const active = (href: string) =>
-  href === '/'
-    ? Astro.url.pathname === '/' || Astro.url.pathname.startsWith('/page/')
-    : Astro.url.pathname.startsWith(href);
+  Astro.url.pathname.startsWith(href) || (href === '/posts/' && Astro.url.pathname.startsWith('/page/'));
 const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
 ---
 
@@ -94,6 +92,12 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
         </a>
       </div>
       <div class="legal">
+        {siteInfo?.counter === 'vercount' && (
+          <>
+            <span id="busuanzi_container_site_pv" style="display:none">访问量 <span id="busuanzi_value_site_pv"></span></span>
+            <span id="busuanzi_container_site_uv" style="display:none">访客数 <span id="busuanzi_value_site_uv"></span></span>
+          </>
+        )}
         {siteInfo?.records?.map(({ name, url }) => (
           <a href={url} target="_blank" rel="noopener noreferrer">
             {name}

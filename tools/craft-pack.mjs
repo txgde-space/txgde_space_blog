@@ -3,7 +3,7 @@ import { load } from 'cheerio';
 const file = (path) => fs.readFileSync('dist' + path, 'utf8');
 const uri = (path, type) =>
   'data:' + type + ';base64,' + fs.readFileSync('dist' + path).toString('base64');
-const $ = load(file(fs.existsSync('dist/craft/index.html') ? '/craft/index.html' : '/index.html'));
+const $ = load(file('/index.html'));
 const origin = new URL($('link[rel=canonical]').attr('href')).origin;
 const books = JSON.parse($('#books').text());
 const pages = books.map(({ url }) => {

@@ -15,7 +15,7 @@ export const classic = {
   title: 'Thouの空间',
   pageSize: 10,
   nav: [
-    ['首页', '/'],
+    ['文章', '/posts/'],
     ['归档', '/archives/'],
     ['分类', '/categories/'],
     ['标签', '/tags/'],
@@ -101,7 +101,7 @@ export default {
   letter: { url: '/friends/' },
   navigation: {
     rss: '/rss.xml',
-    links: [{ name: '关于本站', url: '/about/' }],
+    links: [{ name: '文章目录', url: '/posts/' }, { name: '关于本站', url: '/about/' }],
   },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
   // 组件目录自动发现。例：features: { cat: false }，components: { pot: { offset: [5, 0] } }

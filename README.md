@@ -1,6 +1,6 @@
 # Thou の空间 · Astro 版
 
-个人博客的独立设计分支 `design/astro`。使用 Astro、TypeScript、原生 CSS、Shiki 和 Pagefind。保留 Hexo 原有的文章、友链数据、日期路径和 RSS 地址。正式域名为 <https://blog.txgde.space>。原站仍在 `source` 分支。
+[Thou's Craft](https://blog.txgde.space/) 使用 AstroCraft 作为正式首页，文章列表在 [/posts/](https://blog.txgde.space/posts/)。使用 Astro、TypeScript、原生 CSS、Shiki 和 Pagefind。保留 Hexo 原有的文章、友链数据、日期路径和 RSS 地址。推送本仓库的 `source` 分支会触发 Vercel 生产部署。
 
 ## 在本机预览
 
@@ -35,7 +35,7 @@ cover: 4
 - `shortTitle` 用于列表和相邻文章导航，正文、分享标题和 RSS 保留完整标题。
 - `cover` 是文章配图的序号。0 对应潜艇，1 对应电脑，2 对应射电望远镜，3 对应货轮，4 对应窗边的猫，5 对应城堡。不填时由站点分配。
 - 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
-- 首页插画位于 `src/assets/twilight.png`，文章封面图集位于 `src/assets/covers.png`。[插画生成记录](docs/artwork.md) 包含原始提示词。
+- 文章列表页插画位于 `src/assets/twilight.png`，文章封面图集位于 `src/assets/covers.png`。[插画生成记录](docs/artwork.md) 包含原始提示词。
 - 全站样式在 `src/styles/site.css`，导航及页脚在 `src/layouts/Site.astro`，主页介绍在 `src/components/Hero.astro` 及 `src/lib/blog.ts`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。
 
@@ -43,11 +43,11 @@ cover: 4
 
 `npm run check` 执行类型检查、统计脚本测试、静态构建、中文索引、站内链接及资源检查、26 个原始永久链接测试、分页、RSS 与友链核对，再用内存 DOM 测试菜单、主题和搜索。浏览器里的搜索可用 Ctrl+K 或 ⌘K 打开。
 
-Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。迁移时可先预览独立分支，确认项目设置没有旧的 Hexo 构建覆盖项。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
+Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。构建和发布均无需 Hexo。原版最后一次提交为 `2b4e760`。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
 
 ## 主题维护
 
-共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/README.md#组件与自动发现)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
+共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.md#组件与自动发现)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
 
 - `npm run craft:audit` 查看当前配置和遗留引用。
 - `npm run check` 检查宿主站和当前配置下的书房启动。
@@ -56,7 +56,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 ## Thou's Craft · 互动书房
 
-预览路径为 [本机书房](http://127.0.0.1:4321/craft/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/craft.astro`。书架和地图使用博客的文章与友链数据。
+预览路径为 [本机书房](http://127.0.0.1:4321/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/index.astro`。书架和地图使用博客的文章与友链数据。
 
 书架由文章的分类、标签和发布日期自动生成。每层展示最多八本，点击书脊打开该分组的目录，木牌可打开完整索引。点第二层木牌浏览全部标签，点桌上摊开的书查看最新文章。目录每页六篇，按左右键翻页，点标题打开正文。友链地图「Steves & Alexs」以站点头像为中心，分别连向各个友链地标，所有友链在同一张地图上。滚轮可缩放。手机上左右拖动。底部物品栏可打开 GitHub、邮件和 RSS。个人主页仅在「关于我」中显示。按 / 搜书，Esc 关闭面板或重置视角。右上角切换昼夜。阅读位置和昼夜选择保存在本机浏览器，不会跨域同步。
 
@@ -68,9 +68,9 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thou-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thou-Craft.html` 测试两种版本的按钮与阅读流程。
 
-右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/README.md#项目展示框)。
+右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/docs/configuration.md#项目展示框)。
 
-窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/README.md#窗景)。
+窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.md#窗景)。
 
 普通版配置也在 `craft.config.ts`，其中 `classic` 指定普通版标题、每页篇数和导航，`author`、`avatar`、`summary`、`contact`、`siteInfo` 与书房共用。普通版关于页的文字在 [source/about/index.md](source/about/index.md)，友链指南中的站点名片在 [source/friends/index.md](source/friends/index.md) 手动维护。普通版布局与插画、正式站统计脚本的域名限制保留在宿主博客中，不随独立模板导出。
 
@@ -78,6 +78,12 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 窗台上的日月钟按访客设备的本地时间转动，悬停显示时分。地图下的木牌显示已运行天数，点开查看精确到秒的运行时长、文章数、访问量、访客数与备案链接。建站时间沿用原站的北京时间 2021 年 10 月 17 日 11:45:14。访问统计沿用正式域名的 Vercount 脚本，本机预览和单文件版不请求计数服务。
 
-书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/README.md#网络唱片机)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
+书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.md#网络唱片机)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
 
 运行 `npm run craft:starter -- ../astro-craft` 导出独立的 AstroCraft 主题，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或统计脚本。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。
+
+## 历史数据与统计
+
+旧站最后一次 Hexo 构建使用的域名与文章地址继续生效。保留 `source/_posts/` 的原文件名、日期和大小写。站点使用 Vercount。正式域名加载的 `static/js/site-counter.js` 负责站点访问量、访客数和独立文章页阅读量。书房内成功显示正文后发出 `craft:read`，按原文章的 canonical 地址记录一次阅读，沿用首页的访客身份。仅打开目录、搜索、预览和离线阅读不会增加文章阅读量。计数请求失败不影响正文。
+
+旧站已关闭 Twikoo，Git 仓库未包含评论数据库。不要将旧地址直接接入页面，后端情况见 [维护记录](docs/maintenance-2026-09.md)。

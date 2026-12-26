@@ -5,7 +5,7 @@ import { parseHTML, DOMParser } from 'linkedom';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as pagefind from '../dist/pagefind/pagefind.js';
 
-const { document, Event } = parseHTML(readFileSync('dist/index.html', 'utf8'));
+const { document, Event } = parseHTML(readFileSync('dist/posts/index.html', 'utf8'));
 const get = (s) => document.querySelector(s);
 const store = new Map();
 const storage = { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) };

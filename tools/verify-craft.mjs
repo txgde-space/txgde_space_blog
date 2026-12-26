@@ -144,7 +144,7 @@ for (const key of ['published', 'date', 'pubDate', 'pubDatetime']) {
   assert.deepEqual([entry.day, entry.categories, entry.tags], ['2022-11-30', ['生活'], ['秋天']]);
 }
 const read = (file) => fs.readFileSync(file, 'utf8');
-const html = read('dist/craft/index.html');
+const html = read('dist/index.html');
 const friends = parse(read('source/_data/links.yml')).flatMap((g) => g.list);
 const entries = JSON.parse(parseHTML(html).document.querySelector('#books').textContent);
 const names = Array.from(parseHTML(html).document.querySelectorAll('.shelf-signs button'), (el) =>
@@ -503,7 +503,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const frame = (t) => raf(t + 1300);
   const storage = new Map();
   const previousView = sceneOptions.windows[0];
-  const session = new Map([['craft:window:/craft/', previousView]]);
+  const session = new Map([['craft:window:/', previousView]]);
   const dlg = $('dialog');
   dlg.showModal = () => {
     if ($('.room').classList.contains('approaching')) assert.ok(dlg.classList.contains('arrived'));
@@ -515,8 +515,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   };
   let reduced = source !== html;
   const resize = [];
+  const reads = [];
+  document.addEventListener('craft:read', (e) => reads.push(e.detail.url));
   const env = {
     document,
+    CustomEvent: document.defaultView.CustomEvent,
     window: {
       addEventListener(event, handler) {
         if (event === 'resize') resize.push(handler);
@@ -535,7 +538,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       },
     }),
     requestAnimationFrame: (fn) => (raf = fn),
-    location: new URL('http://localhost/craft/'),
+    location: new URL('http://localhost/'),
     fetch: async (url) => new Response(read('dist' + decodeURIComponent(url) + 'index.html')),
   };
   const module = $('script[type=module]');
@@ -645,7 +648,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     for (let i = 0; i < sceneOptions.windows.length; i++) {
       await useProp('window');
       const id = canvas.dataset.scenery;
-      assert.equal(session.get('craft:window:/craft/'), id);
+      assert.equal(session.get('craft:window:/'), id);
       assert.equal($('.toast').textContent, scenery[id].title);
       seen.add(id);
     }
@@ -714,6 +717,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('book');
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
   await click('.item');
+  if (source === html) {
+    assert.equal(decodeURIComponent(new URL(reads.at(-1)).pathname), decodeURIComponent(entries[0].url));
+  } else assert.equal(reads.length, 0);
   const allPosts = entries.map((_, i) => i);
   checkNeighbors(allPosts, 0);
   const sections = [...document.querySelectorAll('article .prose :is(h1,h2,h3,h4,h5,h6)')];
