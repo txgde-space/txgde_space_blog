@@ -53,6 +53,6 @@ scripts.each((_, el) => {
     .removeAttr('src')
     .text(code.replace(/<\/script/gi, '<\\/script'));
 });
-const out = process.argv[2] || 'dist/Craft.html';
+const out = process.argv[2] || 'dist/AstroCraft.html';
 fs.writeFileSync(out, $.html());
 console.log('Bundled', pages.length, 'posts in', out);

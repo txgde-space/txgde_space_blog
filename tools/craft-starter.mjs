@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-const out = path.resolve(process.argv[2] || 'dist/astro-theme-craft');
+const out = path.resolve(process.argv[2] || 'dist/astro-craft');
 if (fs.existsSync(out)) throw Error('请指定一个新目录，避免覆盖已有站点');
 fs.cpSync('starter', out, { recursive: true });
 fs.cpSync('src/craft', path.join(out, 'src/craft'), { recursive: true });
@@ -25,7 +25,7 @@ const packages = [
   'vite',
 ];
 const pkg = {
-  name: 'astro-theme-craft',
+  name: 'astro-craft',
   version: '0.1.0',
   private: true,
   type: 'module',

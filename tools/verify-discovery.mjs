@@ -55,7 +55,7 @@ try {
 }`;
   save('craft.config.ts', config);
   room = build();
-  for (const { canvas, find, panel, tap } of [room, exerciseRoom(dist, path.join(dist, 'Craft.html'))]) {
+  for (const { canvas, find, panel, tap } of [room, exerciseRoom(dist, path.join(dist, 'AstroCraft.html'))]) {
     assert.equal(canvas.dataset.scenery, 'demo-sky');
     assert.equal(find('#demo-body').textContent, 'Test settings');
     assert.ok(find('#demo-overlay') && find('.slot[data-act=demo-button]'));

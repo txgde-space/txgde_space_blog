@@ -2,7 +2,7 @@ import type { CraftConfig } from './src/craft/config.ts';
 
 export default {
   site: {
-    title: 'Lakewood Craft',
+    title: 'AstroCraft',
     url: 'https://example.org',
     description: '一间湖畔书房，收藏笔记和旅行见闻。',
     lang: 'zh-CN',

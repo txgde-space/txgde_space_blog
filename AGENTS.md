@@ -1,4 +1,4 @@
-# Craft 主题维护规范
+# AstroCraft 主题维护规范
 
 适用于本仓库和由它导出的独立 Astro 主题。先查看 `package.json`、`craft.config.ts` 和当前改动。含 `starter/` 的仓库是宿主，导出版以书房作为首页。两者使用 Node 24 和 npm。
 
@@ -36,5 +36,5 @@
 1. 运行 `npm run craft:audit` 核对已发现的 ID、启用状态、入口和遗留引用。再运行 `npm run check`。审查命令不会访问项目或音乐接口，实际可见内容还要看构建结果。
 2. 宿主改动发现机制或扩展接口后运行 `npm run test:discovery`，它在临时独立模板中验证安装、配置、禁用和卸载。原博客的默认道具和文章数据齐全时，构建后运行 `npm run test:room` 验证完整交互。该套件依赖个人博客内容，独立版使用自己的 `npm run check`。
 3. 视觉改动检查桌面与窄屏、白天与夜间、减少动态效果和关闭恢复。禁用或移走包后检查绘制、热区、标牌、快捷键、面板和覆盖层。测试自定义包时还要检查打包后的单文件。
-4. `npm run craft:pack -- /tmp/Craft.html` 从已构建页面生成离线演示。宿主可运行 `node tools/verify-configured.mjs /tmp/Craft.html`。导出模板用 `npm run craft:starter -- <新目录>`，在导出目录核对依赖、说明与构建结果。独立模板不依赖宿主路径。
+4. `npm run craft:pack -- /tmp/AstroCraft.html` 从已构建页面生成离线演示。宿主可运行 `node tools/verify-configured.mjs /tmp/AstroCraft.html`。导出模板用 `npm run craft:starter -- <新目录>`，在导出目录核对依赖、说明与构建结果。独立模板不依赖宿主路径。
 5. 汇报实际验证范围、仍需源码调整的边界和未验证项。不要将发现成功等同于浏览器交互已验证。
