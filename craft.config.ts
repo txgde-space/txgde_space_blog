@@ -113,6 +113,7 @@ export default {
     window: 'random',
     lighting: 'day',
     parallax: true,
+    mobileLandscape: true, // 手机竖持时将书房横向显示，设为 false 跟随设备方向
     // pins: ['shelf', 'map', 'book', 'projects'],
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。

@@ -1,3 +1,4 @@
+import { roomPoint } from './viewport';
 import { anchors, changeView, fitMap, wholeMap, type MapView } from './atlas';
 
 type Point = [number, number];
@@ -54,7 +55,9 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
   fitButton.onclick = () => show(fitMap(points, vertical));
   function local([x, y]: Point): Point {
     const r = root.getBoundingClientRect();
-    return [(x - r.left) / r.width, (y - r.top) / r.height];
+    const rotated = root.ownerDocument.body.hasAttribute('data-rotated');
+    const p = roomPoint(x - r.left, y - r.top, rotated, r.width);
+    return [p.x / (rotated ? r.height : r.width), p.y / (rotated ? r.width : r.height)];
   }
   root.addEventListener(
     'wheel',

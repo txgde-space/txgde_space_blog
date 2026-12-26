@@ -1,4 +1,5 @@
 import { pickWindow, scenery, type SceneryId } from './scenery/index';
+import { landscapeOnPhone, roomPoint } from './viewport';
 import { prepareWorld } from './generation';
 import { RackScroll } from './carousel';
 import { uptime } from './time';
@@ -419,7 +420,8 @@ async function read(i: number) {
     remember(p.url);
     const { body, canonical } = contents.get(i)!;
     status.replaceWith(body.cloneNode(true));
-    if (!pages) meta.dispatchEvent(new CustomEvent('craft:read', { bubbles: true, detail: { url: canonical } }));
+    if (!pages)
+      meta.dispatchEvent(new CustomEvent('craft:read', { bubbles: true, detail: { url: canonical } }));
     outline.build();
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
@@ -496,9 +498,10 @@ overview.onclick = reset;
 let anchored: Opening | undefined;
 let shelfFocus: number | 'all' | undefined;
 const shelfIndex = document.querySelector<HTMLButtonElement>('.shelf-index');
-if (shelfIndex) shelfIndex.onclick = () => {
-  if (!flight && shelfFocus !== undefined) list('row' + (shelfFocus === 'all' ? 0 : shelfFocus));
-};
+if (shelfIndex)
+  shelfIndex.onclick = () => {
+    if (!flight && shelfFocus !== undefined) list('row' + (shelfFocus === 'all' ? 0 : shelfFocus));
+  };
 
 function leaveShelf() {
   shelfFocus = undefined;
@@ -747,7 +750,16 @@ function scale() {
 function limit() {
   return Math.max(0, 327 - canvas.width / (2 * scale() * z), Math.abs(focusX - 320));
 }
+let rotated = false;
+const touchScreen = matchMedia('(any-pointer: coarse)');
 function size() {
+  rotated = landscapeOnPhone(
+    options.mobileLandscape,
+    innerWidth,
+    innerHeight,
+    touchScreen.matches || (window.navigator?.maxTouchPoints ?? 0) > 0,
+  );
+  document.body.toggleAttribute('data-rotated', rotated);
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   if (!w || !h) return;
@@ -773,9 +785,14 @@ function size() {
 }
 size();
 window.addEventListener('resize', size);
-const pointer = { x: 0, y: 0, origin: 0, pan: 0, id: -1, drag: false };
+touchScreen.addEventListener?.('change', size);
+if (typeof ResizeObserver !== 'undefined')
+  new ResizeObserver(() => {
+    if (canvas.clientWidth !== layoutWidth || canvas.clientHeight !== layoutHeight) size();
+  }).observe(canvas);
+const pointer = { origin: 0, pan: 0, id: -1, drag: false };
 function point(e: PointerEvent | WheelEvent) {
-  return { x: e.clientX * ratio, y: e.clientY * ratio };
+  return roomPoint(e.clientX, e.clientY, rotated, layoutHeight);
 }
 const clockHint = make('small');
 let hintMinute = -1;
@@ -806,15 +823,13 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
     } else if (id) tooltip.textContent = labels[id];
   }
   if (!tooltip.hidden) {
-    tooltip.style.left = clamp(x + 18, 8, innerWidth - tooltip.offsetWidth - 8) + 'px';
-    tooltip.style.top = clamp(y + 18, 8, innerHeight - tooltip.offsetHeight - 8) + 'px';
+    tooltip.style.left = clamp(x + 18, 8, layoutWidth - tooltip.offsetWidth - 8) + 'px';
+    tooltip.style.top = clamp(y + 18, 8, layoutHeight - tooltip.offsetHeight - 8) + 'px';
   }
 }
 canvas.onpointerdown = (e) => {
   if (flight) return;
-  pointer.x = e.clientX;
-  pointer.y = e.clientY;
-  pointer.origin = e.clientX;
+  pointer.origin = point(e).x;
   pointer.pan = focusX - 320 + destPan;
   pointer.drag = false;
   pointer.id = e.pointerId;
@@ -822,24 +837,24 @@ canvas.onpointerdown = (e) => {
 };
 canvas.onpointermove = (e) => {
   if (panel.open || flight) return;
-  if (pointer.id === e.pointerId && Math.abs(e.clientX - pointer.origin) > 7 && limit() > 0)
+  const p = point(e);
+  if (pointer.id === e.pointerId && Math.abs(p.x - pointer.origin) > 7 && limit() > 0)
     pointer.drag = true;
   if (pointer.drag && pointer.id === e.pointerId) {
     leaveShelf();
     anchored = undefined;
     destPan =
-      clamp(pointer.pan + ((pointer.origin - e.clientX) * ratio) / (scale() * z), -limit(), limit()) -
+      clamp(pointer.pan + ((pointer.origin - p.x) * ratio) / (scale() * z), -limit(), limit()) -
       (focusX - 320);
     hoverAt(undefined, 0, 0);
     return;
   }
   if (options.parallax && shelfFocus === undefined) {
-    destX = (e.clientX / innerWidth) * 2 - 1;
-    destY = (e.clientY / innerHeight) * 2 - 1;
+    destX = (p.x / layoutWidth) * 2 - 1;
+    destY = (p.y / layoutHeight) * 2 - 1;
   }
   if (e.pointerType === 'mouse') {
-    const p = point(e);
-    hoverAt(room.pick(p.x, p.y), e.clientX, e.clientY);
+    hoverAt(room.pick(p.x * ratio, p.y * ratio), p.x, p.y);
   }
 };
 canvas.onpointerup = (e) => {
@@ -847,7 +862,7 @@ canvas.onpointerup = (e) => {
   pointer.id = -1;
   if (!pointer.drag && e.button === 0) {
     const p = point(e);
-    const id = room.pick(p.x, p.y);
+    const id = room.pick(p.x * ratio, p.y * ratio);
     if (id !== undefined) act(id);
     else if (shelfFocus !== undefined || z > 1) reset();
   }
@@ -877,13 +892,13 @@ canvas.addEventListener(
       return;
     }
     focusX = clamp(
-      focusX + destPan + ((p.x - canvas.width / 2) * (1 / old - 1 / z)) / scale(),
+      focusX + destPan + ((p.x * ratio - canvas.width / 2) * (1 / old - 1 / z)) / scale(),
       320 - limit(),
       320 + limit(),
     );
     const ly = Math.max(0, 180 - canvas.height / (2 * scale() * z), Math.abs(focusY - 180));
     focusY = clamp(
-      focusY + ((p.y - canvas.height / 2) * (1 / old - 1 / z)) / scale(),
+      focusY + ((p.y * ratio - canvas.height / 2) * (1 / old - 1 / z)) / scale(),
       180 - ly,
       180 + ly,
     );
@@ -910,8 +925,8 @@ function badges() {
     link.style.width = w + 'px';
     link.style.height = rect.h / ratio + 'px';
     if (link.tagName === 'BUTTON') return;
-    const pad = Math.min(125, 0.37 * innerWidth) + 7;
-    link.style.setProperty('--tip-x', clamp(x + w / 2, pad, innerWidth - pad) - x + 'px');
+    const pad = Math.min(125, 0.37 * layoutWidth) + 7;
+    link.style.setProperty('--tip-x', clamp(x + w / 2, pad, layoutWidth - pad) - x + 'px');
   };
   projectArrows.forEach((button, i) => place(button, room.projectArrows[i]));
   projectLinks.forEach((link, i) => {
@@ -928,7 +943,7 @@ function badges() {
     const unit = shelf.w / 171 / ratio;
     const x = shelf.x / ratio + (91.5 - 6) * unit;
     const y = shelf.y / ratio + (112 + row * 61 - 41) * unit;
-    sign.hidden = !has('shelf') || x < 0 || x > innerWidth || y < 0 || y > innerHeight;
+    sign.hidden = !has('shelf') || x < 0 || x > layoutWidth || y < 0 || y > layoutHeight;
     if (!sign.hidden) {
       sign.style.width = 61 * unit + 'px';
       sign.style.height = Math.max(24, 12 * unit) + 'px';
@@ -951,9 +966,9 @@ function badges() {
       !!flight ||
       !!anchored ||
       x < 43 ||
-      x > innerWidth - 43 ||
+      x > layoutWidth - 43 ||
       top < (key === 'projects' ? 28 : 60) ||
-      top > innerHeight - 67 ||
+      top > layoutHeight - 67 ||
       state.zoom > 1.5;
     if (!pin.hidden)
       pin.style.transform =

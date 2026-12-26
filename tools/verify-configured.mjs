@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export function exerciseRoom(dist, file) {
+export function exerciseRoom(dist, file, phone = false) {
   const { document, Event } = parseHTML(fs.readFileSync(file, 'utf8'));
   const find = (selector) => document.querySelector(selector);
   const canvas = find('#world'),
@@ -16,11 +16,13 @@ export function exerciseRoom(dist, file) {
     const id = el.dataset.component ?? el.dataset.act;
     assert.ok(options.enabled.includes(id), 'Dangling control ' + id);
   }
-  const buffer = createCanvas(1280, 720);
+  const width = phone ? 640 : 1280,
+    height = (width * 9) / 16;
+  const buffer = createCanvas(width, height);
   const create = document.createElement.bind(document);
   document.createElement = (tag) => (tag === 'canvas' ? createCanvas(1, 1) : create(tag));
   canvas.getContext = () => buffer.getContext('2d');
-  Object.defineProperties(canvas, { clientWidth: { value: 1280 }, clientHeight: { value: 720 } });
+  Object.defineProperties(canvas, { clientWidth: { value: width }, clientHeight: { value: height } });
   canvas.setPointerCapture = () => {};
   panel.showModal = () => {
     panel.open = true;
@@ -36,8 +38,8 @@ export function exerciseRoom(dist, file) {
     document,
     window: { addEventListener() {}, setTimeout: () => 0 },
     DOMParser,
-    innerWidth: 1280,
-    innerHeight: 720,
+    innerWidth: phone ? height : width,
+    innerHeight: phone ? width : height,
     devicePixelRatio: 1,
     requestAnimationFrame: (fn) => (raf = fn),
     matchMedia: () => ({ matches: true }),
@@ -58,7 +60,12 @@ export function exerciseRoom(dist, file) {
   assert.ok(!find('#generation') && !find('.room').hasAttribute('inert'));
   assert.ok(options.windows.includes(canvas.dataset.scenery));
   const tap = (x, y) => {
-    const event = { pointerId: 1, clientX: x * 2, clientY: y * 2, button: 0 };
+    const event = {
+      pointerId: 1,
+      clientX: phone ? height - y : x * 2,
+      clientY: phone ? x : y * 2,
+      button: 0,
+    };
     canvas.onpointerdown(event);
     canvas.onpointerup(event);
     frame();
@@ -73,7 +80,39 @@ export function exerciseRoom(dist, file) {
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   for (const file of ['dist/index.html', ...process.argv.slice(2)]) {
-    const { options } = exerciseRoom('dist', file);
+    const { options, find } = exerciseRoom('dist', file);
+    assert.equal(find('body').hasAttribute('data-rotated'), false);
+    if (options.mobileLandscape) {
+      const mobile = exerciseRoom('dist', file, true);
+      assert.ok(mobile.find('body').hasAttribute('data-rotated'));
+      if (options.enabled.includes('book')) {
+        mobile.tap(316, 270);
+        assert.equal(mobile.panel.dataset.view, 'listing');
+        mobile.panel.close();
+        mobile.frame();
+      }
+      if (options.enabled.includes('map')) {
+        mobile.tap(550, 150);
+        assert.equal(mobile.panel.dataset.view, 'friends');
+        const chart = mobile.find('#friends');
+        chart.getBoundingClientRect = () => ({ width: 300, height: 500, top: 0, left: 0 });
+        const touch = (pointerId, clientY) => ({
+          pointerId,
+          clientX: 150,
+          clientY,
+          button: 0,
+          target: chart,
+        });
+        chart.onpointerdown(touch(1, 200));
+        chart.onpointerdown(touch(2, 300));
+        chart.onpointermove(touch(2, 400));
+        chart.onpointerup(touch(2, 400));
+        const home = mobile.find('.home-base'),
+          before = home.style.left;
+        chart.onpointermove(touch(1, 150));
+        assert.ok(parseFloat(home.style.left) < parseFloat(before));
+      }
+    }
     console.log(
       'Verified configured room:',
       file,

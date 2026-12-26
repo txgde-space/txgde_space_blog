@@ -68,6 +68,12 @@ const site = { title: 'Lake', url: 'https://example.org' };
   );
 }
 // A missing or stalled web font must not keep the shell invisible.
+assert.equal(defineCraftConfig({ site }).options.mobileLandscape, true);
+assert.equal(
+  defineCraftConfig({ site, scene: { mobileLandscape: false } }).options.mobileLandscape,
+  false,
+);
+assert.throws(() => defineCraftConfig({ site, scene: { mobileLandscape: 'on' } }), /mobileLandscape/);
 assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, false);
 {
   const { document } = parseHTML('<main inert></main>');
@@ -724,7 +730,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const spineTap = {
     clientX: focused.x + (slot.x + slot.w / 2 - 91.5) * focused.unit,
     clientY: focused.y + (slot.y + slot.h / 2 - 173) * focused.unit,
-    button: 0, pointerId: 8,
+    button: 0,
+    pointerId: 8,
   };
   canvas.onpointerdown(spineTap);
   canvas.onpointerup(spineTap);
@@ -1076,7 +1083,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   for (let t = 10200; t <= 11400; t += 50) frame(t);
   assert.ok(!dlg.open && $('.shelf-index').hidden);
-  const roundedPose = (poses) => poses.map((pose) => pose.replace(/-?[\d.]+(?=px)/g, (n) => Math.round(n)));
+  const roundedPose = (poses) =>
+    poses.map((pose) => pose.replace(/-?[\d.]+(?=px)/g, (n) => Math.round(n)));
   assert.deepEqual(roundedPose(shelfPose()), roundedPose(initialPose));
   await useProp('map');
   frame(11530);

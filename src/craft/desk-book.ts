@@ -1,5 +1,5 @@
 import { inscription } from './runes.ts';
-import { pageTurns, type Opening } from './opening.ts';
+import { bookSize, pageTurns, type Opening } from './opening.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
@@ -15,8 +15,7 @@ export function deskPose(w: number, h: number, scale: number, x: number, y: numb
   const t = m?.progress ?? 0;
   const ratio = m?.ratio ?? 1;
   const mobile = w / ratio <= 740;
-  const targetW = Math.min(w * 0.96, 1060 * ratio);
-  const targetH = Math.min(h * 0.84 + 28 * ratio, 728 * ratio, h * 0.92);
+  const { targetW, targetH } = bookSize(w, h, ratio);
   const rise = smooth(t, 0.27, 1);
   const flat = smooth(t, 0.22, 0.63);
   const width = mix(180 * scale, targetW * (mobile ? 2 : 1), rise);

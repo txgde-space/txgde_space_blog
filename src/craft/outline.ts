@@ -1,3 +1,5 @@
+import { blockStart } from './viewport';
+
 // Work with the rendered Markdown. Duplicate labels and headings without IDs
 // retain distinct destinations because each button owns the actual heading node.
 export function connectOutline(root: HTMLElement, reader: HTMLElement) {
@@ -20,18 +22,18 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
     const button = buttons[index];
     if (!button) return;
     button.setAttribute('aria-current', 'location');
-    const a = entries.getBoundingClientRect(),
-      b = button.getBoundingClientRect();
-    if (b.top < a.top || b.bottom > a.bottom) entries.scrollTop += b.top - a.top - a.height / 3;
+    const offset = blockStart(button) - blockStart(entries);
+    if (offset < 0 || offset + button.offsetHeight > entries.clientHeight)
+      entries.scrollTop += offset - entries.clientHeight / 3;
   }
   function track() {
     if (!headings.length || !reader.clientHeight) return;
-    const top = reader.getBoundingClientRect().top + 32;
+    const top = blockStart(reader) + 32;
     let i = 0;
     if (reader.scrollTop > 0 && reader.scrollTop + reader.clientHeight >= reader.scrollHeight - 2)
       i = headings.length - 1;
     else
-      for (let j = 1; j < headings.length && headings[j].getBoundingClientRect().top <= top; j++) i = j;
+      for (let j = 1; j < headings.length && blockStart(headings[j]) <= top; j++) i = j;
     mark(i);
   }
   function clear() {

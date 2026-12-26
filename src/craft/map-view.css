@@ -149,7 +149,7 @@ dialog[data-view='friends'] .paper {
   border: 2px solid #6b341c;
   box-shadow: 0 3px #64351c;
 }
-@media (max-width: 719px) and (orientation: portrait) {
+@container craft (max-width: 719px) and (orientation: portrait) {
   .flag {
     bottom: 7cqh;
     width: clamp(32px, 7.5cqh, 56px);
@@ -164,7 +164,7 @@ dialog[data-view='friends'] .paper {
     font-size: clamp(15px, 4.6cqw, 21px);
   }
 }
-@media (max-height: 450px) and (orientation: landscape) {
+@container craft (max-height: 450px) and (orientation: landscape) {
   .flag {
     width: 8cqh;
     border-width: 2px;
@@ -218,7 +218,7 @@ dialog[data-view='friends'] .paper {
 .home-base:hover {
   outline: 3px solid #fff6c9;
 }
-@media (max-width: 719px) and (orientation: portrait) {
+@container craft (max-width: 719px) and (orientation: portrait) {
   .home-base {
     width: 9cqh;
   }
@@ -231,7 +231,7 @@ dialog[data-view='friends'] .paper {
     bottom: 1.8%;
   }
 }
-@media (max-width: 719px) and (orientation: portrait) and (max-height: 665px) {
+@container craft (max-width: 719px) and (orientation: portrait) and (max-height: 665px) {
   .legend {
     top: 3.1cqh;
     line-height: 1.17;
@@ -337,7 +337,7 @@ dialog[data-view='friends'] .paper {
 .port:is(:hover, :focus-visible) {
   z-index: 1;
 }
-@media (max-width: 719px) and (orientation: portrait) {
+@container craft (max-width: 719px) and (orientation: portrait) {
   .home-base {
     width: clamp(36px, 8.2cqh, 60px);
   }

@@ -1,6 +1,14 @@
 import { wholeMap, type MapView } from './atlas.ts';
 import type { State } from './scene.ts';
 
+// Outer dimensions of the listing dialog, including its frame (craft.css).
+export function bookSize(w: number, h: number, ratio: number) {
+  return {
+    targetW: Math.min(w * 0.97, 1200 * ratio),
+    targetH: Math.min(h * 0.89 + 28 * ratio, 828 * ratio, h * 0.96),
+  };
+}
+
 export type Opening = {
   source: 'desk' | 'shelf' | 'map' | 'letter';
   spine?: { id: number; x: number; y: number; w: number; h: number; colors: string[] };
@@ -361,8 +369,9 @@ export function drawOpening(
   const t = m.progress,
     w = c.canvas.width,
     h = c.canvas.height;
-  const pageW = Math.min(w * 0.96, 1060 * m.ratio) - 18 * m.ratio;
-  const pageH = Math.min(h * 0.84, 700 * m.ratio);
+  const size = bookSize(w, h, m.ratio);
+  const pageW = size.targetW - 18 * m.ratio;
+  const pageH = size.targetH - 28 * m.ratio;
   const mobile = w / m.ratio <= 740;
   const settle = ease(t, 0.73, 1);
   const split = blend(0.5, mobile ? 0.5 : 0.36, settle);

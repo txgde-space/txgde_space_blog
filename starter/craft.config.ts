@@ -35,6 +35,7 @@ export default {
     window: 'random',
     lighting: 'auto',
     parallax: true,
+    mobileLandscape: true, // 手机竖持时将书房横向显示，设为 false 跟随设备方向
     // pins: ['shelf', 'book', 'map', 'projects'],
     labels: { book: '新帖' },
   },

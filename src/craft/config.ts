@@ -32,6 +32,7 @@ export type CraftConfig = {
     window?: WindowChoice;
     lighting?: 'day' | 'night' | 'auto';
     loading?: boolean;
+    mobileLandscape?: boolean;
     parallax?: boolean;
     pins?: Tool[];
     toolbar?: Tool[];
@@ -64,6 +65,8 @@ export function defineCraftConfig(input: CraftConfig) {
     throw Error('请填写站点标题和根域名');
   if (site.showTitleIcon !== undefined && typeof site.showTitleIcon !== 'boolean')
     throw Error('site.showTitleIcon 需要布尔值');
+  if (scene?.mobileLandscape !== undefined && typeof scene.mobileLandscape !== 'boolean')
+    throw Error('scene.mobileLandscape 需要布尔值');
   const number = (value: number, min: number, max: number, field: string) => {
     if (!Number.isFinite(value) || value < min || value > max || (max > 1 && !Number.isInteger(value)))
       throw Error(field + ' 超出范围 ' + min + '–' + max);
@@ -179,6 +182,7 @@ export function defineCraftConfig(input: CraftConfig) {
       windows: windowPool(scene?.window),
       lighting: scene?.lighting ?? 'day',
       parallax: scene?.parallax ?? true,
+      mobileLandscape: scene?.mobileLandscape ?? true,
       enabled,
       music: {
         api: enabled.includes('music') ? api : undefined,

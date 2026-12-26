@@ -63,7 +63,7 @@ const info = theme.siteInfo!;
 <style>
   :global(#notice) {
     text-align: center;
-    padding: clamp(18px, 4vh, 36px) clamp(12px, 3vw, 38px);
+    padding: clamp(18px, 4cqh, 36px) clamp(12px, 3cqw, 38px);
     --rule: #ae7540;
     --face: #fff3ce;
     --accent: #833815;
@@ -76,7 +76,7 @@ const info = theme.siteInfo!;
     --muted: #d7b692;
   }
   :global(dialog[data-view='notice']) {
-    width: min(510px, 92vw);
+    width: min(510px, 92cqw);
   }
   .duration {
     font-weight: 600;
@@ -92,7 +92,7 @@ const info = theme.siteInfo!;
   }
   b,
   dd {
-    font: 400 clamp(38px, 10vw, 60px)/1 var(--pixel);
+    font: 400 clamp(38px, 10cqw, 60px)/1 var(--pixel);
     font-variant-numeric: tabular-nums;
   }
   small,
@@ -120,7 +120,7 @@ const info = theme.siteInfo!;
   }
   dd {
     margin: 6px 0 0;
-    font-size: clamp(19px, 5.5vw, 29px);
+    font-size: clamp(19px, 5.5cqw, 29px);
     overflow-wrap: anywhere;
     color: var(--accent);
   }
