@@ -1,4 +1,5 @@
-// Original 16 × 16 tool icons. Rows use a shared small palette.
+import { clockInk, clockRows } from './clock.ts';
+// 16 × 16 tool icons. Rows use a shared small palette.
 const ink: Record<string, string> = {
   k: '#281521',
   b: '#61402e',
@@ -19,9 +20,7 @@ const ink: Record<string, string> = {
   r: '#c13236',
   t: '#e64e32',
   z: '#916543',
-  n: '#1b214b',
-  j: '#369bea',
-  i: '#b9cdff',
+  ...clockInk,
 };
 const shapes: Record<string, string[]> = {
   prism: [
@@ -146,24 +145,7 @@ const shapes: Record<string, string[]> = {
     '...kkooggoook...',
     '.....kkkkkk.....',
   ],
-  clock: [
-    '......kkkk......',
-    '....kkwyygkk....',
-    '...kyykkkkgyk...',
-    '..kwykjjjjkygk..',
-    '..kykjyyyyjkgk..',
-    '.kwgkjyaayjkgok.',
-    '.kykjjyyyyjjkgk.',
-    '.kykuukyykuukok.',
-    '.kgknnkggknnkok.',
-    '.kgkinnnnnnikok.',
-    '.kygkniiiinkgok.',
-    '..kgknaiiinkok..',
-    '..kygkiiiikgok..',
-    '...kgykkkkgok...',
-    '....kkgywgkk....',
-    '......kkkk......',
-  ],
+  clock: clockRows(720),
   letter: [
     '................',
     '................',

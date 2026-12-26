@@ -6,7 +6,7 @@ import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
 import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
 import { inscription } from '../src/craft/runes.ts';
-import { clockSize, drawClock } from '../src/craft/windowsill.ts';
+import { clockSize, drawClock, clockRows, clockInk } from '../src/craft/clock.ts';
 import { localMinute, uptime } from '../src/craft/time.ts';
 import { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
 import { Library, initial } from '../src/craft/scene.ts';
@@ -19,21 +19,23 @@ import { defineCraftConfig } from '../src/craft/config.ts';
 import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
 // The sun rises on the left, reaches the top at noon and sets on the right.
-assert.ok(clockSize.h > clockSize.w);
+assert.equal(clockSize.w / clockSize.h, 14 / 15);
 const dial = createCanvas(clockSize.w, clockSize.h).getContext('2d');
-const pixel = (x, y) => Array.from(dial.getImageData(x, y, 1, 1).data);
+const noon = clockRows(720);
 assert.equal(localMinute(new Date(2025, 0, 1, 23, 59, 59)), 1439);
-for (const [hour, x, y] of [
-  [6, 12, 25],
-  [12, 20, 13],
-  [18, 28, 25],
-  [0, 20, 37],
+for (const [hour, x, y, light] of [
+  [6, 4, 7, 'U'],
+  [12, 7, 4, 'U'],
+  [18, 11, 7, 'U'],
+  [0, 7, 4, 'M'],
 ]) {
-  drawClock(dial, localMinute(new Date(2025, 0, 1, hour)));
-  const sun = pixel(x, y),
-    moon = pixel(clockSize.w - 1 - x, clockSize.h - 1 - y);
-  assert.ok(sun[0] > 240 && sun[0] > sun[2]);
-  assert.ok(moon[2] > 240 && moon[2] > moon[0]);
+  const minute = localMinute(new Date(2025, 0, 1, hour));
+  const rows = clockRows(minute);
+  assert.deepEqual(rows.slice(8), noon.slice(8));
+  assert.equal(rows[y][x], light);
+  drawClock(dial, minute);
+  const pixel = dial.getImageData(2 * (x - 1), 2 * y, 1, 1).data;
+  assert.equal('#' + Buffer.from(pixel).toString('hex'), clockInk[light] + 'ff');
 }
 const since = Date.parse('2021-10-17T11:45:14+08:00');
 assert.deepEqual(uptime(since, since - 1), { days: 0, clock: '00:00:00' });
