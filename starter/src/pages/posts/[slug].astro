@@ -1,0 +1,31 @@
+---
+import theme from '../../../craft.config';
+import { posts } from '../../lib/posts';
+import '../../reader.css';
+export function getStaticPaths() {
+  return posts.map(({ slug }, index) => ({ params: { slug }, props: { index } }));
+}
+const { entry, Content } = posts[Astro.props.index];
+---
+
+<html lang={theme.site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{entry.title} · {theme.site.title}</title>
+    <meta name="description" content={entry.description || theme.site.description} />
+    <link rel="canonical" href={new URL(entry.url, theme.site.url)} />
+  </head>
+  <body class="reading">
+    <nav>
+      <a href="/">← {theme.site.title}</a> <a href="/posts/">文章目录</a>
+    </nav>
+    <article>
+      <h1>{entry.title}</h1>
+      <time>{entry.day}</time> · {entry.minutes} 分钟阅读
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+  </body>
+</html>

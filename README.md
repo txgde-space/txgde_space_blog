@@ -45,10 +45,14 @@ cover: 4
 
 Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。迁移时可先预览独立分支，确认项目设置没有旧的 Hexo 构建覆盖项。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
 
-## Thous's Craft · 互动书房
+## Thou's Craft · 互动书房
 
 预览路径为 [本机书房](http://127.0.0.1:4321/craft/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/craft.astro`。书架和地图使用博客的文章与友链数据。
 
 书架由文章的分类、标签和发布日期自动生成。每层展示最多八本，点击书脊打开该分组的目录，木牌可打开完整索引。按 T 浏览标签，点桌上摊开的书查看最新文章。目录每页六篇，按左右键翻页，点标题打开正文。友人地图从友链列表自动放置地标，横屏每张最多四处，窄屏竖版每张两处。滚轮可缩放。手机上左右拖动。数字键 1 到 5 打开书架、归档、新帖、友链和收藏。按 / 搜书，Esc 关闭面板或重置视角。灯笼切换昼夜。收藏、阅读位置和昼夜选择保存在本机浏览器，不会跨域同步。
 
-运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thous-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thous-Craft.html` 测试两种版本的按钮与阅读流程。
+运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thou-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thou-Craft.html` 测试两种版本的按钮与阅读流程。
+
+书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。快捷键 6–9 默认依次为指南针随机阅读、座钟阅读足迹、站长来信和唱片机。站内音频放在本项目的 `static/music/` 下。默认歌单为空，支持选择本地音乐。站点继续使用原有 Markdown 和分组友链。
+
+运行 `npm run craft:starter -- ../astro-theme-craft` 导出独立的 Astro 项目，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或统计脚本。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。

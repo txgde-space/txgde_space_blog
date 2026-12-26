@@ -1,0 +1,300 @@
+---
+import '@fontsource/jersey-10/latin-400.css';
+import './craft.css';
+import type { Theme, Friend } from './config';
+import type { Entry } from './catalog';
+import { normalizeFriends } from './content';
+import { shelves as shelfNames } from './catalog';
+import { icon } from './icons';
+interface Props {
+  theme: Theme;
+  entries: Entry[];
+  friends?: Friend[];
+}
+const { theme, entries } = Astro.props;
+const { site, profile, navigation, enabled, options, hotbar, pins, menu } = theme;
+const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
+const words = site.title.split(' ');
+const accent = words.length > 1 ? words.pop() : '';
+const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#231823" />
+    <title>{site.title}</title>
+    <meta name="description" content={site.description ?? profile?.bio ?? site.title} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, site.url)} />
+    {site.favicon && <link rel="icon" href={site.favicon} />}
+    {navigation.rss && <link rel="alternate" type="application/rss+xml" href={navigation.rss} />}
+  </head>
+  <body>
+    <main class="room" aria-label="方块书房">
+      <canvas
+        id="world"
+        aria-label="移动指针观察书房，选择书架上的书，或者用底部快捷栏浏览文章。"
+      ></canvas>
+      <header>
+        <button class="logo" data-act="help" title="书房玩法" aria-label={site.title + ' 书房玩法'}>
+          <Fragment set:html={icon('block')} />
+          <span>
+            {words.join(' ')} <em>{accent}</em>
+          </span>
+        </button>
+        <nav aria-label="书房工具">
+          <button
+            hidden={!enabled.includes('shelf')}
+            class="tool bindings"
+            data-act="row1"
+            aria-label="浏览全部标签"
+            title="标签索引 · T"
+          >
+            标签
+          </button>
+          <button class="tool" data-act="search" title="搜索文章  /" aria-label="搜索文章">
+            <Fragment set:html={icon('search')} />
+          </button>
+          <button
+            class="tool"
+            data-act="lamp"
+            title="切换昼夜"
+            aria-label="切换昼夜"
+            aria-pressed="false"
+          >
+            <Fragment set:html={icon('moon') + icon('sun')} />
+          </button>
+          <button class="tool fullscreen" data-act="full" title="全屏" aria-label="全屏">
+            <Fragment set:html={icon('full')} />
+          </button>
+          {navigation.home && (
+            <a class="tool" href={navigation.home} aria-label="普通博客" title="返回普通博客">
+              <Fragment set:html={icon('exit')} />
+            </a>
+          )}
+        </nav>
+      </header>
+      <div class="pins">
+        {pins.map(({ id: key, label }) => (
+          <button class="pin" data-act={key}>
+            <i></i>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div class="shelf-signs">
+        {shelfNames.map((name, i) => (
+          <button data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div class="tooltip" role="status" hidden></div>
+      <div class="toast" role="status" hidden></div>
+      <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
+        <nav aria-label="书房快捷栏">
+          {hotbar.map(({ id: key, label }, i) => (
+            <button class="slot" data-act={key} title={label + ' · ' + (i + 1)} aria-label={label}>
+              <small>{i + 1}</small>
+              <Fragment set:html={icon(key)} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <button class="tool help" data-act="help" title="玩法说明" aria-label="玩法说明">
+        ?
+      </button>
+      <noscript>
+        书房需要启用 JavaScript。{navigation.home && <a href={navigation.home}>返回普通博客</a>}
+      </noscript>
+    </main>
+    <dialog aria-labelledby="panel-title" id="panel">
+      <div class="paper">
+        <div class="binding">
+          <button class="back" aria-label="返回列表" hidden>
+            ←
+          </button>
+          <h1 id="panel-title"></h1>
+          <button class="close" aria-label="关闭" title="关闭 · Esc">
+            ×
+          </button>
+        </div>
+        <section id="listing">
+          <div class="leaf index-leaf">
+            <div class="book-mark" aria-hidden="true"></div>
+            <h2>藏书索引</h2>
+            <button class="show-index">返回书目 →</button>
+            <div class="tabs">
+              {['分类', '标签', '年份'].map((name, i) => (
+                <button data-index={i}>{name}</button>
+              ))}
+            </div>
+            <div class="chapters"></div>
+            <div class="ornament" aria-hidden="true">
+              ◆
+            </div>
+          </div>
+          <div class="leaf list-leaf">
+            <div class="chapter-heading">
+              <button class="show-index">索引</button>
+              <h2></h2>
+              <button class="clear-history" hidden>
+                清空足迹
+              </button>
+              <small></small>
+            </div>
+            <div class="filters">
+              <input
+                type="search"
+                aria-label="搜索文章"
+                placeholder="搜索标题、标签或简介…"
+                autocomplete="off"
+              />
+            </div>
+            <div class="titles"></div>
+            <nav class="pagination" aria-label="文章目录翻页">
+              <button class="prev-page" aria-label="上一页">
+                ◀
+              </button>
+              <span aria-live="polite"></span>
+              <button class="next-page" aria-label="下一页">
+                ▶
+              </button>
+            </nav>
+          </div>
+        </section>
+        <section id="reading" hidden>
+          <div class="read-tools">
+            <button class="save" hidden={!enabled.includes('chest')}></button>
+            <a class="original" href={entries[0]?.url ?? '/'}>
+              专注阅读 ↗
+            </a>
+          </div>
+          <article tabindex="0"></article>
+          <div class="turn">
+            <button class="older">← 上一篇</button>
+            <span></span>
+            <button class="newer">下一篇 →</button>
+          </div>
+        </section>
+        <section id="friends" hidden>
+          <canvas id="atlas" aria-hidden="true"></canvas>
+          {!friends.length && <span class="unmapped">这里还没有地标</span>}
+          <div class="ports">
+            {friends.map((f) => (
+              <a href={f.link} target="_blank" rel="noopener noreferrer" class="port">
+                <span class="flag">
+                  <span>{f.name.slice(0, 1)}</span>
+                  {f.avatar && (
+                    <img
+                      src={f.avatar}
+                      alt=""
+                      referrerpolicy="no-referrer"
+                      loading="lazy"
+                      width="60"
+                      height="60"
+                    />
+                  )}
+                </span>
+                <span class="legend">
+                  <b>{f.name} ↗</b>
+                  <span>{f.description}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+          <nav class="chart-nav" aria-label="地图翻页">
+            <button class="west" aria-label="上一张地图">
+              ◀
+            </button>
+            {navigation.exchange && (
+              <a href={navigation.exchange} class="exchange">
+                交换友链 ↗
+              </a>
+            )}
+            <button class="east" aria-label="下一张地图">
+              ▶
+            </button>
+          </nav>
+        </section>
+        {enabled.includes('letter') && (
+          <section id="letter" hidden>
+            <div class="sender">
+              {profile?.avatar && <img src={profile.avatar} width="76" height="76" alt="" />}
+              <div>
+                <h2>{profile?.name ?? site.title}</h2>
+                <small>
+                  {entries.length} 篇文章 · {new Set(entries.flatMap((e) => e.tags)).size} 个标签
+                </small>
+              </div>
+            </div>
+            <p>{profile?.bio ?? site.description}</p>
+            <nav>
+              {[...(profile?.links ?? []), ...(navigation.links ?? [])].map((item) => (
+                <a href={item.url} target="_blank" rel="noopener noreferrer">
+                  {item.name} ↗
+                </a>
+              ))}
+              {navigation.rss && (
+                <a href={navigation.rss} target="_blank" rel="noopener">
+                  订阅 RSS ↗
+                </a>
+              )}
+            </nav>
+          </section>
+        )}
+        {enabled.includes('music') && (
+          <section id="music" hidden>
+            <div class="deck">
+              <div class="vinyl" aria-hidden="true"></div>
+              <div class="record-details">
+                <b class="song" aria-live="polite">
+                  选择一张唱片
+                </b>
+                <small class="artist"></small>
+                <audio preload="none" controls></audio>
+              </div>
+            </div>
+            <div class="tracks"></div>
+            <div class="record-tools">
+              <button class="pick-music" hidden={!options.music.allowLocal}>
+                ＋ 本地音乐
+              </button>
+              <input class="local-music" type="file" multiple accept="audio/*" hidden />
+              <button class="loop">循环</button>
+            </div>
+            <small class="audio-status" role="status">
+              {options.music.allowLocal ? '本地文件仅在当前页面播放，不会上传。' : ''}
+            </small>
+          </section>
+        )}
+        <section id="tips" hidden>
+          <p>
+            {enabled.includes('shelf') &&
+              '书脊代表分类、标签和年份，点木牌查看完整索引。按 T 浏览全部标签。'}
+            {options.parallax && '移动鼠标观察书房。'}
+            触屏上可以左右拖动视角。滚动鼠标滚轮，拉近或拉远书架。
+          </p>
+          {menu.map(({ id: key, label, hint }) => (
+            <button class="tip-row" data-act={key}>
+              <Fragment set:html={icon(key)} />
+              <kbd>{hotbar.findIndex((x) => x.id === key) + 1 || ''}</kbd>
+              <b>{label}</b>
+              <span>{hint}</span>
+            </button>
+          ))}
+          <p>按 / 搜索，Esc 关闭。点灯笼切换昼夜，也可以摸摸窗边的猫。</p>
+        </section>
+      </div>
+    </dialog>
+    <script type="application/json" is:inline id="books" set:html={json(entries)}></script>
+    <script is:inline type="application/json" id="craft-options" set:html={json(options)}></script>
+    <script>
+      import './client';
+    </script>
+    <slot name="tracking" />
+  </body>
+</html>

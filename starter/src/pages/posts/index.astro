@@ -1,0 +1,23 @@
+---
+import theme from '../../../craft.config';
+import { posts } from '../../lib/posts';
+import '../../reader.css';
+---
+
+<html lang={theme.site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文章目录 · {theme.site.title}</title>
+    <link rel="canonical" href={new URL('/posts/', theme.site.url)} />
+  </head>
+  <body>
+    <a href="/">← {theme.site.title}</a>
+    <h1>文章目录</h1>
+    {posts.map(({ entry }) => (
+      <p>
+        <time>{entry.day}</time>　<a href={entry.url}>{entry.title}</a>
+      </p>
+    ))}
+  </body>
+</html>

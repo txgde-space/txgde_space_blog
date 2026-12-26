@@ -9,7 +9,7 @@ export type Entry = {
   minutes: number;
 };
 export const shelves = ['文章分类', '热门标签', '年度归档'];
-export function catalog(articles: Entry[]) {
+export function catalog(articles: Entry[], shelfSize = 8) {
   const groups = [new Map<string, number[]>(), new Map<string, number[]>(), new Map<string, number[]>()];
   articles.forEach((post, index) => {
     const values = [post.categories, post.tags, [post.day.slice(0, 4)]];
@@ -29,7 +29,7 @@ export function catalog(articles: Entry[]) {
   // Keep a fixed visual density in the room. The book index always contains every entry.
   const bindings = all.flatMap((group, row) => {
     const choices = row === 1 ? group.filter((g) => !groups[0].has(g.label)) : group;
-    return (choices.length ? choices : group).slice(0, 8).map((g, order) => ({ ...g, order }));
+    return (choices.length ? choices : group).slice(0, shelfSize).map((g, order) => ({ ...g, order }));
   });
   return { all, bindings };
 }

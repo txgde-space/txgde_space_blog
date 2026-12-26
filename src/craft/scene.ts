@@ -1,6 +1,7 @@
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
-export type Target = 'shelf' | 'map' | 'chest' | 'book' | 'lamp' | 'cat' | 'archive' | 'pot' | 'quill';
+import type { Tool } from './config';
+export type Target = Tool | 'lamp' | 'cat' | 'pot' | 'quill';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
 type Ctx = CanvasRenderingContext2D;
@@ -11,6 +12,7 @@ export type State = {
   my: number;
   pan: number;
   night: boolean;
+  playing: boolean;
   t: number;
   pet: number;
   hover: number;
@@ -24,6 +26,7 @@ export const initial = (): State => ({
   my: 0,
   pan: 0,
   night: false,
+  playing: false,
   t: 0,
   pet: 0,
   hover: -1,
@@ -768,6 +771,193 @@ function stillLife(c: Ctx, t: number) {
     light(c, x, y - h - 5, 27, '#ffaf2b9e');
   }
 }
+// Brass bell and polished walnut cabinet. Elliptical rings use stepped scanlines.
+function oval(c: Ctx, x: number, y: number, rx: number, ry: number, color: string) {
+  for (let j = -ry; j <= ry; j++) {
+    const v = Math.round(rx * Math.sqrt(1 - (j / (ry + 0.25)) ** 2));
+    rect(c, x - v, y + j, 2 * v + 1, 1, color);
+  }
+}
+function phonograph(c: Ctx, t: number, playing: boolean) {
+  oval(c, 128, 304, 57, 8, '#2913266e');
+  for (const x of [89, 151]) rect(c, x, 301, 10, 6, dark);
+  rect(c, 83, 279, 85, 24, dark);
+  rect(c, 86, 280, 79, 20, wood[3]);
+  rect(c, 89, 284, 73, 13, wood[1]);
+  for (let j = 0; j < 14; j++) rect(c, 91 + 5 * j, 285, 2, 11, wood[4]);
+  for (const x of [86, 156]) {
+    rect(c, x, 281, 7, 19, gold[2]);
+    rect(c, x + 1, 282, 2, 16, gold[4]);
+  }
+  rect(c, 83, 299, 85, 2, wood[5]);
+  rect(c, 113, 284, 24, 13, dark);
+  rect(c, 115, 285, 20, 9, gold[2]);
+  rect(c, 116, 286, 18, 6, gold[4]);
+  for (let i = 0; i < 3; i++) rect(c, 119 + i * 5, 288, 2, 3, wood[2]);
+  poly(c, dark, [80, 278], [102, 258], [166, 258], [170, 278]);
+  poly(c, wood[4], [84, 277], [103, 260], [165, 260], [167, 277]);
+  rect(c, 80, 277, 90, 6, dark);
+  rect(c, 81, 278, 88, 2, gold[3]);
+  oval(c, 129, 269, 28, 7, dark);
+  oval(c, 129, 268, 27, 7, '#172037');
+  oval(c, 129, 268, 21, 6, '#39405c');
+  oval(c, 129, 268, 20, 5, '#1d243b');
+  const a = playing ? t * 3 : 0.7;
+  for (const angle of [a, a + Math.PI]) {
+    const dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    pixelLine(c, 129 + dx * 10, 268 + dy * 3, 129 + dx * 24, 268 + dy * 6, 1, '#7885a7');
+  }
+  oval(c, 129, 268, 8, 3, '#56b7b6');
+  rect(c, 128, 265, 3, 4, gold[5]);
+  for (const [size, color] of [
+    [6, dark],
+    [4, gold[2]],
+    [2, gold[4]],
+  ] as const) {
+    pixelLine(c, 102, 265, 102, 248, size, color);
+    pixelLine(c, 102, 248, 91, 241, size, color);
+  }
+  poly(c, wood[1], [65, 218], [92, 221], [109, 250], [102, 257], [54, 248]);
+  poly(c, gold[3], [65, 219], [91, 222], [106, 249], [100, 254], [54, 246]);
+  poly(c, gold[4], [78, 222], [91, 223], [105, 248], [98, 242]);
+  poly(c, gold[2], [74, 239], [104, 251], [101, 254], [54, 246]);
+  const bell: XY[] = [
+    [51, 226],
+    [60, 218],
+    [75, 216],
+    [87, 222],
+    [93, 234],
+    [89, 248],
+    [79, 256],
+    [64, 256],
+    [52, 247],
+    [48, 237],
+  ];
+  const colors = [dark, gold[3], gold[5], gold[2], wood[3], wood[1]];
+  [1, 0.93, 0.84, 0.76, 0.63, 0.46].forEach((f, i) =>
+    poly(
+      c,
+      colors[i],
+      ...bell.map(([x, y]): XY => [Math.round(74 + (x - 74) * f), Math.round(237 + (y - 237) * f)]),
+    ),
+  );
+  for (const [x, y] of bell)
+    pixelLine(c, 75, 238, x + (74 - x) * 0.24, y + (237 - y) * 0.24, 1, '#ec962c9a');
+  oval(c, 76, 238, 7, 6, wood[1]);
+  oval(c, 77, 239, 5, 4, dark);
+  rect(c, 156, 260, 7, 8, dark);
+  rect(c, 157, 260, 5, 5, gold[4]);
+  const tip = playing ? 144 : 154;
+  pixelLine(c, 158, 263, tip, 271, 3, wood[0]);
+  pixelLine(c, 158, 262, tip, 270, 2, gold[4]);
+  rect(c, tip - 2, 269, 5, 3, gold[5]);
+  if (playing) {
+    light(c, 124, 289, 22, '#ffde6488');
+    for (let i = 0; i < 3; i++) {
+      const p = (t * 0.45 + i / 3) % 1;
+      const x = Math.round(49 + Math.sin(p * 9 + i) * 12 - 19 * p),
+        y = Math.round(228 - p * 55);
+      const color = ['#ffe687', '#90f5ef', '#ffa7be'][i];
+      c.globalAlpha = Math.min(1, (1 - p) * 4);
+      rect(c, x, y, 5, 3, color);
+      rect(c, x + 4, y - 8, 2, 10, color);
+      rect(c, x + 6, y - 7, 3, 2, color);
+    }
+    c.globalAlpha = 1;
+  }
+}
+function timepiece(c: Ctx, t: number) {
+  const x = 292,
+    y = 204;
+  rect(c, x - 20, y + 15, 40, 4, dark);
+  rect(c, x - 18, y + 14, 36, 3, wood[5]);
+  rect(c, x - 16, y, 32, 15, wood[1]);
+  oval(c, x, y, 17, 17, dark);
+  oval(c, x, y, 15, 15, wood[4]);
+  oval(c, x, y, 13, 13, gold[4]);
+  oval(c, x, y, 12, 12, '#f7dea2');
+  for (let i = 0; i < 12; i++)
+    rect(
+      c,
+      x + Math.round(10 * Math.cos((i * Math.PI) / 6)),
+      y + Math.round(10 * Math.sin((i * Math.PI) / 6)),
+      1,
+      2,
+      wood[2],
+    );
+  pixelLine(c, x, y, x + 5, y - 6, 2, dark);
+  pixelLine(c, x, y, x - 5, y - 3, 2, dark);
+  pixelLine(c, x, y, x + 8 * Math.cos(t * 0.5), y + 8 * Math.sin(t * 0.5), 1, '#bb3331');
+  rect(c, x - 1, y - 1, 3, 3, gold[2]);
+}
+function letter(c: Ctx) {
+  const corners: XY[] = [
+    [511, 293],
+    [561, 287],
+    [587, 311],
+    [530, 321],
+  ];
+  poly(c, '#441d216b', ...corners.map(([x, y]): XY => [x + 1, y + 4]));
+  poly(c, '#73301b', ...corners);
+  poly(c, '#ffdfa1', [514, 294], [560, 289], [584, 310], [531, 319]);
+  poly(c, '#df9b58', [514, 294], [560, 289], [553, 307], [547, 308]);
+  poly(c, '#fff1be', [514, 294], [560, 288], [552, 304], [547, 305]);
+  pixelLine(c, 532, 317, 542, 305, 1, '#c27a39');
+  pixelLine(c, 555, 302, 582, 309, 1, '#c27a39');
+  oval(c, 550, 305, 7, 5, '#862328');
+  oval(c, 550, 304, 6, 4, '#c43d2a');
+  rect(c, 548, 302, 3, 2, '#ffb660');
+}
+function compass(c: Ctx, t: number) {
+  oval(c, 489, 298, 25, 11, '#31172875');
+  oval(c, 491, 278, 6, 4, dark);
+  oval(c, 491, 278, 4, 2, gold[3]);
+  oval(c, 487, 294, 22, 13, dark);
+  oval(c, 487, 292, 21, 12, gold[2]);
+  oval(c, 487, 290, 21, 12, gold[4]);
+  oval(c, 487, 290, 18, 10, '#38282f');
+  oval(c, 487, 290, 16, 9, '#184358');
+  for (let i = 0; i < 8; i++)
+    rect(
+      c,
+      486 + Math.round(14 * Math.cos((i * Math.PI) / 4)),
+      289 + Math.round(7 * Math.sin((i * Math.PI) / 4)),
+      2,
+      2,
+      '#d4ede2',
+    );
+  const x = Math.round(9 + Math.sin(t) * 2);
+  poly(c, '#fff8dc', [487 - x, 298], [484, 288], [490, 292]);
+  poly(c, '#ff6143', [487 + x, 282], [484, 288], [490, 292]);
+  rect(c, 486, 289, 3, 3, gold[4]);
+}
+function lakeLife(c: Ctx, t: number, night: boolean) {
+  const x = Math.round(324 + Math.sin(t * 0.099) * 35),
+    y = 192 + Math.round(Math.sin(t * 1.7));
+  const glow = night ? '#ffcb77' : '#fff2ba';
+  rect(c, x - 11, y + 3, 22, 1, glow);
+  rect(c, x - 6, y + 5, 10, 1, glow);
+  rect(c, x - 8, y, 17, 2, wood[1]);
+  rect(c, x - 6, y + 2, 12, 1, dark);
+  rect(c, x, y - 14, 1, 14, wood[0]);
+  for (let i = 0; i < 6; i++) rect(c, x - 2 - i, y - 13 + i * 2, 2 + i, 2, glow);
+  poly(c, '#c3583b', [x + 2, y - 12], [x + 2, y - 2], [x + 8, y - 2]);
+  if (night) light(c, x, y - 3, 14, '#ffbb5577');
+  for (let i = 0; i < 7; i++) {
+    const a = (t * 0.23 + i * 0.21) % 1;
+    const u = Math.round(248 + i * 25 + Math.sin(t + i) * 4),
+      v = Math.round(184 - a * 24);
+    if (night) {
+      light(c, u, v, 5, '#e1ff6799');
+      rect(c, u, v, 1, 1, '#ffffb2');
+    } else {
+      rect(c, u, v, 3, 1, '#f5bd79');
+      rect(c, u + 2, v - 1, 2, 1, '#fff3b4');
+    }
+  }
+}
+
 function desktop(c: Ctx) {
   const rand = rng(340);
   for (let i = 0; i < 12; i++) {
@@ -805,7 +995,9 @@ export class Library {
   private cache = new Map<string, HTMLCanvasElement>();
   bindings: Binding[];
   rows: number[][];
-  constructor(make: Factory, bindings: Binding[]) {
+  enabled?: Tool[];
+  constructor(make: Factory, bindings: Binding[], enabled?: Tool[]) {
+    this.enabled = enabled;
     this.bindings = bindings;
     this.rows = [0, 1, 2].map((row) =>
       bindings
@@ -822,6 +1014,7 @@ export class Library {
   draw(c: Ctx, state: State, width: number, height: number, names: string[] = []) {
     const { mx, my, pan, night, t, hover, pull, pet, zoom, cx, cy } = state;
     this.hits = [];
+    const has = (id: Tool) => !this.enabled || this.enabled.includes(id);
     const scale = Math.max(width / 758, height / 435, Math.min(width / 640, height / 360));
     const s = scale * zoom;
     const originX = width / 2 - (cx + pan) * s,
@@ -888,6 +1081,7 @@ export class Library {
     layer(0.4);
     sprite('lake' + night, 640, 300, (p) => valley(p, night));
     blade(c, t, night);
+    lakeLife(c, t, night);
     for (let j = 0; j < 15; j++) {
       const x = 254 + ((j * 17) % 145);
       rect(c, x, 181 + ((j * 31) % 38), 3 + Math.sin(t * 2 + j) * 3, 1, night ? '#c7e6ff' : '#fffad5');
@@ -914,8 +1108,8 @@ export class Library {
     const shelf = layer(1.19);
     shelf.box(6, 45, 169, 218, 42, '#43202a', '#5d2826');
     sprite('shelf', 205, 276, shelfBase);
-    shelf.hit('shelf', 6, 41, 171, 198);
-    shelf.hit('archive', 7, 239, 169, 26);
+    if (has('shelf')) shelf.hit('shelf', 6, 41, 171, 198);
+    if (has('archive')) shelf.hit('archive', 7, 239, 169, 26);
     const lettering: Array<() => void> = [];
     const drawSpine = (i: number, amount: number) => {
       const row = this.bindings[i].row;
@@ -958,7 +1152,7 @@ export class Library {
         c.strokeRect(0, 0, w, h);
       }
       c.restore();
-      shelf.hit(i, x, y, w, h);
+      if (has('shelf')) shelf.hit(i, x, y, w, h);
     };
     for (let i = 0; i < this.count; i++) if (i !== hover) drawSpine(i, 0);
     for (let j = 0; j < 3; j++) {
@@ -983,18 +1177,22 @@ export class Library {
       465,
       39,
     );
-    chart.hit('map', 480, 53, 136, 130);
+    if (has('map')) chart.hit('map', 480, 53, 136, 130);
     const trunk = layer(1.23);
     trunk.box(495, 206, 104, 58, 47, '#321b24', '#86422a');
     for (let i = 0; i < 3; i++) board(c, 482 + 5 * i, 198 + 3 * i, 90, 4, 3, i);
     chestFace(c, 495, 206);
-    trunk.hit('chest', 481, 198, 120, 67);
+    if (has('chest')) trunk.hit('chest', 481, 198, 120, 67);
     const sill = layer(1.29);
     sill.box(185, 223, 270, 15, 31, wood[0], wood[4]);
     board(c, 184, 224, 273, 13, 4, 66);
     for (const x of [189, 451]) rivet(c, x, 229);
     pot(c, 245, 224);
     sill.hit('pot', 222, 163, 44, 63);
+    if (has('clock')) {
+      timepiece(c, t);
+      sill.hit('clock', 271, 185, 42, 39);
+    }
     cat(c, 388, 222, t, pet);
     sill.hit('cat', 361, 166, 69, 58);
     if (night) {
@@ -1070,7 +1268,23 @@ export class Library {
     table.hit('quill', 415, 212, 47, 71);
     table.hit('lamp', 173, 240, 47, 63);
     book(c, 316, 270, 3 * mx, state.hover === -2 ? state.pull : 0);
-    table.hit('book', 219, 235, 188, 83);
+    if (has('book')) table.hit('book', 219, 235, 188, 83);
+    if (has('music')) {
+      c.save();
+      c.translate(-14, 32);
+      phonograph(c, t, state.playing);
+      c.restore();
+      table.hit('music', 34, 247, 60, 46);
+      table.hit('music', 68, 290, 88, 49);
+    }
+    if (has('letter')) {
+      letter(c);
+      table.hit('letter', 511, 287, 76, 35);
+    }
+    if (has('compass')) {
+      compass(c, t);
+      table.hit('compass', 464, 276, 47, 32);
+    }
     layer(1.57);
     const rand = rng(10);
     for (let i = 0; i < 45; i++) {

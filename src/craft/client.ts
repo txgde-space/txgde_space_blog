@@ -1,3 +1,5 @@
+import type { Theme, Tool } from './config';
+import { attachPlayer } from './player';
 import { Library, initial, type Hit, type Target } from './scene';
 import { catalog, type Entry } from './catalog';
 import { anchors, paintAtlas } from './atlas';
@@ -10,19 +12,30 @@ const make = (name: string, text = '') => {
   return node;
 };
 const books: Entry[] = JSON.parse(get('#books').textContent!);
-const library = catalog(books);
+const options: Theme['options'] = JSON.parse(get('#craft-options').textContent!);
+const has = (id: Tool) => options.enabled.includes(id);
+const library = catalog(books, options.shelfSize);
 const canvas = get<HTMLCanvasElement>('#world');
 const c = canvas.getContext('2d', { alpha: false })!;
-const room = new Library((w, h) => {
-  const a = document.createElement('canvas');
-  a.width = w;
-  a.height = h;
-  return a;
-}, library.bindings);
+const room = new Library(
+  (w, h) => {
+    const a = document.createElement('canvas');
+    a.width = w;
+    a.height = h;
+    return a;
+  },
+  library.bindings,
+  options.enabled,
+);
 const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
 
 const state = initial();
+if (has('music'))
+  attachPlayer(get('#music'), options.music, (on) => {
+    state.playing = on;
+    get('.room').classList.toggle('playing', on);
+  });
 if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const panel = get<HTMLDialogElement>('#panel');
@@ -38,6 +51,10 @@ const slots = all('.slot'),
   pins = all('.pin');
 const nightButton = get('.tool[data-act=lamp]');
 const labels: Record<Target, string> = {
+  music: '唱片机 · 播放音乐',
+  compass: '指南针 · 随机读一篇',
+  letter: '站长来信 · 关于与订阅',
+  clock: '座钟 · 阅读足迹',
   lamp: '切换昼夜',
   map: '友人地图',
   cat: '摸摸猫',
@@ -68,7 +85,25 @@ try {
   saved = new Set(JSON.parse(readKey('saved') || '[]'));
 } catch {}
 
-state.night = readKey('night') === '1';
+const storedNight = readKey('night');
+state.night =
+  storedNight !== null
+    ? storedNight === '1'
+    : options.lighting === 'night' ||
+      (options.lighting === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+let recent: string[] = [];
+if (has('clock'))
+  try {
+    const urls: unknown = JSON.parse(readKey('recent') || '[]');
+    if (Array.isArray(urls))
+      recent = urls.filter((url) => books.some((b) => b.url === url)).slice(0, options.historyLimit);
+  } catch {}
+function remember(url: string) {
+  if (!has('clock')) return;
+  recent = [url, ...recent.filter((item) => item !== url)].slice(0, options.historyLimit);
+  writeKey('recent', JSON.stringify(recent));
+}
+
 nightButton.setAttribute('aria-pressed', String(state.night));
 let messageTimer = 0;
 function tell(message: string) {
@@ -116,7 +151,7 @@ function open(section: string, title: string) {
 }
 const tabs = all('.tabs button'),
   chapters = get('.chapters');
-const perPage = 6;
+const perPage = options.perPage;
 let indexRow = 0,
   selected = -1,
   pageIndex = 0,
@@ -141,12 +176,22 @@ function renderList() {
   const group = library.all[indexRow][selected];
   const title =
     group?.label ??
-    ({ chest: '我的收藏', search: '搜索笔记', archive: '文章归档' } as Record<string, string>)[screen] ??
+    (
+      { clock: '阅读足迹', chest: '我的收藏', search: '搜索笔记', archive: '文章归档' } as Record<
+        string,
+        string
+      >
+    )[screen] ??
     '最新文章';
-  const isChapters = screen === 'chest' || screen === 'search' || screen === 'archive';
+  const isChapters =
+    screen === 'clock' || screen === 'chest' || screen === 'search' || screen === 'archive';
   for (const el of all('.chapters button'))
     el.setAttribute('aria-pressed', String(!isChapters && Number(el.dataset.group) === selected));
-  matching = (group?.items ?? feed).filter((i) => {
+  const source =
+    screen === 'clock'
+      ? recent.map((url) => books.findIndex((b) => b.url === url))
+      : (group?.items ?? feed);
+  matching = source.filter((i) => {
     const post = books[i];
     if (screen === 'chest' && !saved.has(post.url)) return false;
     return (
@@ -161,6 +206,7 @@ function renderList() {
   pageIndex = clamp(pageIndex, 0, total - 1);
   get('#panel-title').textContent = title;
   get('.chapter-heading h2').textContent = title;
+  get('.clear-history').hidden = screen !== 'clock' || !matching.length;
   get('.chapter-heading small').textContent = matching.length + ' 篇';
   get('.pagination span').textContent = '第 ' + (pageIndex + 1) + ' / ' + total + ' 页';
   get<HTMLButtonElement>('.prev-page').disabled = pageIndex === 0;
@@ -174,14 +220,18 @@ function renderList() {
     btn.append(
       make('i', String(pageIndex * perPage + pos + 1).padStart(2, '0')),
       make('b', p.title),
-      make('small', p.day + (saved.has(p.url) ? ' ★' : '')),
+      make('small', p.day + (has('chest') && saved.has(p.url) ? ' ★' : '')),
     );
     titles.append(btn);
   }
   if (!matching.length) {
     const msg = make(
       'div',
-      screen === 'chest' ? '宝箱还是空的。在文章中点「☆ 收藏」就能放进来。' : '没有匹配的文章。',
+      screen === 'clock'
+        ? '还没有阅读记录。打开文章后会在这里留下足迹。'
+        : screen === 'chest'
+          ? '宝箱还是空的。在文章中点「☆ 收藏」就能放进来。'
+          : '没有匹配的文章。',
     );
     msg.className = 'empty';
     titles.append(msg);
@@ -225,6 +275,11 @@ function list(mode: string, resume = false, selection = -1) {
   if (mode === 'search') input.focus();
 }
 for (const button of all('.show-index')) button.onclick = () => panel.classList.toggle('index-open');
+get('.clear-history').onclick = () => {
+  recent = [];
+  writeKey('recent', '[]');
+  renderList();
+};
 get('.prev-page').onclick = () => turnPage(-1);
 get('.next-page').onclick = () => turnPage(1);
 const atlas = get<HTMLCanvasElement>('#atlas');
@@ -262,7 +317,8 @@ get('.east').onclick = () => {
   drawAtlas();
 };
 for (const flag of flags) {
-  const img = flag.querySelector('img')!;
+  const img = flag.querySelector('img');
+  if (!img) continue;
   img.onerror = () => {
     img.hidden = true;
   };
@@ -326,6 +382,7 @@ async function read(i: number) {
       contents.set(i, el);
     }
     if (id !== loadId || !panel.open) return;
+    remember(p.url);
     status.replaceWith(contents.get(i)!.cloneNode(true));
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
@@ -393,6 +450,21 @@ function act(id: Hit['id'] | string) {
       );
     return;
   }
+
+  if (id === 'music' || id === 'letter') {
+    open(id, id === 'music' ? '唱片机' : '站长来信');
+    return;
+  }
+  if (id === 'compass') {
+    if (!books.length) {
+      list('book');
+      return;
+    }
+    const pool = feed.filter((i) => books[i].url !== recent[0]);
+    list('book');
+    read(pool[Math.floor(Math.random() * pool.length)] ?? 0);
+    return;
+  }
   if (id === 'pot') {
     tell(state.night ? '小花睡着了。' : '小花正在晒太阳。');
     return;
@@ -421,7 +493,7 @@ function act(id: Hit['id'] | string) {
     clickTimer = window.setTimeout(() => list('book'), 330);
     return;
   }
-  if (id === 'help') open('tips', "Thous's Craft");
+  if (id === 'help') open('tips', document.title);
   else if (id === 'map') {
     mapPage = 0;
     open('friends', '友人地图');
@@ -462,13 +534,14 @@ function reset() {
   destX = destY = 0;
 }
 document.addEventListener('keydown', (e) => {
+  if (panel.open && panel.dataset.view === 'music') return;
   if (panel.open && panel.dataset.view === 'listing' && document.activeElement !== input) {
     if (e.key === 'ArrowRight') turnPage(1);
     if (e.key === 'ArrowLeft') turnPage(-1);
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  if ('12345'.includes(e.key)) slots[Number(e.key) - 1]?.click();
-  else if (e.key.toLowerCase() === 't') act('row1');
+  if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
+  else if (e.key.toLowerCase() === 't' && has('shelf')) act('row1');
   else if (e.key === '/') {
     e.preventDefault();
     act('search');
@@ -556,8 +629,10 @@ canvas.onpointermove = (e) => {
     hoverAt(undefined, 0, 0);
     return;
   }
-  destX = (e.clientX / innerWidth) * 2 - 1;
-  destY = (e.clientY / innerHeight) * 2 - 1;
+  if (options.parallax) {
+    destX = (e.clientX / innerWidth) * 2 - 1;
+    destY = (e.clientY / innerHeight) * 2 - 1;
+  }
   if (e.pointerType === 'mouse') {
     const p = point(e);
     hoverAt(room.pick(p.x, p.y), e.clientX, e.clientY);
@@ -611,12 +686,16 @@ canvas.addEventListener(
   { passive: false },
 );
 function badges() {
-  const shelf = room.hits.find((h) => h.id === 'shelf')!;
-  const unit = shelf.w / 171 / ratio;
+  const shelf = room.hits.find((h) => h.id === 'shelf');
   signs.forEach((sign, row) => {
+    if (!shelf) {
+      sign.hidden = true;
+      return;
+    }
+    const unit = shelf.w / 171 / ratio;
     const x = shelf.x / ratio + (91.5 - 6) * unit;
     const y = shelf.y / ratio + (112 + row * 61 - 41) * unit;
-    sign.hidden = x < 0 || x > innerWidth || y < 0 || y > innerHeight;
+    sign.hidden = !has('shelf') || x < 0 || x > innerWidth || y < 0 || y > innerHeight;
     if (!sign.hidden) {
       sign.style.width = 61 * unit + 'px';
       sign.style.height = Math.max(24, 12 * unit) + 'px';
@@ -626,7 +705,11 @@ function badges() {
 
   for (const pin of pins) {
     const key = pin.dataset.act;
-    const hit = room.hits.find((h) => h.id === key)!;
+    const hit = room.hits.find((h) => h.id === key);
+    if (!hit) {
+      pin.hidden = true;
+      continue;
+    }
     const x = (hit.x + hit.w / 2) / ratio,
       y = hit.y / ratio;
     const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'chest' ? 10 : -4);

@@ -1,0 +1,7 @@
+---
+import Room from '../craft/Room.astro';
+import theme from '../../craft.config';
+import { posts } from '../lib/posts';
+---
+
+<Room {theme} entries={posts.map((p) => p.entry)} />

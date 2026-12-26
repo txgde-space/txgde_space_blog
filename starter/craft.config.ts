@@ -1,0 +1,43 @@
+import { defineCraftConfig } from './src/craft/config.ts';
+
+export default defineCraftConfig({
+  site: {
+    title: 'Lakewood Craft',
+    url: 'https://example.org',
+    description: '一间湖畔书房，收藏笔记和旅行见闻。',
+    lang: 'zh-CN',
+    favicon: '/leaf.svg',
+  },
+  profile: {
+    name: '湖畔旅人',
+    avatar: '/leaf.svg',
+    bio: '写一点读书笔记，偶尔沿湖散步。欢迎来坐坐。',
+    links: [{ name: '写信给我', url: 'mailto:hello@example.org' }],
+  },
+  navigation: { rss: '/rss.xml', links: [{ name: '文章目录', url: '/posts/' }] },
+  posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
+  features: { clock: true, letter: true, chest: true, music: true, compass: true, map: true },
+  scene: {
+    lighting: 'auto',
+    parallax: true,
+    hotbar: ['shelf', 'archive', 'book', 'map', 'chest', 'compass', 'clock', 'letter', 'music'],
+    pins: ['shelf', 'book', 'map', 'chest'],
+    labels: { book: '新帖' },
+  },
+  music: {
+    volume: 0.4,
+    loop: true,
+    allowLocal: true,
+    tracks: [
+      // {title:'湖畔',artist:'演奏者',src:'/music/lake.mp3'},
+    ],
+  },
+  friends: [
+    {
+      name: '示例小屋',
+      link: 'https://example.org/',
+      avatar: '/leaf.svg',
+      description: '第一位来访的朋友。',
+    },
+  ],
+});
