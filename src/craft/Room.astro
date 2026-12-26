@@ -16,7 +16,7 @@ interface Props {
   friends?: Friend[];
 }
 const { theme, entries } = Astro.props;
-const { site, profile, navigation, enabled, options, hotbar, pins, menu } = theme;
+const { site, profile, navigation, enabled, options, hotbar, pins } = theme;
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
 const emblem = profile?.avatar || site.favicon;
 const words = site.title.split(' ');
@@ -40,34 +40,16 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <main class="room" aria-label="方块书房">
       <canvas
         id="world"
-        aria-label="移动指针观察书房，点书架浏览分类，点桌上的书查看最新文章。"
+        aria-label="点书架浏览分类和标签，点桌上的书查看最新文章，点放大镜搜索。"
       ></canvas>
       <header>
-        <button class="logo" data-act="help" title="书房玩法" aria-label={site.title + ' 书房玩法'}>
+        <div class="logo">
           <Fragment set:html={icon('block')} />
           <span>
             {words.join(' ')} <em>{accent}</em>
           </span>
-        </button>
+        </div>
         <nav aria-label="书房工具">
-          <button
-            hidden={!enabled.includes('shelf')}
-            class="tool bindings"
-            data-act="row1"
-            aria-label="浏览全部标签"
-            title="标签索引 · T"
-          >
-            标签
-          </button>
-          <button
-            hidden={!enabled.includes('search')}
-            class="tool"
-            data-act="search"
-            title="搜索文章  /"
-            aria-label="搜索文章"
-          >
-            <Fragment set:html={icon('search')} />
-          </button>
           <button
             class="tool"
             data-act="lamp"
@@ -80,11 +62,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           <button class="tool fullscreen" data-act="full" title="全屏" aria-label="全屏">
             <Fragment set:html={icon('full')} />
           </button>
-          {navigation.home && (
-            <a class="tool" href={navigation.home} aria-label="普通博客" title="返回普通博客">
-              <Fragment set:html={icon('exit')} />
-            </a>
-          )}
         </nav>
       </header>
       <div class="pins">
@@ -119,12 +96,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景">
         ↶ 全景
       </button>
-      <button class="tool help" data-act="help" title="玩法说明" aria-label="玩法说明">
-        ?
-      </button>
-      <noscript>
-        书房需要启用 JavaScript。{navigation.home && <a href={navigation.home}>返回普通博客</a>}
-      </noscript>
+      <noscript>书房需要启用 JavaScript。</noscript>
     </main>
     <dialog aria-labelledby="panel-title" id="panel">
       <div class="paper">
@@ -300,26 +272,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             <small class="audio-status" role="status"></small>
           </section>
         )}
-        <section id="tips" hidden>
-          <p>
-            {enabled.includes('shelf') &&
-              '书脊代表分类、标签和年份，点木牌查看完整索引。按 T 浏览全部标签。'}
-            {options.parallax && '移动鼠标观察书房。'}
-            触屏上可以左右拖动视角。滚动鼠标滚轮，拉近或拉远书架。
-          </p>
-          {menu.map(({ id: key, label, hint }) => (
-            <button class="tip-row" data-act={key}>
-              <Fragment set:html={icon(key)} />
-              {hotbar.length > 0 && <kbd>{hotbar.findIndex((x) => x.id === key) + 1 || ''}</kbd>}
-              <b>{label}</b>
-              <span>{hint}</span>
-            </button>
-          ))}
-          <p>
-            {enabled.includes('search') && '按 / 搜索文章。'}按 Esc
-            关闭，合上书或地图会自动返回全景。用右上角的日月按钮切换昼夜。
-          </p>
-        </section>
       </div>
     </dialog>
     <script type="application/json" is:inline id="books" set:html={json(entries)}></script>

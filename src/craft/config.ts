@@ -1,14 +1,14 @@
 export const tools = {
-  shelf: ['书架', '按分类或标签找文章'],
-  archive: ['归档', '按年份浏览旧文章'],
-  book: ['新帖', '翻开最新文章目录'],
-  map: ['友链', '去地图上的朋友家'],
-  compass: ['随机阅读', '随机打开一篇文章'],
-  clock: ['阅读足迹', '查看最近读过的文章'],
-  letter: ['关于我', '个人介绍、联系方式与订阅'],
-  notice: ['站点信息', '运行时间、访问统计与备案信息'],
-  search: ['搜索文章', '按标题、标签或简介搜索'],
-  music: ['唱片', '打开唱片机，播放网络歌单'],
+  shelf: '书架',
+  archive: '归档',
+  book: '新帖',
+  map: '友链',
+  compass: '随机阅读',
+  clock: '阅读足迹',
+  letter: '关于我',
+  notice: '站点信息',
+  search: '搜索文章',
+  music: '唱片',
 } as const;
 export type Tool = keyof typeof tools;
 type Link = {
@@ -23,7 +23,7 @@ export type CraftConfig = {
   site: { title: string; url: string; description?: string; lang?: string; favicon?: string };
   siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
-  navigation?: { home?: string; exchange?: string; rss?: string; links?: Link[] };
+  navigation?: { exchange?: string; rss?: string; links?: Link[] };
   posts?: { perPage?: number; shelfSize?: number; historyLimit?: number };
   features?: Partial<Record<Tool, boolean>>;
   scene?: {
@@ -64,13 +64,7 @@ export function defineCraftConfig(input: CraftConfig) {
   };
   if (input.scene?.lighting && !['day', 'night', 'auto'].includes(input.scene.lighting))
     throw Error('scene.lighting 无效');
-  for (const url of [
-    site.favicon,
-    profile?.avatar,
-    navigation?.home,
-    navigation?.exchange,
-    navigation?.rss,
-  ])
+  for (const url of [site.favicon, profile?.avatar, navigation?.exchange, navigation?.rss])
     if (url) safeURL(url);
   for (const item of [
     ...(profile?.links ?? []),
@@ -113,7 +107,7 @@ export function defineCraftConfig(input: CraftConfig) {
       throw new Error('快捷栏或标牌有重复或未知道具');
     return ids
       .filter((id) => enabled.includes(id))
-      .map((id) => ({ id, label: scene?.labels?.[id] ?? tools[id][0], hint: tools[id][1] }));
+      .map((id) => ({ id, label: scene?.labels?.[id] ?? tools[id] }));
   }
   return {
     site: { lang: 'zh-CN', ...site },
@@ -141,7 +135,6 @@ export function defineCraftConfig(input: CraftConfig) {
           archive: '年度归档',
         }[item.id],
     })),
-    menu: select(actions),
     options: {
       started: start ? Date.parse(start) : undefined,
       perPage: number(posts?.perPage ?? 6, 1, 30, 'posts.perPage'),

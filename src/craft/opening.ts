@@ -323,19 +323,17 @@ export function drawOpening(
   scale: number,
   project: Project,
   paintSpine: (id: number) => void,
-  deskBook: (f: number, shade: number) => void,
 ) {
   const t = m.progress,
-    desk = m.source === 'desk',
     w = c.canvas.width,
     h = c.canvas.height;
   const pageW = Math.min(w * 0.96, 1060 * m.ratio) - 18 * m.ratio;
   const pageH = Math.min(h * 0.84, 700 * m.ratio);
   const mobile = w / m.ratio <= 740;
-  const settle = ease(t, desk ? 0.59 : 0.73, 1);
+  const settle = ease(t, 0.73, 1);
   const split = blend(0.5, mobile ? 0.5 : 0.36, settle);
   const cover = ease(t, 0.61, 0.9);
-  const rise = ease(t, desk ? 0.32 : 0.24, desk ? 0.88 : 0.655);
+  const rise = ease(t, 0.24, 0.655);
   // Pull the bound edge straight out of its slot before rotating the cover into view.
   const slot = m.spine;
   const pull = ease(t, 0.06, 0.305);
@@ -343,35 +341,32 @@ export function drawOpening(
   const spineX = slot ? slot.x + slot.w / 2 : 92;
   const spineY = slot ? slot.y + slot.h / 2 : 84 + m.row * 61;
   const turn = (ease(t, 0.24, 0.54) * Math.PI) / 2;
-  const [sx, sy] = desk
-    ? project(1.88, 316, 270)
-    : project(
-        1.19,
-        spineX + (spineX - 320) * hover - 9 * pull,
-        spineY + (spineY - 154) * hover - 3 * pull,
-      );
-  const dim = ease(t, desk ? 0.31 : 0.28, 0.87);
+  const [sx, sy] = project(
+    1.19,
+    spineX + (spineX - 320) * hover - 9 * pull,
+    spineY + (spineY - 154) * hover - 3 * pull,
+  );
+  const dim = ease(t, 0.28, 0.87);
   c.save();
   c.fillStyle = 'rgba(23,10,27,' + 0.56 * dim + ')';
   c.fillRect(0, 0, w, h);
-  const angle = desk ? 0 : -0.135 * Math.sin(Math.PI * rise);
+  const angle = -0.135 * Math.sin(Math.PI * rise);
   // On portrait screens, pan across the open spread until one page fills the viewport.
   const crop = mobile ? ease(t, 0.8, 1) : 0;
   const targetW = blend(Math.min(pageW, h * 0.98), pageW, settle) + pageW * crop;
   const targetH = blend(Math.min(pageH, targetW * 0.675), pageH, settle);
   const scaleOut = scale * (1 + hover + 0.36 * pull);
   const bookH = (slot?.h ?? 45) * scaleOut;
-  const bw = blend(desk ? 180 * scale : bookH * 1.46, targetW, rise);
-  const bh = blend(desk ? 110 * scale : bookH, targetH, rise);
+  const bw = blend(bookH * 1.46, targetW, rise);
+  const bh = blend(bookH, targetH, rise);
   const left = bw * split,
     right = bw - left;
-  const edge = !desk && slot ? slot.w * scaleOut * Math.cos(turn) * (1 - rise) : 0;
-  const face = desk || !slot ? 1 : Math.sin(turn);
-  const opens = desk ? 1 : ease(t, 0.6, 0.865);
+  const edge = slot ? slot.w * scaleOut * Math.cos(turn) * (1 - rise) : 0;
+  const face = !slot ? 1 : Math.sin(turn);
+  const opens = ease(t, 0.6, 0.865);
   const x =
     blend(sx, w / 2, rise) + blend((edge - right * face) / 2, left - bw / 2, opens) - (pageW * crop) / 2;
-  const y =
-    blend(sy, h / 2, rise) - (desk ? 0 : Math.sin(rise * Math.PI) * Math.min(h * 0.08, scale * 40));
+  const y = blend(sy, h / 2, rise) - Math.sin(rise * Math.PI) * Math.min(h * 0.08, scale * 40);
   c.translate(x, y);
   c.rotate(angle);
   if (slot && edge > 0.5) {
@@ -386,28 +381,15 @@ export function drawOpening(
     return;
   }
   c.scale(face, 1);
-  const flatten = ease(t, 0.32, 0.745);
-  if (desk && flatten < 1) {
-    c.save();
-    c.scale(bw / 180, bh / 110);
-    deskBook(flatten, m.night ? 0.78 * ease(t, 0.035, 0.53) : 0);
-    c.restore();
-  }
-  if (!desk || flatten > 0.66) {
-    c.save();
-    if (desk) c.globalAlpha = ease(flatten, 0.66, 1);
-    if (desk || cover === 1) pageBase(c, -left, left, bh, true, m.night);
-    pageBase(c, 0, right, bh, false, m.night);
-    if (!desk && cover < 1) leaf(c, cover, right, bh, left, true, m);
-    c.restore();
-  }
-  const start = desk ? 0.415 : 0.655;
+  if (cover === 1) pageBase(c, -left, left, bh, true, m.night);
+  pageBase(c, 0, right, bh, false, m.night);
+  if (cover < 1) leaf(c, cover, right, bh, left, true, m);
+  const start = 0.655;
   for (let i = 0; i < 3; i++) {
-    const a = start + i * (desk ? 0.083 : 0.039);
-    const p = ease(t, a, a + (desk ? 0.385 : 0.244));
+    const a = start + i * 0.039;
+    const p = ease(t, a, a + 0.244);
     if (!p || p === 1) continue;
     c.save();
-    if (desk && flatten < 1) c.scale(1, blend(0.6, 1, flatten));
     c.globalAlpha = Math.min(1, p * 12, (1 - p) * 12);
     leaf(c, p, right, bh, left, false, m);
     c.restore();

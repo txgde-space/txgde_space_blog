@@ -1,3 +1,4 @@
+import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
 import { handAngles, uptime } from './time.ts';
 import { canopy, crystal, wallLight } from './decor.ts';
@@ -531,110 +532,6 @@ function chestFace(c: Ctx, x: number, y: number) {
       rivet(c, x + i + 4, y + j + 2);
     }
 }
-function quadPoint(a: XY, b: XY, t: number): XY {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-}
-function book(c: Ctx, x: number, y: number, k: number, face = 0, shade = 0) {
-  const front = y + 37 + 14 * face,
-    back = y - 32 - 27 * face;
-  const a = 90,
-    b = 65 + 25 * face;
-  poly(
-    c,
-    '#280e187f',
-    [x - 103, front + 14],
-    [x - b - 9, back + 14],
-    [x + b + 8, back + 14],
-    [x + 101, front + 14],
-  );
-  for (const side of [-1, 1]) {
-    const hingeTop: XY = [x, back + 6],
-      hingeBottom: XY = [x, front + 4];
-    const tipTop: XY = [x + side * (b + k), back - 3],
-      tipBottom: XY = [x + side * (a + k), front - 4];
-    for (const [offset, color, extra] of [
-      [10, '#361824', 6],
-      [8, '#992d23', 5],
-      [6, '#714023', 2],
-      [4, '#b8894c', 2],
-      [3, '#fcd690', 1],
-      [2, '#e7a558', 0],
-    ] as const) {
-      poly(
-        c,
-        color,
-        [x, back + offset],
-        [tipTop[0] + extra * side, tipTop[1] + offset - 3],
-        [tipBottom[0] + extra * side, tipBottom[1] + offset],
-        [x, front + offset + 5],
-      );
-    }
-    const at = (u: number, v: number): XY => {
-      const blend = v / (1.32 - 0.32 * v);
-      const p = quadPoint(quadPoint(hingeTop, tipTop, u), quadPoint(hingeBottom, tipBottom, u), blend);
-      p[1] -= Math.min(1, u * 4, (1 - u) * 2) * 5;
-      return p;
-    };
-    const patch = (u: number, v: number, w: number, h: number, color: string) =>
-      poly(c, color, at(u, v), at(u + w, v), at(u + w, v + h), at(u, v + h));
-    const colors =
-      side === -1
-        ? ['#d5964e', '#ffcd78', '#ffe19b', '#ffedb0']
-        : ['#bc7038', '#efb665', '#ffda89', '#fdd481'];
-    for (const [i, j] of [
-      [0, 0.04],
-      [0.04, 0.12],
-      [0.12, 0.25],
-      [0.25, 0.5],
-      [0.5, 0.99],
-    ])
-      patch(i, 0, j - i, 1, colors[i === 0 ? 0 : i === 0.04 ? 1 : i === 0.12 ? 2 : 3]);
-    patch(0.025, 0.02, 0.02, 0.95, '#8741254d');
-    if (side < 0) {
-      // Illuminated miniature landscape on the left page.
-      patch(0.18, 0.13, 0.67, 0.47, '#b17a35');
-      patch(0.2, 0.16, 0.63, 0.41, '#72b7c0');
-      patch(0.56, 0.22, 0.12, 0.13, '#fff099');
-      patch(0.21, 0.43, 0.6, 0.13, '#6f9b46');
-      for (let i = 0; i < 4; i++) {
-        patch(0.24 + i * 0.13, 0.4 - (i % 3) * 0.046, 0.1, 0.12 + (i % 3) * 0.046, '#406d4b');
-      }
-      patch(0.41, 0.33, 0.15, 0.17, '#f4c87e');
-      patch(0.39, 0.29, 0.2, 0.067, '#c45127');
-      patch(0.43, 0.25, 0.12, 0.05, '#b43920');
-      patch(0.45, 0.41, 0.04, 0.09, '#643522');
-      for (let i = 0; i < 3; i++) patch(0.2, 0.67 + i * 0.078, i === 2 ? 0.33 : 0.62, 0.028, '#995324');
-    } else {
-      patch(0.2, 0.145, 0.53, 0.048, '#a24121');
-      patch(0.2, 0.225, 0.41, 0.026, '#ac5324');
-      const rand = rng(101);
-      for (let i = 0; i < 7; i++) {
-        const u = 0.13 + rand() * 0.13,
-          v = 0.34 + i * 0.08;
-        patch(u, v, 0.26, 0.027, '#8b542a');
-        patch(u + 0.3, v, 0.22 + rand() * 0.12, 0.027, '#95552d');
-      }
-    }
-    if (shade) patch(0, 0, 1, 1, 'rgba(31,20,31,' + shade + ')');
-  }
-  poly(
-    c,
-    '#9d2031',
-    [x + 32, front - 8],
-    [x + 41, front - 9],
-    [x + 45, front + 16],
-    [x + 39, front + 12],
-    [x + 35, front + 18],
-  );
-  poly(
-    c,
-    '#ee4428',
-    [x + 32, front - 8],
-    [x + 36, front - 8],
-    [x + 39, front + 12],
-    [x + 35, front + 18],
-  );
-}
 function stillLife(c: Ctx, t: number, lit: boolean) {
   // Inkwell with a diagonally stepped feather.
   rect(c, 410, 281, 32, 4, '#3d191d88');
@@ -906,6 +803,8 @@ export class Library {
   enabled?: Tool[];
   friendCount: number;
   verticalMap = false;
+  latest: string[][] = [];
+  desk?: DeskPose;
   terrain() {
     const vertical = this.verticalMap;
     const key = vertical ? 'portrait' : 'landscape';
@@ -1230,7 +1129,10 @@ export class Library {
       const { x, y, w, h } = lensBounds;
       table.hit('search', x, y, w, h);
     }
-    if (opening?.source !== 'desk') book(c, 316, 270, 3 * mx);
+    this.desk = undefined;
+    if (opening?.source !== 'desk') {
+      drawDeskBook(c, deskPose(width, height, 1, 316, 270), night, mx, this.latest);
+    }
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
       c.save();
@@ -1269,7 +1171,23 @@ export class Library {
       height * 0.5,
       Math.hypot(width, height) * 0.58,
     );
-    if (opening && opening.source !== 'map')
+    if (opening?.source === 'desk') {
+      const pose = deskPose(
+        width,
+        height,
+        s,
+        originX + (316 - mx * 30.8) * s,
+        originY + (270 - my * 17.6) * s,
+        opening,
+      );
+      this.desk = pose;
+      rect(c, 0, 0, width, height, 'rgba(23,10,27,' + pose.dim + ')');
+      // Once the live listing covers it, retire the miniature, including its offscreen leaf.
+      c.save();
+      c.globalAlpha = Math.max(0, Math.min(1, (0.94 - opening.progress) / 0.12));
+      drawDeskBook(c, pose, night, mx, this.latest);
+      c.restore();
+    } else if (opening?.source === 'shelf')
       drawOpening(
         c,
         opening,
@@ -1280,7 +1198,6 @@ export class Library {
           const { w, h } = this.spines[i];
           gild(c, w, h, this.bindings[i].label);
         },
-        (face, shade) => book(c, 0, 0, 3 * mx, face, shade),
       );
     c.save();
     if (opening && opening.source !== 'map') {

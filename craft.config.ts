@@ -30,7 +30,6 @@ export default defineCraftConfig({
     ],
   },
   navigation: {
-    home: '/',
     exchange: '/friends/',
     rss: '/rss.xml',
     links: [{ name: '关于本站', url: '/about/' }],

@@ -1,3 +1,4 @@
+import { previewRows } from './desk-book';
 import { uptime } from './time';
 import { connectOutline } from './outline';
 import {
@@ -39,6 +40,7 @@ const room = new Library(
   options.enabled,
   all('.port').length,
 );
+room.latest = previewRows(c, books, options.perPage);
 const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
 
@@ -147,16 +149,19 @@ const contents = new Map<number, HTMLElement>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
 const sections = all('#panel section');
+function showSection(section: string) {
+  panel.dataset.view = section;
+  for (const el of sections) el.hidden = el.id !== section;
+}
 function open(section: string, title: string) {
   roomUI.classList.add('inspecting');
   outline.clear();
-  panel.dataset.view = section;
+  showSection(section);
   tooltip.hidden = toast.hidden = true;
   state.hover = -1;
   state.pull = 0;
   target = undefined;
   panel.classList.toggle('arrived', !!anchored);
-  for (const el of sections) el.hidden = el.id !== section;
   back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
   if (!panel.open) panel.showModal();
@@ -254,7 +259,7 @@ function turnPage(delta: number) {
       { duration: 190 },
     );
 }
-function list(mode: string, resume = false, selection = -1) {
+function list(mode: string, resume = false, selection = -1, preview = false) {
   screen = mode;
   book = -1;
   loadId++;
@@ -266,7 +271,8 @@ function list(mode: string, resume = false, selection = -1) {
     chooseIndex(mode.startsWith('row') ? Number(mode.slice(3)) : mode === 'archive' ? 2 : 0);
   }
   filters.hidden = mode !== 'search';
-  open('listing', '目录');
+  if (preview) showSection('listing');
+  else open('listing', '目录');
   panel.classList.toggle('index-open', !resume && mode.startsWith('row') && selection === -1);
   renderList();
   titles.scrollTop = categoryScroll;
@@ -386,19 +392,25 @@ back.onclick = () => {
 };
 panel.addEventListener('close', () => {
   if (panel.open) return;
-  roomUI.classList.remove('inspecting');
+  saveScroll();
   if (anchored && !reduced.matches) {
     // Retrace the same camera and crop path, ending at the full room even after a manual pan.
     flight = closeFlight(anchored, chart.current());
+    if (flight.source === 'desk') {
+      showSection('listing');
+      panel.inert = true;
+      panel.classList.add('desk');
+    }
     roomUI.classList.add('approaching');
     state.zoom = 1;
     state.cx = 320;
     state.cy = 180;
     state.pan = 0;
   }
+  if (!flight) panel.classList.remove('desk');
+  roomUI.classList.remove('inspecting');
   chart.release();
   if (anchored) reset();
-  saveScroll();
   outline.clear();
   book = -1;
   loadId++;
@@ -433,6 +445,14 @@ const roomUI = get('.room');
 const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
+// During the last part of a desk zoom, project the real list over the miniature.
+function drawFlight(opening: Opening) {
+  room.draw(c, state, canvas.width, canvas.height, names, opening);
+  if (room.desk) {
+    panel.style.setProperty('--desk-projection', room.desk.transform);
+    panel.style.setProperty('--desk-ink', String(room.desk.ink));
+  }
+}
 function holdCamera(opening: Opening) {
   anchored = opening;
   Object.assign(state, cameraFor(state, opening, scale(), canvas.width, canvas.height));
@@ -440,7 +460,7 @@ function holdCamera(opening: Opening) {
   focusX = state.cx;
   focusY = state.cy;
   destX = destY = destPan = 0;
-  room.draw(c, state, canvas.width, canvas.height, names, opening);
+  drawFlight(opening);
   badges();
 }
 function arrive(trip: Flight) {
@@ -448,10 +468,17 @@ function arrive(trip: Flight) {
   if (trip.source === 'map') {
     drawAtlas();
     open('friends', '友人地图');
+  } else if (trip.source === 'desk' && panel.classList.contains('desk')) {
+    panel.inert = false;
+    open('listing', '最新文章');
   } else list(trip.mode, false, trip.selection);
   stopFlight();
 }
 function stopFlight() {
+  if (!panel.open) {
+    panel.classList.remove('desk');
+    panel.inert = false;
+  }
   flight = undefined;
   roomUI.classList.remove('approaching');
 }
@@ -473,6 +500,12 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
   if (reduced.matches || panel.open) {
     arrive(trip);
     return;
+  }
+  if (source === 'desk') {
+    list(mode, false, -1, true);
+    panel.inert = true;
+    panel.style.setProperty('--desk-ink', '0');
+    panel.classList.add('desk');
   }
   flight = trip;
   pointer.id = -1;
@@ -531,8 +564,7 @@ function act(id: Hit['id'] | string) {
     fly(id, row, id === 'book' ? '最新文章' : id === 'shelf' ? '藏书索引' : names[row]);
     return;
   }
-  if (id === 'help') open('tips', document.title);
-  else if (id === 'map') fly('map', 0, '友人地图');
+  if (id === 'map') fly('map', 0, '友人地图');
   else list(id);
 }
 document.addEventListener('click', (e) => {
@@ -582,7 +614,6 @@ document.addEventListener('keydown', (e) => {
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') anchored = undefined;
   if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
-  else if (e.key.toLowerCase() === 't' && has('shelf')) act('row1');
   else if (e.key === '/' && has('search')) {
     e.preventDefault();
     act('search');
@@ -591,7 +622,6 @@ document.addEventListener('keydown', (e) => {
     destPan = clamp(focusX - 320 + destPan - 80, -limit(), limit()) - (focusX - 320);
   else if (e.key === 'ArrowRight')
     destPan = clamp(focusX - 320 + destPan + 80, -limit(), limit()) - (focusX - 320);
-  else if (e.key === '?') act('help');
 });
 window.addEventListener('pagehide', saveScroll);
 function clamp(n: number, a: number, b: number) {
@@ -759,7 +789,14 @@ function badges() {
     const x = (hit.x + hit.w / 2) / ratio,
       y = hit.y / ratio;
     const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : -4);
-    pin.hidden = x < 43 || x > innerWidth - 43 || top < 60 || top > innerHeight - 67 || state.zoom > 1.5;
+    pin.hidden =
+      !!flight ||
+      !!anchored ||
+      x < 43 ||
+      x > innerWidth - 43 ||
+      top < 60 ||
+      top > innerHeight - 67 ||
+      state.zoom > 1.5;
     if (!pin.hidden)
       pin.style.transform =
         'translate(' + Math.round(x) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
@@ -792,7 +829,7 @@ function frame(now: number) {
   if (flight) {
     const opening = slow ? undefined : flightFrame(flight, now, ratio);
     if (opening) {
-      room.draw(c, state, canvas.width, canvas.height, names, opening);
+      drawFlight(opening);
       if (flight.returning) badges();
       return;
     }

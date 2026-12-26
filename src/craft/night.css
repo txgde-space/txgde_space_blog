@@ -110,14 +110,13 @@
     .chapters button[aria-pressed='true'],
     .chapters button:hover,
     .item:hover,
-    .turn button:enabled:hover,
-    .tip-row:hover
+    .turn button:enabled:hover
   ) {
   background: #684030;
   color: #ffdc91;
   box-shadow: inset 3px 0 var(--honey);
 }
-.night :is(.filters input, .tip-row, .turn button) {
+.night :is(.filters input, .turn button) {
   background: #281d24;
   color: var(--ink);
   border-color: var(--brass);

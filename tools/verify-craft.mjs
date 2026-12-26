@@ -4,6 +4,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
 import { handAngles, uptime } from '../src/craft/time.ts';
+import { deskPose, drawDeskBook, previewRows } from '../src/craft/desk-book.ts';
 import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
@@ -168,6 +169,41 @@ assert.deepEqual(
 
 const sceneOptions = theme.options;
 const room = new Library(createCanvas, library.bindings, sceneOptions.enabled);
+const page = createCanvas(640, 360);
+const ctx = page.getContext('2d');
+room.latest = previewRows(ctx, entries, sceneOptions.perPage);
+assert.equal(room.latest.length, Math.min(4, sceneOptions.perPage));
+assert.deepEqual(previewRows(ctx, [], 6), []);
+assert.deepEqual(previewRows(ctx, [{ title: '静态博客' }, { title: '夜间阅读' }], 1), [['静态博客']]);
+for (const [i, lines] of room.latest.entries()) {
+  assert.ok(lines.length > 0 && lines.length <= 2);
+  assert.ok(entries[i].title.replace(/\s/g, '').startsWith(lines.join('').replace(/[\s…]/g, '')));
+}
+for (const [w, h, ratio] of [
+  [1280, 720, 1],
+  [780, 1688, 2],
+  [740, 500, 1],
+  [1660, 1080, 1.5],
+]) {
+  const pose = deskPose(w, h, 1, 316, 270, { progress: 1, ratio });
+  assert.equal(pose.ink, 1);
+  const start = w / ratio <= 740 ? pose.hinge : pose.hinge - pose.left;
+  assert.ok(Math.abs(start + pose.hinge + pose.right - w) < 0.01);
+  assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
+}
+const mini = deskPose(640, 360, 1, 316, 270);
+function paperBrightness(night, pose) {
+  ctx.clearRect(0, 0, page.width, page.height);
+  drawDeskBook(ctx, pose, night, 0, room.latest);
+  return brightness(page);
+}
+const lightBook = paperBrightness(false, mini);
+const darkBook = paperBrightness(true, mini);
+assert.ok(darkBook < lightBook * 0.6);
+assert.equal(
+  paperBrightness(true, deskPose(640, 360, 1, 316, 270, { progress: 0, ratio: 1 })),
+  darkBook,
+);
 const playerRoom = new Library(createCanvas, library.bindings, online.enabled);
 playerRoom.draw(
   createCanvas(1280, 720).getContext('2d'),
@@ -224,6 +260,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const canvas = $('#world');
   assert.equal(document.querySelectorAll('canvas').length, 1);
   assert.ok(!$('.slot'));
+  assert.deepEqual(
+    [...document.querySelectorAll('header nav > *')].map((el) => el.dataset.act),
+    ['lamp', 'full'],
+  );
+  assert.ok(!$('#tips, [data-act=help], button.logo, .logo[data-act], header a'));
+  const pins = [...document.querySelectorAll('.pin')];
+  const pinsHidden = () => pins.every((el) => el.hidden);
+  assert.ok(pins.length > 0);
   const linkItems = [...document.querySelectorAll('.link-item')];
   assert.deepEqual(
     linkItems.map((a) => a.textContent.trim()),
@@ -565,16 +609,25 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('book');
   frame(2100);
   frame(2450);
+  assert.ok(dlg.inert && dlg.classList.contains('desk'));
+  assert.equal($('.item b').textContent, entries[0].title);
   assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   frame(3010);
+  assert.ok(!dlg.inert && !dlg.classList.contains('desk'));
   assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
   await useProp('book');
   frame(3200);
   frame(3850);
+  const ink = Number(dlg.style.getPropertyValue('--desk-ink'));
+  assert.ok(ink > 0 && ink < 1);
+  assert.match(dlg.style.getPropertyValue('--desk-projection'), /scale/);
+  const projected = $('.item');
   frame(4100);
   const lastBook = brightness(buffer);
   frame(4200);
+  assert.equal(projected, $('.item'));
+  assert.ok(!dlg.inert && pinsHidden());
   assert.ok(Math.abs(lastBook - brightness(buffer)) < 1);
   assert.ok(dlg.open && dlg.classList.contains('arrived'));
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
@@ -585,6 +638,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.deepEqual(shelfPose(), deskView);
   await click('.close');
   function checkReturn(start, from, duration) {
+    assert.ok(pinsHidden());
     frame(start);
     assert.ok($('.overview').hidden);
     frame(start + 100);
@@ -592,9 +646,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     frame(start + 300);
     frame(start + 400);
     frame(start + duration - 40);
+    assert.ok(pinsHidden());
     assert.notDeepEqual(shelfPose(), from);
     assert.notDeepEqual(shelfPose(), initialPose);
     for (let i = 6; i <= 21; i++) frame(start + i * 100);
+    assert.ok(!pinsHidden());
     assert.deepEqual(shelfPose(), initialPose);
   }
   assert.ok($('.room').classList.contains('approaching'));
@@ -622,10 +678,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(8090);
   frame(8360);
   frame(8570);
+  assert.ok(pinsHidden());
   assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
   frame(8830);
   assert.deepEqual(shelfPose(), initialPose);
-  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 't' }));
+  for (const key of ['t', 'T', '?'])
+    document.dispatchEvent(Object.assign(new Event('keydown'), { key }));
+  assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
+  await click('.shelf-signs [data-act=row1]');
   frame(8900);
   frame(9440);
   frame(10150);
@@ -660,12 +720,28 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
   assert.ok(document.documentElement.classList.contains('night'));
+  reduced = false;
+  await useProp('book');
+  frame(15100);
+  frame(15720);
+  assert.ok(dlg.inert && !dlg.open);
+  frame(16040);
+  assert.ok(dlg.open && pinsHidden());
+  await click('.item');
+  await click('.close');
+  assert.ok(dlg.inert && pinsHidden());
+  frame(16100);
+  frame(16400);
+  assert.ok(pinsHidden());
+  frame(16800);
+  assert.ok(!dlg.inert && !pinsHidden() && !dlg.classList.contains('desk'));
+  reduced = true;
   await click('.tool[data-act=lamp]');
   assert.ok(!document.documentElement.classList.contains('night'));
-  frame(15030);
+  frame(16900);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, desk preview, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }
