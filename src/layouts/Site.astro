@@ -1,0 +1,138 @@
+---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/site.css';
+import { Moon, Sun, Menu, X, ArrowUp, Rss } from '@lucide/astro';
+import Search from '../components/Search.astro';
+import { name, summary } from '../lib/blog';
+interface Props {
+  title?: string;
+  description?: string;
+  article?: boolean;
+}
+const { title, description = summary, article = false } = Astro.props;
+const nav = [
+  ['首页', '/'],
+  ['归档', '/archives/'],
+  ['分类', '/categories/'],
+  ['标签', '/tags/'],
+  ['友链', '/friends/'],
+  ['关于', '/about/'],
+];
+const active = (href: string) =>
+  href === '/'
+    ? Astro.url.pathname === '/' || Astro.url.pathname.startsWith('/page/')
+    : Astro.url.pathname.startsWith(href);
+const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? title + ' · ' + name : name}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title || name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:image" content={new URL('/images/avatar.svg', Astro.site)} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/cat.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" href="/rss.xml" title={name} />
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('thou-theme') || 'light';
+      } catch {}
+    </script>
+  </head>
+  <body id="top">
+    <a href="#content" class="skip">
+      跳到正文
+    </a>
+    <header class="mast">
+      <div class="wrap bar">
+        <a href="/" class="brand">
+          <img src="/cat.svg" width="35" height="35" alt="" />
+          {name}
+        </a>
+        <nav id="nav" aria-label="主导航">
+          {nav.map(([text, href]) => (
+            <a href={href} aria-current={active(href) ? 'page' : undefined}>
+              {text}
+            </a>
+          ))}
+        </nav>
+        <div class="actions">
+          <Search />
+          <button class="theme" title="切换明暗模式" aria-label="切换明暗模式">
+            <Moon size={21} />
+            <Sun size={21} />
+          </button>
+          <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单">
+            <Menu />
+            <X />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="content">
+      <slot />
+    </main>
+    <footer class="wrap">
+      <div class="footline">
+        <span>© 2021–{new Date().getFullYear()} Thou</span>
+        <a href="/rss.xml">
+          <Rss size={14} /> RSS
+        </a>
+        <a class="to-top" href="#top">
+          回到顶部 <ArrowUp size={15} />
+        </a>
+      </div>
+      <div class="legal">
+        <a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">
+          豫ICP备20024242号-3
+        </a>
+        <a
+          href="https://beian.mps.gov.cn/#/query/webSearch?code=41010302002807"
+          target="_blank"
+          rel="noopener"
+        >
+          豫公网安备41010302002807号
+        </a>
+        <a
+          href="https://www.upyun.com/?utm_source=lianmeng&amp;utm_medium=referral"
+          target="_blank"
+          rel="noopener"
+        >
+          <img src="/images/upyun.svg" loading="lazy" width="58" height="22" alt="又拍云" />
+        </a>
+      </div>
+    </footer>
+    <script>
+      const theme = document.querySelector<HTMLButtonElement>('.theme')!;
+      theme.onclick = () => {
+        const data = document.documentElement.dataset;
+        data.theme = data.theme === 'dark' ? 'light' : 'dark';
+        try {
+          localStorage.setItem('thou-theme', data.theme);
+        } catch {}
+      };
+      const menu = document.querySelector<HTMLButtonElement>('#menu')!;
+      const nav = document.getElementById('nav')!;
+      function toggle(open: boolean) {
+        menu.setAttribute('aria-expanded', String(open));
+        nav.classList.toggle('open', open);
+      }
+      menu.onclick = () => toggle(!nav.classList.contains('open'));
+      document.addEventListener('click', (e) => {
+        if (!menu.contains(e.target as Node)) toggle(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') toggle(false);
+      });
+    </script>
+    <script is:inline src="/js/site-counter.js" defer></script>
+  </body>
+</html>

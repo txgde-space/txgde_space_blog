@@ -1,36 +1,33 @@
 {
-  "name": "txgde-space-blog",
-  "version": "1.0.0",
+  "name": "thou-space",
+  "version": "2.0.0",
   "private": true,
-  "scripts": {
-    "build": "node tools/hexo.cjs clean && node tools/hexo.cjs generate",
-    "clean": "node tools/hexo.cjs clean",
-    "server": "node tools/hexo.cjs server",
-    "new": "node tools/hexo.cjs new",
-    "test": "node --test test/*.test.cjs",
-    "check": "npm test && npm run build && node tools/check-site.cjs",
-    "audit:images": "node tools/audit-images.cjs"
-  },
-  "hexo": {
-    "version": "8.1.2"
-  },
-  "dependencies": {
-    "cheerio": "1.2.0",
-    "hexo": "8.1.2",
-    "hexo-generator-archive": "2.0.0",
-    "hexo-generator-category": "2.0.0",
-    "hexo-generator-feed": "4.0.0",
-    "hexo-generator-index": "4.0.0",
-    "hexo-generator-searchdb": "1.5.0",
-    "hexo-generator-tag": "2.0.0",
-    "hexo-renderer-ejs": "2.0.0",
-    "hexo-renderer-marked": "7.0.1",
-    "hexo-renderer-stylus": "3.0.1",
-    "hexo-server": "3.0.0",
-    "hexo-theme-redefine": "2.9.0",
-    "hexo-wordcount": "6.0.1"
-  },
+  "type": "module",
   "engines": {
     "node": "24.x"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && pagefind --site dist",
+    "check": "astro check && node --test test/*.test.cjs && npm run build && node tools/verify.mjs && node tools/verify-interactions.mjs",
+    "preview": "astro preview",
+    "audit:images": "node tools/audit-images.cjs"
+  },
+  "dependencies": {
+    "@astrojs/check": "0.9.12",
+    "@astrojs/rss": "4.0.20",
+    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/space-grotesk": "6.0.0",
+    "@lucide/astro": "1.96.0",
+    "astro": "7.5.3",
+    "cheerio": "1.2.0",
+    "pagefind": "1.6.0",
+    "typescript": "5.9.3",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "linkedom": "0.18.15",
+    "prettier": "3.10.3",
+    "prettier-plugin-astro": "1.1.2"
   }
 }

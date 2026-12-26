@@ -1,13 +1,11 @@
 node_modules/
-public/
-db.json
-.deploy*/
+dist/
+.astro/
 .vercel/
 .env*
 !.env.example
 *.log
 .DS_Store
 Thumbs.db
-_multiconfig.yml
 .agents/
 .codex/

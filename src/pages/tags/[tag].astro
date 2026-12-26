@@ -1,0 +1,16 @@
+---
+import Site from '../../layouts/Site.astro';
+import Timeline from '../../components/Timeline.astro';
+import { tags } from '../../lib/blog';
+export function getStaticPaths() {
+  return tags.map(([t, list]) => ({
+    params: { tag: t.replace(/^\./, '') },
+    props: { title: '# ' + t, list },
+  }));
+}
+const { title, list } = Astro.props;
+---
+
+<Site title={title}>
+  <Timeline title={title} list={list} parent="/tags/" label="全部标签" />
+</Site>

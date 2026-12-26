@@ -1,0 +1,42 @@
+---
+import { ArrowLeft, ArrowUpRight } from '@lucide/astro';
+import type { Post } from '../lib/blog';
+interface Props {
+  list: Post[];
+  title: string;
+  parent?: string;
+  label?: string;
+}
+const { list, title, parent, label } = Astro.props;
+const year = (p: Post) => p.day.slice(0, 4);
+const years = [...new Set(list.map(year))];
+---
+
+<div class="narrow">
+  {parent && (
+    <a href={parent} class="back">
+      <ArrowLeft size={16} />
+      {label}
+    </a>
+  )}
+  <h1 class="page-title">
+    {title}
+    <small>{list.length} 篇</small>
+  </h1>
+  {years.map((y) => (
+    <section class="year">
+      <h2>
+        <a href={'/archives/' + y + '/'}>{y}</a>
+      </h2>
+      {list
+        .filter((p) => year(p) === y)
+        .map((p) => (
+          <a class="archive-row" href={p.url}>
+            <time datetime={p.day}>{p.day.slice(5)}</time>
+            <span>{p.display}</span>
+            <ArrowUpRight size={17} />
+          </a>
+        ))}
+    </section>
+  ))}
+</div>

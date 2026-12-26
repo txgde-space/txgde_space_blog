@@ -1,0 +1,32 @@
+---
+import { parse } from 'yaml';
+import { ArrowUpRight } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import data from '../../source/_data/links.yml?raw';
+import { Content } from '../../source/friends/index.md';
+type Friend = { name: string; avatar: string; description: string; link: string };
+const groups: { links_category: string; list: Friend[] }[] = parse(data);
+---
+
+<Site title="友情链接">
+  <div class="narrow">
+    <h1 class="page-title">友情链接</h1>
+    {groups.map((group) => (
+      <section class="friends" aria-label={group.links_category}>
+        {group.list.map((f) => (
+          <a class="friend panel" href={f.link} target="_blank" rel="noopener noreferrer">
+            <img src={f.avatar} alt="" width="64" height="64" referrerpolicy="no-referrer" />
+            <div>
+              <strong>{f.name}</strong>
+              <p>{f.description}</p>
+            </div>
+            <ArrowUpRight size={17} />
+          </a>
+        ))}
+      </section>
+    ))}
+    <div class="prose">
+      <Content />
+    </div>
+  </div>
+</Site>

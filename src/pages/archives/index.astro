@@ -1,0 +1,9 @@
+---
+import Site from '../../layouts/Site.astro';
+import Timeline from '../../components/Timeline.astro';
+import { posts } from '../../lib/blog';
+---
+
+<Site title="归档">
+  <Timeline title="文章归档" list={posts} />
+</Site>

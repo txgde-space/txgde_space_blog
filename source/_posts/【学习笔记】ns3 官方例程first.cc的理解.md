@@ -1,4 +1,6 @@
 ---
+shortTitle: ns-3 入门：从 first.cc 理解点对点通信
+cover: 1
 title: 【学习笔记】ns3 官方例程first.cc的理解
 date: '2023-10-19 06:52:45'
 description: 从 ns-3 官方 first.cc 例程入门，理解节点、点对点链路、协议栈与 IPv4 地址配置，并观察 UDP 客户端和服务器的通信过程。

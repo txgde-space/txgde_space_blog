@@ -1,0 +1,20 @@
+---
+import Site from '../../layouts/Site.astro';
+import { tags, tagUrl } from '../../lib/blog';
+---
+
+<Site title="标签">
+  <div class="narrow">
+    <h1 class="page-title">
+      文章标签<small>{tags.length} 个</small>
+    </h1>
+    <div class="pills cloud">
+      {tags.map(([t, list]) => (
+        <a class="pill" href={tagUrl(t)}>
+          {t}
+          <small>{list.length}</small>
+        </a>
+      ))}
+    </div>
+  </div>
+</Site>

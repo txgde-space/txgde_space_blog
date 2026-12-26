@@ -1,0 +1,21 @@
+---
+import Site from '../../layouts/Site.astro';
+import Timeline from '../../components/Timeline.astro';
+import { categories, pageSize } from '../../lib/blog';
+export function getStaticPaths() {
+  return categories.flatMap(([category, list]) =>
+    Array.from({ length: Math.ceil(list.length / pageSize) }, (_, i) => ({
+      params: { category: category + (i ? '/page/' + (i + 1) : '') },
+      props: {
+        title: category.replaceAll('/', ' / '),
+        list: i ? list.slice(i * pageSize, (i + 1) * pageSize) : list,
+      },
+    })),
+  );
+}
+const { title, list } = Astro.props;
+---
+
+<Site title={title}>
+  <Timeline title={title} list={list} parent="/categories/" label="全部分类" />
+</Site>

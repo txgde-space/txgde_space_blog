@@ -1,4 +1,6 @@
 ---
+shortTitle: ns-3 水下网络仿真：读懂 broadcastMAC_example
+cover: 0
 title: 【学习笔记】ns3 Aqua-sim-tg例程broadcastMAC_example的理解
 date: '2023-10-23 03:05:49'
 description: 解读 Aqua-sim-tg 的 broadcastMAC_example：水下节点与 Sink 的创建、信道和 MAC 配置，以及数据包广播与仿真流程。

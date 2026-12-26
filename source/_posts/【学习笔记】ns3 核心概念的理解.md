@@ -1,4 +1,6 @@
 ---
+shortTitle: ns-3 核心概念与网络组件
+cover: 2
 title: 【学习笔记】ns3 核心概念的理解
 date: '2023-10-19 02:41:23'
 draft: 

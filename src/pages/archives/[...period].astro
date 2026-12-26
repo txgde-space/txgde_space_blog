@@ -1,0 +1,23 @@
+---
+import Site from '../../layouts/Site.astro';
+import Timeline from '../../components/Timeline.astro';
+import { years, months, posts, pageSize } from '../../lib/blog';
+export function getStaticPaths() {
+  return [...years, ...months, ['', posts] as [string, typeof posts]].flatMap(([key, list]) => {
+    const title = key.replace('/', ' 年 ') + (key.length === 4 ? ' 年' : key ? ' 月' : '文章归档');
+    const base = key ? [{ params: { period: key }, props: { title, list } }] : [];
+    for (let i = 1; i * pageSize < list.length; i++) {
+      base.push({
+        params: { period: (key ? key + '/' : '') + 'page/' + (i + 1) },
+        props: { title, list: list.slice(i * pageSize, (i + 1) * pageSize) },
+      });
+    }
+    return base;
+  });
+}
+const { title, list } = Astro.props;
+---
+
+<Site title={title}>
+  <Timeline title={title} list={list} parent="/archives/" label="全部归档" />
+</Site>

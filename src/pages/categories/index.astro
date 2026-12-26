@@ -1,0 +1,19 @@
+---
+import Site from '../../layouts/Site.astro';
+import { categories, categoryUrl } from '../../lib/blog';
+import { Folder, ArrowUpRight } from '@lucide/astro';
+---
+
+<Site title="分类">
+  <div class="narrow">
+    <h1 class="page-title">文章分类</h1>
+    {categories.map(([label, list]) => (
+      <a class="archive-row cat-row" href={categoryUrl(label)}>
+        <Folder size={19} />
+        <span>{label.replaceAll('/', ' / ')}</span>
+        <small>{list.length} 篇</small>
+        <ArrowUpRight size={17} />
+      </a>
+    ))}
+  </div>
+</Site>

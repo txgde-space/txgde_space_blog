@@ -1,4 +1,6 @@
 ---
+shortTitle: 用 Docker 安装 ns-3 与 Aqua-Sim TG
+cover: 3
 title: 【学习笔记】ns3(吉大Aquasim-Third Generation)Docker纯净安装
 date: '2023-10-15 03:05:49'
 draft: false

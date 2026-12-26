@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const code = fs.readFileSync(require.resolve('../source/js/site-counter.js'), 'utf8');
+const code = fs.readFileSync(require.resolve('../static/js/site-counter.js'), 'utf8');
 
 test('local and deployment previews never access the counter or DOM', () => {
   for (const origin of ['http://localhost:4000', 'http://127.0.0.1:4000', 'https://preview.vercel.app', 'https://blog.txgde.space.evil.example', 'http://blog.txgde.space', 'https://blog.txgde.space:4000']) {

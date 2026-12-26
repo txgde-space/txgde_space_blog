@@ -1,0 +1,14 @@
+---
+import Site from '../../layouts/Site.astro';
+import Feed from '../../components/Feed.astro';
+import { posts, pageSize } from '../../lib/blog';
+export function getStaticPaths() {
+  return Array.from({ length: Math.ceil(posts.length / pageSize) - 1 }, (_, i) => ({
+    params: { number: String(i + 2) },
+  }));
+}
+---
+
+<Site title={'第 ' + Astro.params.number + ' 页'}>
+  <Feed page={Number(Astro.params.number)} />
+</Site>

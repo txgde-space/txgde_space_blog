@@ -1,0 +1,17 @@
+---
+import { Image } from 'astro:assets';
+import twilight from '../assets/twilight.png';
+import Social from './Social.astro';
+import { summary } from '../lib/blog';
+---
+
+<section class="hero">
+  <Image src={twilight} alt="" width={2172} quality={90} format="webp" priority />
+  <div class="intro">
+    <h1>
+      Hi, I’m Thou<span>.</span>
+    </h1>
+    <p>{summary}</p>
+    <Social />
+  </div>
+</section>
