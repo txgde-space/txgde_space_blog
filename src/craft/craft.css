@@ -387,7 +387,7 @@ dialog {
 }
 /* A closed dialog is the non-interactive projected page only during desk travel.
    At rest showModal takes over the same content at the same size and position. */
-dialog.desk[data-view='listing']:not([open]) {
+dialog.desk:is([data-view='listing'], [data-view='reading']):not([open]) {
   display: block;
   position: fixed;
   inset: 0;
@@ -397,7 +397,7 @@ dialog.desk[data-view='listing']:not([open]) {
   transform: var(--desk-projection, none);
   opacity: var(--desk-ink, 0);
 }
-dialog.desk:not([open]) .binding {
+dialog.desk[data-view='listing']:not([open]) .binding {
   visibility: hidden;
 }
 dialog::backdrop {
@@ -915,7 +915,7 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
   padding: 6px clamp(14px, 2.4cqw, 36px) 8px;
   border-top: 1px solid #c78b4e;
 }
-/* Paper pivots about the spine. Clip the outer edge inside the book frame. */
+/* Keep the curled corner and its moving shadow inside the current page. */
 .turn-stack {
   flex: 1;
   min-height: 0;
@@ -931,14 +931,14 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
 .turned-paper,
 .turn-sheet,
 .turn-under {
-  --leaf-edge: #c58139;
   background: linear-gradient(90deg, #ac602a22, transparent 5%, transparent 96%, #b2702322), var(--paper);
   pointer-events: none;
-  transform-origin: left center;
   position: relative;
 }
-.night :is(.turned-paper,.turn-sheet,.turn-under) {
-  --leaf-edge: #a66d46;
+.paper-curl {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
 }
 .turn-stack > .turned-paper {
   position: absolute;
@@ -946,7 +946,7 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
 }
 .turn-sheet {
   z-index: 1;
-  backface-visibility: hidden;
+  will-change: clip-path;
 }
 .turn-under {
   z-index: 0;

@@ -9,6 +9,11 @@ const {
   module: {
     theme,
     tiltTracker,
+    foldGeometry,
+    paintCurl,
+    paperAngle,
+    closeFlight,
+    flightFrame,
     parsePlaylist,
     attachPlayer,
     catalog,
@@ -377,6 +382,41 @@ for (const [w, h, ratio] of [
   const start = w / ratio <= 960 || h / ratio <= 480 ? pose.hinge : pose.hinge - pose.left;
   assert.ok(Math.abs(start + pose.hinge + pose.right - w) < 0.01);
   assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
+}
+// The old face shrinks from bottom right to top left on all aspect ratios.
+for (const [w, h] of [
+  [800, 610],
+  [740, 208],
+  [520, 90],
+  [280, 630],
+]) {
+  let area = w * h;
+  const surface = createCanvas(w, h).getContext('2d');
+  for (const t of [0.01, 0.24, 0.5, 0.76, 0.99]) {
+    const { face, edge } = foldGeometry(w, h, t);
+    assert.ok(face.some((p) => p.x === 0 && p.y === 0));
+    assert.ok(!face.some((p) => p.x === w && p.y === h));
+    assert.ok(edge.length > 2 && edge.every((p) => Number.isFinite(p.x + p.y)));
+    const next = face.reduce((total, a, i) => {
+      const b = face[(i + 1) % face.length];
+      return total + (a.x * b.y - a.y * b.x) / 2;
+    }, 0);
+    assert.ok(next > 0 && next < area);
+    area = next;
+    assert.match(paintCurl(surface, w, h, t, false), /^polygon/);
+    assert.match(paintCurl(surface, w, h, 1 - t, true), /^polygon/);
+  }
+  assert.equal(paintCurl(surface, w, h, 0, false), 'none');
+  assert.equal(paintCurl(surface, w, h, 1, false), 'inset(100%)');
+}
+{
+  assert.ok(paperAngle(Math.PI / 2, 1, 1) > paperAngle(Math.PI / 2, 1, 0));
+  const close = closeFlight({ source: 'desk' });
+  flightFrame(close, 0, 1);
+  const middle = flightFrame(close, 1050 * 0.45, 1);
+  const left = deskPose(640, 360, 1, 316, 270, middle);
+  const right = deskPose(640, 360, 1, 316, 270, { progress: 0.55, ratio: 1 });
+  assert.deepEqual(left.turns, right.turns);
 }
 const mini = deskPose(640, 360, 1, 316, 270);
 const half = deskPose(640, 360, 1, 316, 270, { ratio: 1, progress: 0.55 });
@@ -1261,6 +1301,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.close');
   assert.ok(dlg.inert && pinsHidden());
   frame(16100);
+  assert.equal(dlg.dataset.view, 'reading');
   frame(16400);
   assert.ok(pinsHidden());
   frame(16800);

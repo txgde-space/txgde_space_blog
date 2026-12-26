@@ -234,6 +234,12 @@ export function pageTurns(t: number, count: number, start: number, gap: number, 
   });
 }
 
+// The lower corner leads the upper edge. Interior strips lag behind the
+// free edge, then both flatten as the leaf reaches the opposite side.
+export function paperAngle(angle: number, u: number, v: number) {
+  return angle + Math.sin(angle) * (0.42 * (v - 0.5) * u - 0.68 * (1 - u));
+}
+
 // Project a hinged leaf in strips. Paper bends behind the rigid cover as it turns.
 function leaf(
   c: Ctx,
@@ -245,10 +251,9 @@ function leaf(
   m: Opening,
 ) {
   const angle = progress * Math.PI;
-  const curl = cover ? 0 : Math.sin(angle) * 0.64;
   const side = blend(width, leftWidth, ease(progress, 0.4, 0.64));
   const s: Surface = (u, v) => {
-    const a = angle - curl * (1 - u) * 0.85;
+    const a = cover ? angle : paperAngle(angle, u, v);
     const z = Math.sin(a) * u;
     const k = 1 / (1 - z * 0.126);
     return [side * u * Math.cos(a) * k, ((v - 0.5) * height - z * height * 0.025) * k];

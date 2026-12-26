@@ -246,6 +246,7 @@ function chooseIndex(row: number) {
   chapters.scrollTop = 0;
 }
 function renderList() {
+  turns.cancel();
   const query = input.value.trim().toLowerCase();
   const group = library.all[indexRow][selected];
   const title =
@@ -486,7 +487,7 @@ panel.addEventListener('close', () => {
     // The base camera is independent of the animation, including any user zoom or pan.
     flight = closeFlight(anchored, chart?.current() ?? wholeMap);
     if (flight.source === 'desk') {
-      showSection('listing');
+      // Keep the actual article on the closing book until the ink fades.
       panel.inert = true;
       panel.classList.add('desk');
     }
@@ -496,7 +497,7 @@ panel.addEventListener('close', () => {
   roomUI.classList.remove('inspecting');
   chart?.release();
   anchored = undefined;
-  outline.clear();
+  if (flight?.source !== 'desk') outline.clear();
   book = -1;
   loadId++;
   slots.forEach((el) => el.classList.remove('lit'));
@@ -610,6 +611,7 @@ function arrive(trip: Flight) {
 }
 function stopFlight() {
   if (!panel.open) {
+    if (flight?.source === 'desk') outline.clear();
     panel.classList.remove('desk');
     panel.inert = false;
   }

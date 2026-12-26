@@ -1,3 +1,5 @@
+import { paintCurl } from './paper-curl';
+
 // Use the actual departing nodes, including their scroll position. The live page
 // stays in the normal layout so the outline can be measured before the turn.
 export function bookTurns(reduced: MediaQueryList) {
@@ -7,9 +9,20 @@ export function bookTurns(reduced: MediaQueryList) {
 
   function turn(content: HTMLElement, direction: number, render: () => void) {
     cancel();
-    if (!direction || reduced.matches || !content.animate || !content.offsetWidth) return render();
+    if (!direction || reduced.matches || !content.offsetWidth || !content.offsetHeight) return render();
     const page = content.closest<HTMLElement>('.reading-spread') ?? content;
     const host = page.parentElement!;
+    const width = page.offsetWidth,
+      height = page.offsetHeight;
+    const curl = document.createElement('canvas');
+    const c = curl.getContext('2d');
+    if (!c) return render();
+    const scale = Math.min(1.5, devicePixelRatio, 1500 / width);
+    curl.width = Math.ceil(width * scale);
+    curl.height = Math.ceil(height * scale);
+    c.scale(scale, scale);
+    curl.className = 'paper-curl';
+    curl.setAttribute('aria-hidden', 'true');
     const old = page.cloneNode(false) as HTMLElement;
     const scroll = content.scrollTop;
     // Keep both pages the same width even when only one article has an outline.
@@ -25,13 +38,19 @@ export function bookTurns(reduced: MediaQueryList) {
     Object.assign(old.style, {
       left: page.offsetLeft + 'px',
       top: page.offsetTop + 'px',
-      width: page.offsetWidth + 'px',
-      height: page.offsetHeight + 'px',
+      width: width + 'px',
+      height: height + 'px',
     });
     oldContent.append(...content.childNodes);
     for (const node of old.querySelectorAll('[id]')) node.removeAttribute('id');
     render();
-    host.append(old);
+    Object.assign(curl.style, {
+      left: old.style.left,
+      top: old.style.top,
+      width: old.style.width,
+      height: old.style.height,
+    });
+    host.append(old, curl);
     oldContent.scrollTop = scroll;
     const links = old.querySelector<HTMLElement>('.chapter-links');
     if (links) links.scrollTop = outlineScroll;
@@ -41,42 +60,27 @@ export function bookTurns(reduced: MediaQueryList) {
     const under = forward ? page : old;
     sheet.classList.add('turn-sheet');
     under.classList.add('turn-under');
-    const depth = Math.max(850, sheet.offsetWidth * 3.75);
-    const pose = (angle: number, skew: number, light: number, cast: number) => ({
-      transform: 'perspective(' + depth + 'px) rotateY(' + angle + 'deg) skewY(' + skew + 'deg)',
-      filter: 'brightness(' + light + ')',
-      boxShadow:
-        'inset -4px 0 var(--leaf-edge), inset -' +
-        cast * 2 +
-        'px 0 ' +
-        cast * 3 +
-        'px #8c491b38, ' +
-        cast +
-        'px 3px ' +
-        (cast + 8) +
-        'px #200f1959',
-    });
-    const timing: KeyframeAnimationOptions = {
-      duration: 540,
-      easing: 'cubic-bezier(.32,.03,.3,1)',
-      direction: forward ? 'normal' : 'reverse',
-      fill: 'both',
+    const night = document.documentElement.classList.contains('night');
+    const duration = page === content ? 600 : 710;
+    let id = 0;
+    const started = performance.now();
+    const frame = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - started) / duration));
+      if (t === 1) return cancel();
+      const eased = t * t * (3 - 2 * t);
+      sheet.style.clipPath = paintCurl(c, width, height, forward ? eased : 1 - eased, night);
+      id = requestAnimationFrame(frame);
     };
-    const fold = sheet.animate(
-      [pose(0, 0, 1, 0), pose(-28, -0.4, 1.05, 9), pose(-64, -0.85, 0.94, 19), pose(-90, 0, 0.72, 2)],
-      timing,
-    );
-    const shade = under.animate([{ filter: 'brightness(0.63)' }, { filter: 'brightness(1)' }], timing);
     finish = () => {
       finish = undefined;
-      fold.onfinish = null;
-      fold.cancel();
-      shade.cancel();
+      cancelAnimationFrame(id);
+      sheet.style.removeProperty('clip-path');
+      curl.remove();
       old.remove();
       sheet.classList.remove('turn-sheet');
       under.classList.remove('turn-under');
     };
-    fold.onfinish = finish;
+    frame(started);
   }
   return { turn, cancel };
 }
