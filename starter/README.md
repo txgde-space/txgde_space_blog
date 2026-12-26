@@ -31,10 +31,11 @@ export default defineCraftConfig({
 | 配置 | 作用 |
 | --- | --- |
 | `site` | `title` 同时用于窗口标题与书房招牌。可设 `description`、`lang`、`favicon`。lang 设置页面语言标记，界面文案为简体中文。 |
-| `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在站长来信中。 |
-| `navigation` | `home` 是右上角的外部主页入口，`rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给站长来信增加项目、留言板等自定义链接。 |
+| `siteInfo` | 在地图下显示木牌，可配置建站时间、访问统计与备案链接。删除此项可隐藏木牌。 |
+| `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |
+| `navigation` | `home` 是右上角的外部主页入口，`rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
-| `features` | 用下表中的道具 ID 开关对应入口。除唱片机需要接口外，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
+| `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
 | `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。`parallax` 控制鼠标视差。`linkBar` 控制底部链接，`pins` 控制场景标牌。用 `labels: { book: '目录' }` 改显示文字。 |
 | `friends` | 每项为 `{ name, link, avatar?, description? }`。以作者头像为中心，向每个好友地标单独连线。未设置头像时回退到站点图标或首字。所有地标都在同一张可缩放的地图上。 |
 | `music` | 配置 `api` 后显示唱片机。`volume` 范围 0–1，`loop` 控制歌单循环。`features.music: false` 可强制隐藏。 |
@@ -45,7 +46,7 @@ export default defineCraftConfig({
 | book | 桌上新帖目录 | map | 墙上友链地图 |
 | compass | 随机读一篇 | clock | 阅读足迹 |
 | letter | 关于、社交与订阅 | music | 唱片机 |
-| search | 桌面放大镜、搜索按钮与 / 快捷键 | | |
+| search | 桌面放大镜、搜索按钮与 / 快捷键 | notice | 站点信息 |
 
 点最新文章时，镜头会推近桌上的书并翻页。点击书脊时，对应的书会从原位置抽出，转向读者并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
 
@@ -57,13 +58,27 @@ export default defineCraftConfig({
 
 显式设置 `scene.hotbar` 可恢复旧版道具栏和数字快捷键，取代链接栏。问号打开全部已启用的道具，按 / 搜索，Esc 关闭。读者的足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在座钟中清空。
 
+## 座钟与站点信息
+
+窗台座钟显示访客设备的本地时间，点击查看阅读足迹。地图下方的木牌显示已运行的天数。点开木牌可以查看精确到秒的运行时长、文章数和备案链接。建站时间使用带时区的 ISO 格式。
+
+```ts
+siteInfo: {
+  since: '2026-01-01T00:00:00+08:00',
+  records: [
+    { name: '替换为自己的备案号', url: 'https://beian.miit.gov.cn/' },
+  ],
+},
+```
+
+已有 Vercount 统计脚本的站点可在 `siteInfo` 内添加 `counter: 'vercount'`。主题会提供 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个数值位置。请在 `src/pages/index.astro` 的 `Room` 组件内通过 `tracking` 插槽加载自己的统计脚本，并限制脚本只在正式域名运行。模板默认不加载统计服务。方块墙和木牌在 `src/craft/timber.ts` 中绘制，详情面板在 `SiteNotice.astro` 中维护。
+
 ## 底部链接物品栏
 
-默认使用 `profile.links` 和 `navigation.rss`，只显示已配置的链接。要自定义次序和外观，在 `scene` 中设置 `linkBar`，去掉旧版的 `hotbar`。空数组会隐藏链接栏。
+默认使用 `profile.links` 和 `navigation.rss`，只显示已配置的链接。在个人链接上加 `inBar: false` 可让它只出现在「关于我」中。要自定义次序和外观，在 `scene` 中设置 `linkBar`，去掉旧版的 `hotbar`。空数组会隐藏链接栏。
 
 ```ts
 linkBar: [
-  { name: '主页', url: 'https://example.org/', icon: 'portal' },
   { name: 'GitHub', url: 'https://github.com/example', icon: 'ore' },
   { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
   { name: '邮件', url: 'mailto:hello@example.org', icon: 'letter' },

@@ -1,0 +1,144 @@
+---
+import type { Theme } from './config';
+interface Props {
+  theme: Theme;
+  count: number;
+}
+const { theme, count } = Astro.props;
+const info = theme.siteInfo!;
+---
+
+<section id="notice" hidden>
+  {info.since && (
+    <div class="duration">
+      <div>已运行</div>
+      <div class="elapsed">
+        <b data-days></b> 天 <b data-time></b>
+      </div>
+      <small>
+        建站于 <time datetime={info.since}>{info.since.slice(0, 10)}</time>
+      </small>
+    </div>
+  )}
+  <dl>
+    <div>
+      <dt>文章</dt>
+      <dd>{count}</dd>
+    </div>
+    {info.counter === 'vercount' && (
+      <>
+        <div>
+          <dt>访问量</dt>
+          <dd>
+            <span id="busuanzi_container_site_pv">
+              <span id="busuanzi_value_site_pv">—</span>
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>访客数</dt>
+          <dd>
+            <span id="busuanzi_container_site_uv">
+              <span id="busuanzi_value_site_uv">—</span>
+            </span>
+          </dd>
+        </div>
+      </>
+    )}
+  </dl>
+  {info.counter && (
+    <p class="offline" data-origin={new URL(theme.site.url).origin}>
+      访问数据仅在正式站显示
+    </p>
+  )}
+  {info.records && info.records.length > 0 && (
+    <nav aria-label="备案信息">
+      {info.records.map(({ name, url }) => (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {name} ↗
+        </a>
+      ))}
+    </nav>
+  )}
+</section>
+<style>
+  #notice {
+    text-align: center;
+    padding: clamp(18px, 4vh, 36px) clamp(12px, 3vw, 38px);
+    --rule: #ae7540;
+    --face: #fff3ce;
+    --accent: #833815;
+    --muted: #795136;
+  }
+  :global(.night) #notice {
+    --rule: #956541;
+    --face: #281c23;
+    --accent: #ffcf76;
+    --muted: #d7b692;
+  }
+  :global(dialog[data-view='notice']) {
+    width: min(510px, 92vw);
+  }
+  .duration {
+    font-weight: 600;
+  }
+  .elapsed {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.45em;
+    font-size: 16px;
+    color: var(--accent);
+    margin: 4px 0;
+  }
+  b,
+  dd {
+    font: 400 clamp(38px, 10vw, 60px)/1 var(--pixel);
+    font-variant-numeric: tabular-nums;
+  }
+  small,
+  .offline {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  dl {
+    display: flex;
+    justify-content: space-evenly;
+    padding: 14px 0;
+    margin: 20px 0 0;
+    border-block: 3px double var(--rule);
+    background: var(--face);
+  }
+  dl div {
+    flex: 1;
+    min-width: 0;
+  }
+  dl div + div {
+    border-left: 1px solid var(--rule);
+  }
+  dt {
+    font-size: 14px;
+  }
+  dd {
+    margin: 6px 0 0;
+    font-size: clamp(19px, 5.5vw, 29px);
+    overflow-wrap: anywhere;
+    color: var(--accent);
+  }
+  .offline {
+    margin: 9px 0 0;
+  }
+  nav {
+    display: grid;
+    justify-items: center;
+    margin-top: 20px;
+    gap: 10px;
+  }
+  a {
+    font-size: 14px;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+  }
+</style>

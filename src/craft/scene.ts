@@ -1,3 +1,5 @@
+import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
+import { handAngles, uptime } from './time.ts';
 import { canopy, crystal, wallLight } from './decor.ts';
 import { drawMagnifier, lensBounds } from './magnifier.ts';
 import { anchors, paintAtlas } from './atlas.ts';
@@ -12,6 +14,7 @@ type Ctx = CanvasRenderingContext2D;
 type XY = [number, number];
 type Factory = (width: number, height: number) => HTMLCanvasElement;
 export type State = {
+  started?: number;
   mx: number;
   my: number;
   pan: number;
@@ -295,35 +298,6 @@ function rivet(c: Ctx, x: number, y: number) {
   rect(c, x - 1, y - 1, 5, 5, '#422020');
   rect(c, x, y, 3, 3, '#aa6233');
   rect(c, x, y, 2, 1, '#ffc474');
-}
-function wall(c: Ctx) {
-  const rand = rng(93);
-  for (let i = -4; i < 25; i++) {
-    const y = i * 18;
-    for (let x = -146 + (i % 2) * 43; x < 720; x += 88) {
-      board(c, x, y, 88, 18, rand() > 0.6 ? 3 : 2, Math.floor(rand() * 432));
-    }
-  }
-  for (let x = -100; x < 778; x += 44) board(c, x, 259, 44, 165, 2, x, true);
-  rect(c, 175, 11, 296, 229, dark);
-  for (const x of [-16, 166, 450, 630]) {
-    board(c, x, -24, 26, 311, 2, x + 50, true);
-    board(c, x + 4, -20, 17, 311, 3, x + 500, true);
-    for (const y of [30, 210, 243]) {
-      board(c, x - 1, y, 28, 10, 2, y);
-      rivet(c, x + 4, y + 3);
-      rivet(c, x + 20, y + 3);
-    }
-  }
-  board(c, -122, -8, 910, 39, 2, 500);
-  board(c, -122, 24, 910, 9, 3, 560);
-  rect(c, -122, 33, 910, 12, '#230f2055');
-  for (let x = 15; x < 700; x += 110) {
-    rect(c, x, -6, 9, 35, '#291824');
-    rect(c, x + 2, -6, 5, 34, '#533538');
-    rivet(c, x + 3, 19);
-  }
-  rect(c, -150, 0, 980, 385, '#1c0d2633');
 }
 function framedMap(c: Ctx) {
   const { x, y, w, h } = wallMap;
@@ -795,7 +769,7 @@ function phonograph(c: Ctx, t: number, playing: boolean) {
     c.globalAlpha = 1;
   }
 }
-function timepiece(c: Ctx, t: number) {
+function timepiece(c: Ctx, now: Date) {
   const x = 292,
     y = 204;
   rect(c, x - 20, y + 15, 40, 4, dark);
@@ -814,9 +788,14 @@ function timepiece(c: Ctx, t: number) {
       2,
       wood[2],
     );
-  pixelLine(c, x, y, x + 5, y - 6, 2, dark);
-  pixelLine(c, x, y, x - 5, y - 3, 2, dark);
-  pixelLine(c, x, y, x + 8 * Math.cos(t * 0.5), y + 8 * Math.sin(t * 0.5), 1, '#bb3331');
+  const { hour, minute, second } = handAngles(now);
+  for (const [angle, length, thickness, color] of [
+    [hour, 6, 2, dark],
+    [minute, 9, 1.5, dark],
+    [second, 10, 1, '#bb3331'],
+  ] as const) {
+    pixelLine(c, x, y, x + length * Math.cos(angle), y + length * Math.sin(angle), thickness, color);
+  }
   rect(c, x - 1, y - 1, 3, 3, gold[2]);
 }
 function letter(c: Ctx) {
@@ -1023,7 +1002,7 @@ export class Library {
       500,
       (p) => {
         p.translate(130, 65);
-        wall(p);
+        timberWall(p);
       },
       -130,
       -65,
@@ -1146,8 +1125,9 @@ export class Library {
     for (const x of [189, 451]) rivet(c, x, 229);
     pot(c, 245, 224);
     sill.hit('pot', 222, 163, 44, 63);
+    const now = new Date();
     if (has('clock')) {
-      timepiece(c, t);
+      timepiece(c, now);
       sill.hit('clock', 271, 185, 42, 39);
     }
     cat(c, 388, 222, t, pet);
@@ -1171,8 +1151,8 @@ export class Library {
     names.forEach((name, i) => nameplate(c, name, i));
     for (const draw of lettering) draw();
     layer(1.07);
-    const lampX = wallMap.x + wallMap.w / 2;
-    const lampY = wallMap.y + wallMap.h + 37;
+    const lampX = panelRow.x + tile * (has('notice') ? 2.5 : 1.5);
+    const lampY = panelRow.y + tile / 2;
     if (night) {
       light(c, lampX, lampY - 20, 110, '#ff9d2c72');
       // Preserve the ink on the chart while catching the lamp on its wooden frame.
@@ -1181,8 +1161,22 @@ export class Library {
       chartSurface(c, terrain, wallMap.x + 4, wallMap.y + 4, wallMap.w - 8, wallMap.h - 8);
       c.restore();
     }
-    wallLight(c, lampX, lampY, night);
+    // Keep the inset flush with the wall even when the map moves with parallax.
+    layer(1);
+    rect(c, lampX - tile / 2, lampY - tile / 2, tile, tile, '#28161e');
+    rect(c, lampX - tile / 2 + 3, lampY - tile / 2 + 3, tile - 6, tile - 6, '#6b3521');
+    c.save();
+    c.translate(lampX, lampY);
+    c.scale(42 / 36, 42 / 36);
+    wallLight(c, 0, 0, night);
+    c.restore();
     light(c, lampX, lampY, night ? 59 : 32, night ? '#ffc23599' : '#ffdf7744');
+    if (has('notice')) {
+      layer(1.07);
+      const days = state.started === undefined ? undefined : uptime(state.started, now.getTime()).days;
+      noticeSign(c, days, night);
+      chart.hit('notice', panelRow.x, panelRow.y, tile * 2, tile);
+    }
     layer(1.28);
     sprite(
       'canopy' + night,
@@ -1200,7 +1194,7 @@ export class Library {
     if (night) {
       light(c, 204, 109, 118, '#ffa31e77');
       layer(1.23);
-      light(c, 553, 209, 67, '#ffb54452');
+      light(c, lampX, 209, 67, '#ffb54452');
     }
     layer(1.68);
     sprite(

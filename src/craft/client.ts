@@ -1,3 +1,4 @@
+import { uptime } from './time';
 import { connectOutline } from './outline';
 import {
   paintChartView,
@@ -42,6 +43,21 @@ const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
 
 const state = initial();
+state.started = options.started;
+const offline = document.querySelector<HTMLElement>('#notice [data-origin]');
+if (offline) offline.hidden = location.origin === offline.dataset.origin;
+let lastTick = -1;
+function updateUptime() {
+  if (options.started === undefined || !has('notice')) return;
+  const now = Date.now();
+  const tick = Math.floor(now / 1000);
+  if (tick === lastTick) return;
+  lastTick = tick;
+  const { days, clock } = uptime(options.started, now);
+  get('#notice [data-days]').textContent = String(days);
+  get('#notice [data-time]').textContent = clock;
+}
+updateUptime();
 const loadMusic = has('music')
   ? attachPlayer(get('#music'), options.music, (on) => {
       state.playing = on;
@@ -63,17 +79,18 @@ const slots = all('.slot'),
   pins = all('.pin');
 const nightButton = get('.tool[data-act=lamp]');
 const labels: Record<Target, string> = {
-  music: '唱片机 · 播放音乐',
-  compass: '指南针 · 随机读一篇',
-  letter: '站长来信 · 关于与订阅',
-  clock: '座钟 · 阅读足迹',
+  music: '播放音乐',
+  notice: '站点信息',
+  compass: '随机阅读',
+  letter: '关于我',
+  clock: '阅读足迹',
   map: '友人地图',
   cat: '摸摸猫',
   pot: '窗台的小花',
   book: '最新文章',
   shelf: '分类书架',
   archive: '文章归档',
-  search: '放大镜 · 搜索文章',
+  search: '搜索文章',
 };
 const readKey = (key: string) => {
   try {
@@ -172,7 +189,7 @@ function renderList() {
   const group = library.all[indexRow][selected];
   const title =
     group?.label ??
-    ({ clock: '阅读足迹', search: '搜索笔记', archive: '文章归档' } as Record<string, string>)[screen] ??
+    ({ clock: '阅读足迹', search: '搜索文章', archive: '文章归档' } as Record<string, string>)[screen] ??
     '最新文章';
   const isChapters = screen === 'clock' || screen === 'search' || screen === 'archive';
   for (const el of all('.chapters button'))
@@ -474,8 +491,9 @@ function act(id: Hit['id'] | string) {
     return;
   }
 
-  if (id === 'music' || id === 'letter') {
-    open(id, id === 'music' ? '唱片机' : '站长来信');
+  if (id === 'music' || id === 'letter' || id === 'notice') {
+    if (id === 'notice') updateUptime();
+    open(id, labels[id]);
     if (id === 'music') void loadMusic?.();
     return;
   }
@@ -751,6 +769,7 @@ let last = -100;
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (panel.open || document.hidden) {
+    if (!document.hidden && panel.dataset.view === 'notice') updateUptime();
     // A long read should not consume the first frames of the return to the room.
     last = now;
     return;

@@ -21,6 +21,23 @@ const ink: Record<string, string> = {
   z: '#916543',
 };
 const shapes: Record<string, string[]> = {
+  notice: [
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    'kyyyyyyyyyyyyyyk',
+    'kgoggggggggggogk',
+    'kgmmmbbbbbmmmggk',
+    'kggggggggggggggk',
+    'kooooooooooooook',
+    'kggggggggggggggk',
+    'kgogmbbbbbmgmogk',
+    'kggggggggggggggk',
+    '.kkkkkkkkkkkkkk.',
+    '......kook......',
+    '......kook......',
+    '......kook......',
+    '......kkkk......',
+  ],
   portal: [
     '..kkkkkkkkkkkk..',
     '..kdvddvddvvdk..',

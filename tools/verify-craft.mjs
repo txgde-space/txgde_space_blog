@@ -3,6 +3,7 @@ import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+import { handAngles, uptime } from '../src/craft/time.ts';
 import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
@@ -12,6 +13,21 @@ import theme from '../craft.config.ts';
 import { defineCraftConfig } from '../src/craft/config.ts';
 import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
+assert.deepEqual(handAngles(new Date(2025, 0, 1, 15, 0, 0)), {
+  hour: 0,
+  minute: -Math.PI / 2,
+  second: -Math.PI / 2,
+});
+const hands = handAngles(new Date(2025, 0, 1, 12, 30, 15));
+assert.equal(hands.second, 0);
+assert.ok(hands.minute > Math.PI / 2 && hands.hour > -Math.PI / 2);
+const since = Date.parse('2021-10-17T11:45:14+08:00');
+assert.deepEqual(uptime(since, since - 1), { days: 0, clock: '00:00:00' });
+assert.deepEqual(uptime(since, since + 86399999), { days: 0, clock: '23:59:59' });
+assert.deepEqual(uptime(since, since + 86400000), { days: 1, clock: '00:00:00' });
+assert.ok(!defineCraftConfig({ site }).enabled.includes('notice'));
+assert.throws(() => defineCraftConfig({ site, siteInfo: { since: '2021-10-17T11:45:14' } }));
+assert.equal(theme.options.started, since);
 const empty = defineCraftConfig({
   site,
   features: { clock: false },
@@ -180,7 +196,7 @@ for (const [w, h] of [
       sceneOptions.enabled.includes('music'),
     );
     assert.ok(!room.hits.some((h) => h.id === 'lamp' || h.id === 'quill'));
-    for (const id of ['letter', 'compass', 'clock', 'search']) {
+    for (const id of ['letter', 'compass', 'clock', 'search', 'notice']) {
       const h = room.hits.find((h) => h.id === id);
       assert.equal(room.pick(h.x + h.w / 2, h.y + h.h / 2), id);
     }
@@ -217,6 +233,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     linkItems.some((a) => a.textContent.trim() === 'GitHub') &&
       linkItems.some((a) => a.textContent.trim() === 'RSS'),
   );
+  assert.ok(!linkItems.some((a) => a.textContent.trim() === '个人主页'));
   for (const [i, link] of theme.linkBar.entries()) {
     const a = linkItems[i];
     assert.equal(
@@ -521,7 +538,22 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(items().length, 0);
   assert.equal(storage.get('craft:recent'), '[]');
   await click('.close');
+  await useProp('notice');
+  assert.equal(dlg.dataset.view, 'notice');
+  assert.equal($('#panel-title').textContent, '站点信息');
+  assert.match($('#notice [data-time]').textContent, /^\d{2}:\d{2}:\d{2}$/);
+  assert.equal($('#notice time').getAttribute('datetime'), theme.siteInfo.since);
+  assert.deepEqual(
+    [...document.querySelectorAll('#notice nav a')].map((a) => a.getAttribute('href')),
+    theme.siteInfo.records.map((r) => r.url),
+  );
+  assert.ok($('#busuanzi_value_site_uv') && $('#busuanzi_value_site_pv'));
+  assert.ok(!$('#notice .offline').hidden);
+  await click('.close');
+  checkOverview();
   await useProp('letter');
+  assert.equal($('#panel-title').textContent, '关于我');
+  assert.ok($('#letter a[href="https://i.txgde.space/"]'));
   assert.ok($('#letter a[href$="rss.xml"]'));
   assert.equal($('#letter h2').textContent, theme.profile.name);
   await click('.close');
@@ -634,6 +666,6 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, profile, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

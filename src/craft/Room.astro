@@ -9,6 +9,7 @@ import { normalizeFriends } from './content';
 import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
 import LinkBelt from './LinkBelt.astro';
+import SiteNotice from './SiteNotice.astro';
 interface Props {
   theme: Theme;
   entries: Entry[];
@@ -252,6 +253,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             )}
           </nav>
         </section>
+        {enabled.includes('notice') && <SiteNotice {theme} count={entries.length} />}
         {enabled.includes('letter') && (
           <section id="letter" hidden>
             <div class="sender">
@@ -314,7 +316,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             </button>
           ))}
           <p>
-            {enabled.includes('search') && '点桌上的放大镜或按 / 搜索。'}按 Esc
+            {enabled.includes('search') && '按 / 搜索文章。'}按 Esc
             关闭，合上书或地图会自动返回全景。用右上角的日月按钮切换昼夜。
           </p>
         </section>
