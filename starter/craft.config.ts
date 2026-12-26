@@ -1,5 +1,7 @@
 import { defineCraftConfig } from './src/craft/config.ts';
 
+const email = 'hello@example.org';
+
 export default defineCraftConfig({
   site: {
     title: 'Lakewood Craft',
@@ -21,9 +23,9 @@ export default defineCraftConfig({
     name: '湖畔旅人',
     avatar: '/leaf.svg',
     bio: '写一点读书笔记，偶尔沿湖散步。欢迎来坐坐。',
-    links: [{ name: '写信给我', url: 'mailto:hello@example.org' }],
+    links: [{ name: '写信给我', url: 'mailto:' + email }],
   },
-  navigation: { rss: '/rss.xml', links: [{ name: '文章目录', url: '/posts/' }] },
+  navigation: { exchange: { email }, rss: '/rss.xml', links: [{ name: '文章目录', url: '/posts/' }] },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
   features: { search: true, clock: true, letter: true, music: true, compass: true, map: true },
   scene: {

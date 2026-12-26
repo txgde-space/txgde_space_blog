@@ -34,7 +34,7 @@ cover: 4
 - 设为 `draft: false` 后进入构建。日期按 UTC+8 处理，文件名和日期决定永久链接。保留已有文件名的大小写、空格和标点。可选的 `slug` 可指定最后一段路径。
 - `shortTitle` 用于列表和相邻文章导航，正文、分享标题和 RSS 保留完整标题。
 - `cover` 是文章配图的序号。0 对应潜艇，1 对应电脑，2 对应射电望远镜，3 对应货轮，4 对应窗边的猫，5 对应城堡。不填时由站点分配。
-- 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
+- 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。地图和友链页共用 `craft.config.ts` 中的邮箱与 `navigation.exchange` 邮件模板，普通发邮件入口仍打开空白邮件。
 - 首页插画位于 `src/assets/twilight.png`，文章封面图集位于 `src/assets/covers.png`。[插画生成记录](docs/artwork.md) 包含原始提示词。
 - 全站样式在 `src/styles/site.css`，导航及页脚在 `src/layouts/Site.astro`，主页介绍在 `src/components/Hero.astro` 及 `src/lib/blog.ts`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。

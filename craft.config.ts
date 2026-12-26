@@ -1,5 +1,7 @@
 import { defineCraftConfig } from './src/craft/config.ts';
 
+const email = 'tongxuguang23@icloud.com';
+
 export default defineCraftConfig({
   site: {
     title: "Thou's Craft",
@@ -69,11 +71,11 @@ export default defineCraftConfig({
     links: [
       { name: '个人主页', url: 'https://i.txgde.space/', inBar: false },
       { name: 'GitHub', url: 'https://github.com/txgde-space' },
-      { name: '发邮件', url: 'mailto:tongxuguang23@icloud.com' },
+      { name: '发邮件', url: 'mailto:' + email },
     ],
   },
   navigation: {
-    exchange: '/friends/',
+    exchange: { email },
     rss: '/rss.xml',
     links: [{ name: '关于本站', url: '/about/' }],
   },

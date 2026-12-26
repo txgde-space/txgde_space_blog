@@ -57,6 +57,17 @@ assert.ok(!defineCraftConfig({ site }).enabled.includes('notice'));
 assert.ok(!defineCraftConfig({ site, projects: { items: [] } }).enabled.includes('projects'));
 assert.throws(() => defineCraftConfig({ site, siteInfo: { since: '2021-10-17T11:45:14' } }));
 assert.equal(theme.options.started, since);
+const exchange = (value) =>
+  defineCraftConfig({ site, navigation: { exchange: value } }).navigation.exchange;
+assert.equal(exchange('/friends/'), '/friends/');
+assert.throws(() => exchange('javascript:void(0)'));
+assert.throws(() => exchange({ email: 'owner@example.org?bcc=extra@example.org' }));
+const custom = new URL(
+  exchange({ email: 'a+b@example.org', subject: 'A & B', body: '链接 + 名称\n简介' }),
+);
+assert.equal(custom.pathname, 'a+b@example.org');
+assert.equal(custom.searchParams.get('subject'), 'A & B');
+assert.equal(custom.searchParams.get('body'), '链接 + 名称\r\n简介');
 const empty = defineCraftConfig({
   site,
   features: { clock: false },
@@ -721,6 +732,27 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('map');
   assert.equal(dlg.dataset.view, 'friends');
   assert.equal($('#panel-title').textContent, mapLabel);
+  const draft = new URL($('.chart-nav .exchange').getAttribute('href'));
+  assert.equal(draft.protocol, 'mailto:');
+  assert.equal(draft.pathname, 'tongxuguang23@icloud.com');
+  assert.equal(draft.searchParams.get('subject'), '友链交换申请');
+  assert.equal(
+    draft.searchParams.get('body'),
+    [
+      'Thou，你好！',
+      '',
+      '我想和你交换友链。',
+      '',
+      '博客名称：',
+      '博客网址：https://',
+      '头像链接（选填）：',
+      '一句话简介（选填）：',
+      '',
+      '谢谢！',
+    ].join('\r\n'),
+  );
+  const friendPage = parseHTML(read('dist/friends/index.html')).document;
+  assert.equal(friendPage.querySelector('.prose a[href^="mailto:"]').getAttribute('href'), draft.href);
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
     ports.map((p) => p.href),

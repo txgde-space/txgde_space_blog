@@ -239,7 +239,11 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               ＋
             </button>
             {navigation.exchange && (
-              <a href={navigation.exchange} class="exchange">
+              <a
+                href={navigation.exchange}
+                class="exchange"
+                title={navigation.exchange.startsWith('mailto:') ? '用邮件申请交换友链' : undefined}
+              >
                 交换友链 ↗
               </a>
             )}

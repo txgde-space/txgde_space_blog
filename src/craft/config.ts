@@ -21,12 +21,13 @@ type Link = {
 };
 export type Track = { title: string; src: string; artist?: string };
 export type Friend = { name: string; link: string; avatar?: string; description?: string };
+type ExchangeMail = { email: string; subject?: string; body?: string };
 export type CraftConfig = {
   site: { title: string; url: string; description?: string; lang?: string; favicon?: string };
   projects?: Projects;
   siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
-  navigation?: { exchange?: string; rss?: string; links?: Link[] };
+  navigation?: { exchange?: string | ExchangeMail; rss?: string; links?: Link[] };
   posts?: { perPage?: number; shelfSize?: number; historyLimit?: number };
   features?: Partial<Record<Tool, boolean>>;
   scene?: {
@@ -57,6 +58,36 @@ export function safeURL(value: string, contact = false) {
   new URL(value, 'https://example.org');
   return value;
 }
+function exchangeLink(value: string | ExchangeMail | undefined, owner?: string) {
+  if (!value) return undefined;
+  if (typeof value === 'string') return safeURL(value, true);
+  const { email, subject = '友链交换申请' } = value;
+  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) || /[\r\n]/.test(subject))
+    throw Error('请检查友链申请邮箱和邮件主题');
+  const body =
+    value.body ??
+    [
+      owner ? owner + '，你好！' : '你好！',
+      '',
+      '我想和你交换友链。',
+      '',
+      '博客名称：',
+      '博客网址：https://',
+      '头像链接（选填）：',
+      '一句话简介（选填）：',
+      '',
+      '谢谢！',
+    ].join('\n');
+  // Encode spaces as %20 and line breaks as CRLF for mail clients.
+  return (
+    'mailto:' +
+    email +
+    '?subject=' +
+    encodeURIComponent(subject) +
+    '&body=' +
+    encodeURIComponent(body.replace(/\r\n?|\n/g, '\r\n'))
+  );
+}
 export function defineCraftConfig(input: CraftConfig) {
   const { site, profile, scene, posts, music, navigation } = input;
   if (!site.title.trim() || new URL(safeURL(site.url)).pathname !== '/')
@@ -68,8 +99,7 @@ export function defineCraftConfig(input: CraftConfig) {
   };
   if (input.scene?.lighting && !['day', 'night', 'auto'].includes(input.scene.lighting))
     throw Error('scene.lighting 无效');
-  for (const url of [site.favicon, profile?.avatar, navigation?.exchange, navigation?.rss])
-    if (url) safeURL(url);
+  for (const url of [site.favicon, profile?.avatar, navigation?.rss]) if (url) safeURL(url);
   for (const item of [
     ...(profile?.links ?? []),
     ...(navigation?.links ?? []),
@@ -120,7 +150,7 @@ export function defineCraftConfig(input: CraftConfig) {
     profile,
     siteInfo: input.siteInfo,
     projects: input.projects,
-    navigation: navigation ?? {},
+    navigation: { ...navigation, exchange: exchangeLink(navigation?.exchange, profile?.name) },
     friends: input.friends ?? [],
     enabled,
     loading: scene?.loading ?? true,

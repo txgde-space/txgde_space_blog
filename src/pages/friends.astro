@@ -1,9 +1,11 @@
 ---
 import { parse } from 'yaml';
 import { ArrowUpRight } from '@lucide/astro';
+import theme from '../../craft.config';
 import Site from '../layouts/Site.astro';
 import data from '../../source/_data/links.yml?raw';
 import { Content } from '../../source/friends/index.md';
+const { exchange } = theme.navigation;
 type Friend = { name: string; avatar: string; description: string; link: string };
 const groups: { links_category: string; list: Friend[] }[] = parse(data);
 ---
@@ -27,6 +29,11 @@ const groups: { links_category: string; list: Friend[] }[] = parse(data);
     ))}
     <div class="prose">
       <Content />
+      {exchange?.startsWith('mailto:') && (
+        <p>
+          <a href={exchange}>发送邮件到 {new URL(exchange).pathname}</a>
+        </p>
+      )}
     </div>
   </div>
 </Site>
