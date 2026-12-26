@@ -405,12 +405,12 @@ dialog::backdrop {
   backdrop-filter: blur(4px);
 }
 dialog[open]:not(.arrived) {
-  animation: open 0.25s ease-out;
+  animation: open 280ms cubic-bezier(.22,.74,.27,1);
 }
 @keyframes open {
   from {
     opacity: 0;
-    transform: translateY(20px) perspective(900px) rotateX(9deg) scale(0.92);
+    transform: translateY(10px) perspective(1100px) rotateX(4deg) scale(0.97);
   }
 }
 .paper {
@@ -1391,6 +1391,29 @@ dialog.arrived::backdrop {
   backdrop-filter: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  :where(.tool, .pin, .slot, .binding button, .item, .chapter-links button, .turn button, .pagination button) {
+    transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease,
+      opacity 160ms ease, translate 110ms ease;
+  }
+  .slot {
+    transition-property: background-color, color, box-shadow, opacity, translate, transform;
+  }
+  .tool svg, .page-arrow {
+    transition: translate 170ms ease-out;
+  }
+  .tool:not(:active):hover svg { translate: 0 -1px; }
+  :is(.next-page, .next-post):enabled:is(:hover, :focus-visible) .page-arrow { translate: 2px 0; }
+  :is(.prev-page, .prev-post):enabled:is(:hover, :focus-visible) .page-arrow { translate: -2px 0; }
+  .room:not(.approaching, .inspecting) > :is(header, .belt, .pins, .shelf-signs) {
+    animation: room-controls 220ms ease-out both;
+  }
+  @keyframes room-controls {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .tooltip, .turn button[data-preview]:is(:hover, :focus-visible)::after {
+    animation: ink-in 145ms ease-out both;
+  }
   dialog.arrived:not(.desk) .leaf > :not(.book-mark, .turned-paper, .turn-sheet, .turn-under) {
     animation: ink-in 175ms ease-out both;
   }

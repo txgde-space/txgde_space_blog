@@ -1,4 +1,5 @@
 export { foldGeometry, paintCurl } from '../src/craft/paper-curl.ts';
+export { cameraAxis } from '../src/craft/room-motion.ts';
 export { paperAngle, closeFlight, flightFrame } from '../src/craft/opening.ts';
 export { tiltTracker } from '../src/craft/components/tilt/index.ts';
 export { parsePlaylist, attachPlayer } from '../src/craft/player.ts';

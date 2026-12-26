@@ -36,7 +36,36 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
     minus.disabled = zoom <= 1;
     plus.disabled = zoom >= 6;
   }
+  // Buttons glide to their destination. Direct gestures take over immediately
+  // from the frame on screen, even half way through a reset.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let destination: MapView | undefined;
+  let frame: number | undefined;
+  function stop() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    destination = undefined;
+  }
+  function glide(to: MapView) {
+    stop();
+    if (reduced.matches) return show(to);
+    const from = view;
+    destination = to;
+    const start = performance.now();
+    function step(now: number) {
+      const t = Math.max(0, (now - start) / 280);
+      if (t >= 1 || reduced.matches) {
+        stop();
+        return show(to);
+      }
+      const mix = (a: number, b: number) => a + (b - a) * t * t * (3 - 2 * t);
+      show({ x: mix(from.x, to.x), y: mix(from.y, to.y), zoom: mix(from.zoom, to.zoom) });
+      frame = requestAnimationFrame(step);
+    }
+    frame = requestAnimationFrame(step);
+  }
   function release() {
+    stop();
     pointers.clear();
     dragged = false;
     root.classList.remove('dragging');
@@ -49,10 +78,13 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
     points = anchors(flags.length, vertical);
     show(fitMap(points, vertical));
   }
-  const zoomAt = (factor: number, p = center) => show(changeView(view, factor, p, p));
-  plus.onclick = () => zoomAt(1.3);
-  minus.onclick = () => zoomAt(1 / 1.3);
-  fitButton.onclick = () => show(fitMap(points, vertical));
+  function zoomAt(factor: number, p: Point) {
+    stop();
+    show(changeView(view, factor, p, p));
+  }
+  plus.onclick = () => glide(changeView(destination ?? view, 1.3, center, center));
+  minus.onclick = () => glide(changeView(destination ?? view, 1 / 1.3, center, center));
+  fitButton.onclick = () => glide(fitMap(points, vertical));
   function local([x, y]: Point): Point {
     const r = root.getBoundingClientRect();
     const rotated = root.ownerDocument.body.hasAttribute('data-rotated');
@@ -76,6 +108,7 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
   };
   root.onpointerdown = (e) => {
     if (e.button !== 0 || (e.target as Element).closest('.chart-nav')) return;
+    stop();
     if (!pointers.size) {
       origin = [e.clientX, e.clientY];
       dragged = false;

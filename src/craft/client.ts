@@ -1,3 +1,4 @@
+import { cameraAxis, roomFade } from './room-motion';
 import { bookTurns } from './page-turn';
 import { attachBookIndex } from './book-index';
 import { attachPinch } from './room-gesture';
@@ -87,6 +88,7 @@ function updateUptime() {
 updateUptime();
 if (!document.fullscreenEnabled && get('.fullscreen')) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const fade = roomFade(c, reduced);
 const rack = get('.project-rack');
 const projectArrows = all('.project-rack button');
 const carousel = new RackScroll(projectLinks.length, Number(rack?.dataset.interval ?? 6));
@@ -195,6 +197,19 @@ function tell(message: string, scene = false) {
   clearTimeout(messageTimer);
   toast.textContent = message;
   toast.hidden = false;
+  if (!reduced.matches) {
+    toast.getAnimations?.().forEach((animation) => animation.cancel());
+    const offset = scene ? '-5px' : '5px';
+    toast.animate?.(
+      [
+        { opacity: 0, translate: '0 ' + offset },
+        { opacity: 1, translate: '0 0', offset: 0.08 },
+        { opacity: 1, translate: '0 0', offset: 0.86 },
+        { opacity: 0, translate: '0 ' + offset },
+      ],
+      { duration: 2400, fill: 'both' },
+    );
+  }
   messageTimer = window.setTimeout(() => (toast.hidden = true), 2400);
 }
 let screen = 'shelf',
@@ -210,6 +225,8 @@ function showSection(section: string) {
   for (const el of sections) el.hidden = el.id !== section;
 }
 function open(section: string, title: string) {
+  fade.cancel();
+  const changingView = panel.open && panel.dataset.view !== section;
   roomUI.classList.add('inspecting');
   outline.clear();
   showSection(section);
@@ -221,6 +238,16 @@ function open(section: string, title: string) {
   back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
   if (!panel.open) panel.showModal();
+  if (changingView && !reduced.matches) {
+    const entering = section === 'reading' ? '9px' : '-9px';
+    get('#' + section).animate?.(
+      [
+        { opacity: 0.45, translate: entering + ' 0' },
+        { opacity: 1, translate: '0 0' },
+      ],
+      { duration: 230, easing: 'cubic-bezier(.22,.7,.22,1)' },
+    );
+  }
   get('.close').focus({ preventScroll: true });
 }
 const tabs = all('.tabs button'),
@@ -565,6 +592,7 @@ function frameFocus() {
     shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
 }
 function focusRoom(id: string, camera: Camera, row?: number | 'all') {
+  fade.cancel();
   focus = { id, camera, row };
   roomUI.dataset.focus = id;
   if (shelfIndex) shelfIndex.hidden = row === undefined;
@@ -619,6 +647,7 @@ function stopFlight() {
   roomUI.classList.remove('approaching');
 }
 function fly(mode: string, row: number, title: string, spineId?: number) {
+  fade.cancel();
   const source =
     mode === 'letter' ? 'letter' : mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'shelf';
   const spine = spineId === undefined ? undefined : room.spines[spineId];
@@ -685,6 +714,7 @@ function act(id: Hit['id'] | string) {
   }
 
   if (id === 'window') {
+    fade.begin(0.4);
     selectWindow(windows[(windows.indexOf(room.view) + 1) % windows.length]);
     tell(t(scenery[room.view].title), true);
     return;
@@ -716,6 +746,7 @@ function act(id: Hit['id'] | string) {
         frameFocus();
       },
       setNight(night) {
+        fade.begin(0.56);
         state.night = night;
         applyLighting();
         writeKey('night', night ? '1' : '0');
@@ -816,6 +847,7 @@ function limit() {
 let rotated = false;
 const touchScreen = matchMedia('(any-pointer: coarse)');
 function size() {
+  fade.cancel();
   turns.cancel();
   rotated = landscapeOnPhone(
     options.mobileLandscape,
@@ -943,6 +975,7 @@ canvas.onpointerleave = () => {
 // Preserve the point beneath the fingers as their midpoint moves, in logical room coordinates.
 type Point = { x: number; y: number };
 function zoomRoom(from: Point, to: Point, factor: number) {
+  fade.cancel();
   if (loading || panel.open || flight) return;
   const old = z;
   z = clamp(z * factor, 1, Math.max(old, 4));
@@ -1059,6 +1092,10 @@ function badges() {
         'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
   }
 }
+const moveX = cameraAxis(),
+  moveY = cameraAxis(),
+  moveZoom = cameraAxis(),
+  movePan = cameraAxis();
 let last = -100;
 function frame(now: number) {
   requestAnimationFrame(frame);
@@ -1068,10 +1105,27 @@ function frame(now: number) {
     last = now;
     return;
   }
-  if (now - last < 1000 / 46) return;
+  const slow = reduced.matches;
+  const weight = focus ? 0.32 : 1;
+  const lookX = slow ? 0 : state.tilt ? state.tilt.x * weight : destX;
+  const lookY = slow ? 0 : state.tilt ? state.tilt.y * weight : destY;
+  // Render camera travel and foreground gestures on every display frame.
+  // Cap idle scenery separately so a 60 Hz phone doesn't drop turns to 30 fps.
+  const moving =
+    flight ||
+    loading ||
+    fade.active() ||
+    state.pan !== destPan ||
+    state.zoom !== z ||
+    state.cx !== focusX ||
+    state.cy !== focusY ||
+    !Number.isInteger(room.rackPosition) ||
+    (state.hover !== -1 && state.pull < 0.99) ||
+    Math.abs(state.mx - lookX) > 0.01 ||
+    Math.abs(state.my - lookY) > 0.01;
+  if (!moving && now - last < 1000 / 46) return;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  const slow = reduced.matches;
   if (loading) {
     if (canvas.clientWidth !== layoutWidth || canvas.clientHeight !== layoutHeight) size();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
@@ -1087,19 +1141,16 @@ function frame(now: number) {
     return;
   }
   const ease = slow ? 1 : 1 - Math.exp(-dt * 7);
-  const move = (value: number, goal: number) =>
-    Math.abs(value - goal) < 0.001 ? goal : value + (goal - value) * ease;
   // Hold tilt still while the reader is touching the scene. Focused props move less.
   if (!touching() || slow) {
-    const tilt = state.tilt;
-    const weight = focus ? 0.32 : 1;
-    state.mx += ((slow ? 0 : tilt ? tilt.x * weight : destX) - state.mx) * ease;
-    state.my += ((slow ? 0 : tilt ? tilt.y * weight : destY) - state.my) * ease;
+    state.mx += (lookX - state.mx) * ease;
+    state.my += (lookY - state.my) * ease;
   }
-  state.pan = move(state.pan, destPan);
-  state.zoom = move(state.zoom, z);
-  state.cx = move(state.cx, focusX);
-  state.cy = move(state.cy, focusY);
+  const direct = slow || touching() || pointer.drag;
+  state.pan = movePan(state.pan, destPan, dt, direct);
+  state.zoom = moveZoom(state.zoom, z, dt, direct);
+  state.cx = moveX(state.cx, focusX, dt, direct);
+  state.cy = moveY(state.cy, focusY, dt, direct);
   if (!slow) state.t += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
@@ -1124,6 +1175,7 @@ function frame(now: number) {
   room.rackPosition = carousel.tick(dt, pauseRack, slow);
   state.pull += (1 - state.pull) * ease * 1.25;
   room.draw(c, state, canvas.width, canvas.height, names);
+  fade.paint(dt);
   badges();
 }
 requestAnimationFrame(frame);

@@ -9,6 +9,7 @@ const {
   module: {
     theme,
     tiltTracker,
+    cameraAxis,
     foldGeometry,
     paintCurl,
     paperAngle,
@@ -410,6 +411,15 @@ for (const [w, h] of [
   assert.equal(paintCurl(surface, w, h, 1, false), 'inset(100%)');
 }
 {
+  const move = cameraAxis();
+  let x = 0;
+  for (let i = 0; i < 75; i++) {
+    const next = move(x, 100, 1 / 60, false);
+    assert.ok(next >= x && next <= 100);
+    x = next;
+  }
+  assert.equal(x, 100);
+  assert.equal(move(x, 12, 1 / 60, true), 12);
   assert.ok(paperAngle(Math.PI / 2, 1, 1) > paperAngle(Math.PI / 2, 1, 0));
   const close = closeFlight({ source: 'desk' });
   flightFrame(close, 0, 1);
