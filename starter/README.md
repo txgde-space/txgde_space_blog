@@ -87,6 +87,6 @@ description: 从木屋出发，沿湖走到对面的风车。
 
 ## 参与开发
 
-开发约定见 [AGENTS.md](AGENTS.md)。提交交互改动时，请附上复现步骤、窗口尺寸和昼夜模式，方便对照测试。
+开发约定见 [AGENTS.md](AGENTS.md)。提交信息遵循 [Conventional Commits 规范](AGENTS.md#git-提交规范)。提交交互改动时，请附上复现步骤、窗口尺寸和昼夜模式，方便对照测试。
 
 感谢 [Astro](https://astro.build/)、[Fuwari](https://github.com/saicaca/fuwari)、[AstroPaper](https://github.com/satnaing/astro-paper) 和 [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus) 提供的工具与主题设计参考。AstroCraft 是独立创作的非官方主题，与 Mojang 或 Microsoft 无关联。

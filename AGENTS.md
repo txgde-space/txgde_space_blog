@@ -38,3 +38,25 @@
 3. 视觉改动检查桌面与窄屏、白天与夜间、减少动态效果和关闭恢复。禁用或移走包后检查绘制、热区、标牌、快捷键、面板和覆盖层。测试自定义包时还要检查打包后的单文件。
 4. `npm run craft:pack -- /tmp/AstroCraft.html` 从已构建页面生成离线演示。宿主可运行 `node tools/verify-configured.mjs /tmp/AstroCraft.html`。导出模板用 `npm run craft:starter -- <新目录>`，在导出目录核对依赖、说明与构建结果。独立模板不依赖宿主路径。
 5. 汇报实际验证范围、仍需源码调整的边界和未验证项。不要将发现成功等同于浏览器交互已验证。
+
+## Git 提交规范
+
+博客和独立模板均采用 Conventional Commits。每次提交只处理一个明确目的，标题采用 `type(scope): summary`，范围可省略。使用英文小写类型、半角冒号和一个空格，摘要以动词开头，简洁说明实际变化，末尾不加句号。
+
+| 类型 | 适用范围 |
+| --- | --- |
+| `fix` | 修复错误或恢复预期交互 |
+| `feat` | 增加可见功能、配置项或扩展接口。使用 `feat`，不写 `feature` |
+| `docs` | 只改说明、示例文档或维护规范 |
+| `refactor`、`perf` | 保持行为的重构、性能优化 |
+| `test`、`build`、`ci`、`chore` | 独立测试、构建、持续集成、其他维护 |
+
+范围优先选受影响的模块，如 `shelf`、`room`、`config`。同一修复的回归测试和对应文档随代码提交。独立功能和无关文档拆开提交。需要说明原因、兼容性或验证结果时，空一行写正文。破坏性变更在类型或范围后加 `!`，在正文末尾用 `BREAKING CHANGE:` 说明迁移方法。
+
+```text
+fix(shelf): focus the selected row without opening a book
+feat(room): make the title icon optional
+docs(agents): document commit conventions
+```
+
+提交前逐仓检查 `git status --short`、`git diff --cached` 与 `git diff --cached --check`。同步公共改动时保持两仓标题含义一致，个人配置只提交到博客仓库。保留已发布的历史提交。
