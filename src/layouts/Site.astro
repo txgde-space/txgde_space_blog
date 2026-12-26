@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/site.css';
 import { Moon, Sun, Menu, X, ArrowUp, Rss } from '@lucide/astro';
 import Search from '../components/Search.astro';
-import { name, summary } from '../lib/blog';
+import { avatar, name, summary } from '../lib/blog';
 interface Props {
   title?: string;
   description?: string;
@@ -37,9 +37,9 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
-    <meta property="og:image" content={new URL('/images/avatar.svg', Astro.site)} />
+    <meta property="og:image" content={new URL(avatar, Astro.site)} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/cat.svg" type="image/svg+xml" />
+    <link rel="icon" href={avatar} />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title={name} />
     <script is:inline>
       try {
@@ -54,7 +54,7 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
     <header class="mast">
       <div class="wrap bar">
         <a href="/" class="brand">
-          <img src="/cat.svg" width="35" height="35" alt="" />
+          <img src={avatar} width="35" height="35" alt="" />
           {name}
         </a>
         <nav id="nav" aria-label="主导航">

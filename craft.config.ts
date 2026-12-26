@@ -1,12 +1,15 @@
 import { defineCraftConfig } from './src/craft/config.ts';
 
+export const avatar = '/images/avatar-pixel.png';
+export const summary = '直接给我代码';
+
 export default defineCraftConfig({
   site: {
     title: "Thou's Craft",
     url: 'https://blog.txgde.space',
-    description: '在方块书房里翻开 Thou 的技术笔记，按分类找书，或从地图去朋友家串门。',
+    description: summary,
     lang: 'zh-CN',
-    favicon: '/cat.svg',
+    favicon: avatar,
   },
   projects: {
     github: 'txgde-space',
@@ -64,8 +67,8 @@ export default defineCraftConfig({
   },
   profile: {
     name: 'Thou',
-    avatar: '/images/avatar.svg',
-    bio: '记录编程、计算机系统、网络模拟与日常折腾。',
+    avatar,
+    bio: summary,
     links: [
       { name: '个人主页', url: 'https://i.txgde.space/', inBar: false },
       { name: 'GitHub', url: 'https://github.com/txgde-space' },

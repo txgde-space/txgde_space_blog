@@ -1,12 +1,12 @@
 ---
 import Site from '../layouts/Site.astro';
 import Social from '../components/Social.astro';
-import { posts } from '../lib/blog';
+import { avatar, posts } from '../lib/blog';
 ---
 
 <Site title="关于">
   <div class="narrow about">
-    <img src="/images/avatar.svg" alt="Thou" width="88" height="88" />
+    <img src={avatar} alt="Thou" width="88" height="88" />
     <h1 class="page-title">你好，我是 Thou。</h1>
     <div class="prose">
       <p>

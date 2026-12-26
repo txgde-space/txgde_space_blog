@@ -12,7 +12,7 @@ interface Meta {
   cover?: number;
 }
 export const name = 'Thouの空间';
-export const summary = '记录编程、计算机系统、网络模拟与日常折腾。';
+export { avatar, summary } from '../../craft.config';
 export const pageSize = 10;
 export const pageUrl = (n: number) => (n === 1 ? '/' : '/page/' + n + '/');
 export const tagUrl = (tag: string) => '/tags/' + encodeURIComponent(tag.replace(/^\./, '')) + '/';
