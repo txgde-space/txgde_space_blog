@@ -14,6 +14,7 @@ interface Props {
 const { theme, entries } = Astro.props;
 const { site, profile, navigation, enabled, options, hotbar, pins, menu } = theme;
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
+const emblem = profile?.avatar || site.favicon;
 const words = site.title.split(' ');
 const accent = words.length > 1 ? words.pop() : '';
 const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
@@ -184,6 +185,19 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           <canvas id="atlas" aria-hidden="true"></canvas>
           {!friends.length && <span class="unmapped">这里还没有地标</span>}
           <div class="ports">
+            <button class="home-base" title="回到书房" aria-label="回到书房">
+              <span>{(profile?.name || site.title).slice(0, 1)}</span>
+              {emblem && (
+                <img
+                  src={emblem}
+                  alt={profile?.name || site.title}
+                  width="72"
+                  height="72"
+                  referrerpolicy="no-referrer"
+                />
+              )}
+              <b>{site.title}</b>
+            </button>
             {friends.map((f) => (
               <a href={f.link} target="_blank" rel="noopener noreferrer" class="port">
                 <span class="flag">
@@ -252,23 +266,18 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <div class="vinyl" aria-hidden="true"></div>
               <div class="record-details">
                 <b class="song" aria-live="polite">
-                  选择一张唱片
+                  网络歌单
                 </b>
                 <small class="artist"></small>
-                <audio preload="none" controls></audio>
+                <audio preload="none" controls hidden></audio>
               </div>
             </div>
             <div class="tracks"></div>
             <div class="record-tools">
-              <button class="pick-music" hidden={!options.music.allowLocal}>
-                ＋ 本地音乐
-              </button>
-              <input class="local-music" type="file" multiple accept="audio/*" hidden />
+              <button class="reload-music">刷新歌单</button>
               <button class="loop">循环</button>
             </div>
-            <small class="audio-status" role="status">
-              {options.music.allowLocal ? '本地文件仅在当前页面播放，不会上传。' : ''}
-            </small>
+            <small class="audio-status" role="status"></small>
           </section>
         )}
         <section id="tips" hidden>

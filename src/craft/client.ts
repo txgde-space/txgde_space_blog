@@ -1,3 +1,4 @@
+import { cameraFor, type Opening } from './opening';
 import type { Theme, Tool } from './config';
 import { attachPlayer } from './player';
 import { Library, initial, type Hit, type Target } from './scene';
@@ -31,11 +32,12 @@ const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
 
 const state = initial();
-if (has('music'))
-  attachPlayer(get('#music'), options.music, (on) => {
-    state.playing = on;
-    get('.room').classList.toggle('playing', on);
-  });
+const loadMusic = has('music')
+  ? attachPlayer(get('#music'), options.music, (on) => {
+      state.playing = on;
+      get('.room').classList.toggle('playing', on);
+    })
+  : undefined;
 if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const panel = get<HTMLDialogElement>('#panel');
@@ -142,7 +144,7 @@ function open(section: string, title: string) {
   state.hover = -1;
   state.pull = 0;
   target = undefined;
-  flight = 0;
+  panel.classList.remove('arrived');
   for (const el of sections) el.hidden = el.id !== section;
   back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
@@ -316,7 +318,8 @@ get('.east').onclick = () => {
   mapPage++;
   drawAtlas();
 };
-for (const flag of flags) {
+get('.home-base').onclick = () => panel.close();
+for (const flag of [...flags, get('.home-base')]) {
   const img = flag.querySelector('img');
   if (!img) continue;
   img.onerror = () => {
@@ -436,16 +439,36 @@ let destX = 0,
   focusX = 320,
   focusY = 180,
   target: Hit['id'] | undefined;
-let clickTimer = 0,
-  flight = 0;
+type Flight = Omit<Opening, 'ratio' | 'progress'> & { mode: string; selection: number; start?: number };
+let flight: Flight | undefined;
+const roomUI = get('.room');
+function stopFlight() {
+  flight = undefined;
+  roomUI.classList.remove('approaching');
+}
+function fly(mode: string, row: number, title: string, selection = -1) {
+  if (reduced.matches || panel.open) {
+    list(mode, false, selection);
+    return;
+  }
+  flight = { source: mode === 'book' ? 'desk' : 'drawer', row, title, mode, selection };
+  pointer.id = -1;
+  pointer.drag = false;
+  state.hover = -1;
+  state.pull = 0;
+  target = undefined;
+  tooltip.hidden = toast.hidden = true;
+  roomUI.classList.add('approaching');
+}
 function act(id: Hit['id'] | string) {
-  clearTimeout(clickTimer);
+  if (flight) return;
   if (typeof id === 'number') {
     const section = library.bindings[id];
     if (section)
-      list(
+      fly(
         'row' + section.row,
-        false,
+        section.row,
+        section.label,
         library.all[section.row].findIndex((g) => g.label === section.label),
       );
     return;
@@ -453,6 +476,7 @@ function act(id: Hit['id'] | string) {
 
   if (id === 'music' || id === 'letter') {
     open(id, id === 'music' ? '唱片机' : '站长来信');
+    if (id === 'music') void loadMusic?.();
     return;
   }
   if (id === 'compass') {
@@ -484,13 +508,9 @@ function act(id: Hit['id'] | string) {
     else document.documentElement.requestFullscreen?.().catch(() => tell('当前浏览器不支持全屏'));
     return;
   }
-  if (id === 'book') {
-    if (reduced.matches || panel.open) {
-      list('book');
-      return;
-    }
-    flight = performance.now();
-    clickTimer = window.setTimeout(() => list('book'), 330);
+  if (id === 'book' || id === 'archive' || id === 'shelf' || id.startsWith('row')) {
+    const row = id === 'archive' ? 2 : id.startsWith('row') ? Number(id.slice(3)) : 0;
+    fly(id, row, id === 'book' ? '最新文章' : id === 'shelf' ? '藏书索引' : names[row]);
     return;
   }
   if (id === 'help') open('tips', document.title);
@@ -534,6 +554,10 @@ function reset() {
   destX = destY = 0;
 }
 document.addEventListener('keydown', (e) => {
+  if (flight) {
+    if (e.key === 'Escape') stopFlight();
+    return;
+  }
   if (panel.open && panel.dataset.view === 'music') return;
   if (panel.open && panel.dataset.view === 'listing' && document.activeElement !== input) {
     if (e.key === 'ArrowRight') turnPage(1);
@@ -588,10 +612,8 @@ function point(e: PointerEvent | WheelEvent) {
 function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
   if (id !== target) {
     target = id;
-    if (!flight) {
-      state.hover = typeof id === 'number' ? id : -1;
-      state.pull = 0;
-    }
+    state.hover = typeof id === 'number' ? id : -1;
+    state.pull = 0;
     const key = typeof id === 'number' ? 'shelf' : id;
     slots.forEach((el) => el.classList.toggle('lit', el.dataset.act === key));
     canvas.style.cursor = id !== undefined ? 'pointer' : limit() ? 'grab' : 'default';
@@ -610,6 +632,7 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
   }
 }
 canvas.onpointerdown = (e) => {
+  if (flight) return;
   pointer.x = e.clientX;
   pointer.y = e.clientY;
   pointer.origin = e.clientX;
@@ -619,7 +642,7 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (panel.open) return;
+  if (panel.open || flight) return;
   if (pointer.id === e.pointerId && Math.abs(e.clientX - pointer.origin) > 7 && limit() > 0)
     pointer.drag = true;
   if (pointer.drag && pointer.id === e.pointerId) {
@@ -654,13 +677,14 @@ canvas.onpointercancel = () => {
   pointer.drag = false;
 };
 canvas.onpointerleave = () => {
+  if (flight) return;
   hoverAt(undefined, 0, 0);
   destX = destY = 0;
 };
 canvas.addEventListener(
   'wheel',
   (e) => {
-    if (panel.open) return;
+    if (panel.open || flight) return;
     e.preventDefault();
     const p = point(e);
     const old = z;
@@ -736,14 +760,24 @@ function frame(now: number) {
   if (!slow) state.t += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
-    state.hover = -2;
-    state.pull = Math.min(1, (now - flight) / 320);
-    if (state.pull >= 1) {
-      state.hover = -1;
-      flight = 0;
-      state.pull = 0;
+    flight.start ??= now;
+    const duration = flight.source === 'desk' ? 920 : 1210;
+    const progress = slow ? 1 : Math.min(1, (now - flight.start) / duration);
+    const opening = { ...flight, progress, ratio };
+    if (progress < 1) {
+      room.draw(c, state, canvas.width, canvas.height, names, opening);
+      return;
     }
-  } else state.pull += (1 - state.pull) * ease * 1.25;
+    const { mode, selection } = flight;
+    // Keep the same perspective under the paper, and restore the user's camera on close.
+    const camera = cameraFor(state, opening, scale(), canvas.width, canvas.height);
+    stopFlight();
+    room.draw(c, camera, canvas.width, canvas.height, names);
+    list(mode, false, selection);
+    panel.classList.add('arrived');
+    return;
+  }
+  state.pull += (1 - state.pull) * ease * 1.25;
   room.draw(c, state, canvas.width, canvas.height, names);
   badges();
 }

@@ -7,7 +7,7 @@ export const tools = {
   compass: ['随机', '用指南针抽一篇文章'],
   clock: ['足迹', '查看最近读过的文章'],
   letter: ['关于', '拆开站长来信，查看联系方式与订阅'],
-  music: ['唱片', '打开唱片机，播放歌单或本地音乐'],
+  music: ['唱片', '打开唱片机，播放网络歌单'],
 } as const;
 export type Tool = keyof typeof tools;
 type Link = { name: string; url: string };
@@ -26,7 +26,12 @@ export type CraftConfig = {
     hotbar?: Tool[];
     labels?: Partial<Record<Tool, string>>;
   };
-  music?: { tracks?: Track[]; volume?: number; loop?: boolean; allowLocal?: boolean };
+  music?: {
+    api?: string;
+    fields?: Partial<Record<'list' | 'title' | 'artist' | 'src', string>>;
+    volume?: number;
+    loop?: boolean;
+  };
   friends?: Friend[];
 };
 export function safeURL(value: string, contact = false) {
@@ -60,14 +65,10 @@ export function defineCraftConfig(input: CraftConfig) {
   ])
     if (url) safeURL(url);
   for (const item of [...(profile?.links ?? []), ...(navigation?.links ?? [])]) safeURL(item.url, true);
-  const tracks = music?.tracks ?? [];
-  for (const track of tracks) safeURL(track.src);
+  const api = music?.api?.trim();
+  if (api) safeURL(api);
   const actions = Object.keys(tools) as Tool[];
-  const enabled = actions.filter(
-    (id) =>
-      input.features?.[id] !== false &&
-      (id !== 'music' || tracks.length > 0 || music?.allowLocal !== false),
-  );
+  const enabled = actions.filter((id) => input.features?.[id] !== false && (id !== 'music' || !!api));
   function select(ids: Tool[]) {
     if (ids.some((id) => !actions.includes(id)) || new Set(ids).size !== ids.length)
       throw new Error('快捷栏或标牌有重复或未知道具');
@@ -107,8 +108,8 @@ export function defineCraftConfig(input: CraftConfig) {
       parallax: scene?.parallax ?? true,
       enabled,
       music: {
-        tracks: enabled.includes('music') ? tracks : [],
-        allowLocal: music?.allowLocal ?? true,
+        api: enabled.includes('music') ? api : undefined,
+        fields: music?.fields ?? {},
         volume: number(music?.volume ?? 0.4, 0, 1, 'music.volume'),
         loop: music?.loop ?? true,
       },

@@ -1,6 +1,7 @@
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
+import { cameraFor, drawOpening, type Opening } from './opening.ts';
 export type Target = Tool | 'lamp' | 'cat' | 'pot' | 'quill';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
@@ -380,6 +381,10 @@ function framedMap(c: Ctx) {
     rect(c, x + u - 1, y + v - 9, 3, 3, '#ef6034');
     rect(c, x + u - 1, y + v, 3, 3, '#62271e');
   }
+  rect(c, x + 53, y + 49, 13, 13, dark);
+  rect(c, x + 54, y + 50, 11, 11, gold[4]);
+  rect(c, x + 56, y + 52, 7, 7, '#803128');
+  rect(c, x + 58, y + 54, 3, 3, gold[5]);
   const px = 588,
     py = 154;
   for (let i = 0; i < 8; i++) {
@@ -418,12 +423,13 @@ function shelfBase(c: Ctx) {
   }
   board(c, 3, 41, 177, 8, 4, 18);
   board(c, 6, 239, 171, 25, 3, 15);
-  for (const x of [13, 94]) {
-    board(c, x, 241, 75, 20, 4, x);
-    rect(c, x + 28, 246, 19, 8, wood[1]);
-    rect(c, x + 30, 247, 15, 4, gold[2]);
-    rect(c, x + 31, 247, 13, 1, gold[4]);
-  }
+  for (const x of [13, 94]) drawerFront(c, x, x, 241);
+}
+function drawerFront(c: Ctx, seed: number, x: number, y: number) {
+  board(c, x, y, 75, 20, 4, seed);
+  rect(c, x + 28, y + 5, 19, 8, wood[1]);
+  rect(c, x + 30, y + 6, 15, 4, gold[2]);
+  rect(c, x + 31, y + 6, 13, 1, gold[4]);
 }
 function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
   const p = palette[tone];
@@ -623,11 +629,11 @@ function chestFace(c: Ctx, x: number, y: number) {
 function quadPoint(a: XY, b: XY, t: number): XY {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
-function book(c: Ctx, x: number, y: number, k: number, flip: number) {
-  const front = y + 37,
-    back = y - 32;
+function book(c: Ctx, x: number, y: number, k: number, face = 0) {
+  const front = y + 37 + 14 * face,
+    back = y - 32 - 27 * face;
   const a = 90,
-    b = 65;
+    b = 65 + 25 * face;
   poly(
     c,
     '#280e187f',
@@ -722,17 +728,6 @@ function book(c: Ctx, x: number, y: number, k: number, flip: number) {
     [x + 39, front + 12],
     [x + 35, front + 18],
   );
-  if (flip > 0) {
-    const f = Math.cos(flip * Math.PI);
-    poly(
-      c,
-      '#ffe7a2',
-      [x, back + 6],
-      [x + 65 * f, back - 37 * Math.sin(flip * Math.PI)],
-      [x + 89 * f, front - 48 * Math.sin(flip * Math.PI)],
-      [x, front + 5],
-    );
-  }
 }
 function stillLife(c: Ctx, t: number) {
   // Inkwell with a diagonally stepped feather.
@@ -1011,11 +1006,13 @@ export class Library {
   pick(x: number, y: number) {
     return this.hits.findLast((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id;
   }
-  draw(c: Ctx, state: State, width: number, height: number, names: string[] = []) {
-    const { mx, my, pan, night, t, hover, pull, pet, zoom, cx, cy } = state;
+  draw(c: Ctx, state: State, width: number, height: number, names: string[] = [], opening?: Opening) {
     this.hits = [];
-    const has = (id: Tool) => !this.enabled || this.enabled.includes(id);
+    const has = (id: Tool) => (this.enabled ? this.enabled.includes(id) : id !== 'music');
     const scale = Math.max(width / 758, height / 435, Math.min(width / 640, height / 360));
+    const { mx, my, pan, night, t, hover, pull, pet, zoom, cx, cy } = opening
+      ? cameraFor(state, opening, scale, width, height)
+      : state;
     const s = scale * zoom;
     const originX = width / 2 - (cx + pan) * s,
       originY = height / 2 - cy * s;
@@ -1267,7 +1264,7 @@ export class Library {
     stillLife(c, t);
     table.hit('quill', 415, 212, 47, 71);
     table.hit('lamp', 173, 240, 47, 63);
-    book(c, 316, 270, 3 * mx, state.hover === -2 ? state.pull : 0);
+    if (opening?.source !== 'desk') book(c, 316, 270, 3 * mx);
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
       c.save();
@@ -1308,5 +1305,14 @@ export class Library {
     edge.addColorStop(1, '#0a0614ce');
     c.fillStyle = edge;
     c.fillRect(0, 0, width, height);
+    if (opening)
+      drawOpening(
+        c,
+        opening,
+        s,
+        (k, x, y) => [originX + (x + mx * (1 - k) * 35) * s, originY + (y + my * (1 - k) * 20) * s],
+        (seed) => drawerFront(c, seed, 0, 0),
+        (face) => book(c, 0, 0, 3 * mx, face),
+      );
   }
 }

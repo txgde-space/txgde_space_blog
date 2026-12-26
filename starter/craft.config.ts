@@ -24,13 +24,12 @@ export default defineCraftConfig({
     pins: ['shelf', 'book', 'map', 'chest'],
     labels: { book: '新帖' },
   },
+  // 填写可访问的 JSON 歌单接口后显示唱片机。
   music: {
+    // api: 'https://example.org/api/playlist',
+    // fields: { list: 'data.songs', title: 'name', artist: 'artist.name', src: 'url' },
     volume: 0.4,
     loop: true,
-    allowLocal: true,
-    tracks: [
-      // {title:'湖畔',artist:'演奏者',src:'/music/lake.mp3'},
-    ],
   },
   friends: [
     {

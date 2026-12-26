@@ -1,4 +1,5 @@
 // Offline component and rendering tests for the static route and exported file.
+import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas } from '../src/craft/atlas.ts';
@@ -14,7 +15,7 @@ const site = { title: 'Lake', url: 'https://example.org' };
 const empty = defineCraftConfig({
   site,
   features: { clock: false },
-  music: { allowLocal: false },
+  music: { api: '  ' },
   scene: { hotbar: ['music', 'clock', 'book'] },
 });
 assert.deepEqual(
@@ -23,9 +24,7 @@ assert.deepEqual(
 );
 assert.throws(() => defineCraftConfig({ site, posts: { perPage: 0 } }));
 assert.throws(() => defineCraftConfig({ site, scene: { pins: ['map', 'map'] } }));
-assert.throws(() =>
-  defineCraftConfig({ site, music: { tracks: [{ title: 'test', src: 'javascript:void(0)' }] } }),
-);
+assert.throws(() => defineCraftConfig({ site, music: { api: 'javascript:void(0)' } }));
 assert.deepEqual(
   normalizeFriends([
     { list: [{ title: '友人', url: 'https://example.org', desc: '你好', logo: '/logo.png' }] },
@@ -66,7 +65,94 @@ for (const vertical of [true, false]) {
     paintAtlas(chart.getContext('2d'), coords, 1);
   }
 }
-const room = new Library(createCanvas, library.bindings);
+const api = 'https://example.org/api/playlist';
+const online = defineCraftConfig({ site, music: { api }, scene: { pins: ['music'] } });
+assert.ok(online.enabled.includes('music') && online.pins[0].id === 'music');
+assert.ok(
+  !defineCraftConfig({ site, music: { api }, features: { music: false } }).enabled.includes('music'),
+);
+assert.deepEqual(
+  parsePlaylist({ data: { songs: [{ name: 'Lake', stream: '/a.ogg', singer: { name: 'A' } }] } }, api, {
+    list: 'data.songs',
+    title: 'name',
+    src: 'stream',
+    artist: 'singer.name',
+  }),
+  [{ title: 'Lake', artist: 'A', src: 'https://example.org/a.ogg' }],
+);
+assert.deepEqual(
+  parsePlaylist(
+    [
+      { name: 'No', url: 'file:///tmp/a.mp3' },
+      { name: 'No', url: 'javascript:void(0)' },
+    ],
+    api,
+  ),
+  [],
+);
+// The fixture never contacts a music provider or downloads media.
+{
+  const { document } = parseHTML(
+    '<html><body><section id="music"><audio hidden></audio><div class="tracks"></div><b class="song"></b><small class="artist"></small><small class="audio-status"></small><button class="loop"></button><button class="reload-music"></button></section></body></html>',
+  );
+  const $ = (s) => document.querySelector(s);
+  const audio = $('audio');
+  const original = globalThis.fetch;
+  let requests = 0,
+    playing = false;
+  Object.defineProperty(audio, 'paused', { get: () => !playing });
+  audio.play = async () => {
+    playing = true;
+    audio.onplay();
+  };
+  audio.pause = () => {
+    playing = false;
+    audio.onpause();
+  };
+  globalThis.fetch = async (url) => {
+    assert.equal(url, api);
+    requests++;
+    if (requests === 1) return new Response(null, { status: 503 });
+    return Response.json({
+      data: [
+        { name: 'Lake', url: '/a.ogg' },
+        { title: 'Wind', artist: 'Artist', src: 'b.mp3' },
+      ],
+    });
+  };
+  try {
+    const load = attachPlayer($('#music'), online.options.music, () => {});
+    assert.equal(requests, 0);
+    await load();
+    assert.match($('.audio-status').textContent, /失败/);
+    await load(true);
+    assert.equal(audio.src, 'https://example.org/a.ogg');
+    assert.ok(!playing && !audio.hidden);
+    $('.tracks button').click();
+    assert.ok(playing);
+    audio.onended();
+    assert.equal(audio.src, 'https://example.org/api/b.mp3');
+    await load();
+    assert.equal(requests, 2);
+    assert.equal($('.song').textContent, 'Wind');
+    $('.tracks [aria-pressed=true]').click();
+    assert.ok(!playing);
+  } finally {
+    globalThis.fetch = original;
+  }
+}
+
+const sceneOptions = theme.options;
+const room = new Library(createCanvas, library.bindings, sceneOptions.enabled);
+const playerRoom = new Library(createCanvas, library.bindings, online.enabled);
+playerRoom.draw(
+  createCanvas(1280, 720).getContext('2d'),
+  { ...initial(), playing: true },
+  1280,
+  720,
+  names,
+);
+assert.ok(playerRoom.hits.some((h) => h.id === 'music'));
 for (const [w, h] of [
   [1280, 720],
   [1440, 900],
@@ -81,7 +167,11 @@ for (const [w, h] of [
       h,
       names,
     );
-    for (const id of ['music', 'letter', 'compass', 'clock']) {
+    assert.equal(
+      room.hits.some((h) => h.id === 'music'),
+      sceneOptions.enabled.includes('music'),
+    );
+    for (const id of ['letter', 'compass', 'clock']) {
       const h = room.hits.find((h) => h.id === id);
       assert.equal(room.pick(h.x + h.w / 2, h.y + h.h / 2), id);
     }
@@ -117,6 +207,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     dlg.open = false;
     dlg.dispatchEvent(new Event('close'));
   };
+  let reduced = true;
   const env = {
     document,
     window: { addEventListener() {}, setTimeout },
@@ -125,7 +216,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     innerHeight: 720,
     devicePixelRatio: 1,
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
-    matchMedia: () => ({ matches: true }),
+    matchMedia: () => ({
+      get matches() {
+        return reduced;
+      },
+    }),
     requestAnimationFrame: (fn) => (frame = fn),
     location: new URL('http://localhost/craft/'),
     fetch: async (url) => new Response(read('dist' + decodeURIComponent(url) + 'index.html')),
@@ -235,7 +330,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.equal(p.querySelector('.legend span').textContent, friends[i].description);
   }
   assert.ok($('.east').disabled);
-  await click('.close');
+  assert.equal($('.home-base b').textContent, theme.site.title);
+  assert.ok($('.home-base img').src);
+  assert.ok(ports.every((p) => p.hidden || p.style.left !== '50%'));
+  await click('.home-base');
+  assert.equal(dlg.open, false);
   await click('.slot[data-act=compass]');
   assert.ok($('article .prose'));
   const randomTitle = $('.headline').textContent;
@@ -250,41 +349,52 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok($('#letter a[href$="rss.xml"]'));
   assert.equal($('#letter h2').textContent, theme.profile.name);
   await click('.close');
-  document.dispatchEvent(Object.assign(new Event('keydown'), { key: '9' }));
-  assert.equal(dlg.dataset.view, 'music');
-  const audio = $('audio');
-  assert.equal(audio.volume, theme.options.music.volume);
-  assert.equal($('.loop').getAttribute('aria-pressed'), 'true');
-  await click('.loop');
-  assert.equal($('.loop').getAttribute('aria-pressed'), 'false');
-  let isPlaying = false;
-  Object.defineProperty(audio, 'paused', { get: () => !isPlaying });
-  audio.play = async () => {
-    isPlaying = true;
-    audio.onplay();
-  };
-  audio.pause = () => {
-    isPlaying = false;
-    audio.onpause();
-  };
-  const selection = $('.local-music');
-  Object.defineProperty(selection, 'files', {
-    value: [new File([], 'Live.ogg'), new File([], 'Demo.mp3')],
-  });
-  selection.onchange();
-  assert.equal($('.song').textContent, 'Live');
-  assert.ok($('.room').classList.contains('playing'));
-  audio.onended();
-  assert.equal($('.song').textContent, 'Demo');
-  await click('.tracks [aria-pressed=true]');
-  assert.ok(!$('.room').classList.contains('playing'));
+  assert.equal(Boolean($('#music')), sceneOptions.enabled.includes('music'));
+  assert.ok(!$('input[type=file]'));
+  if (!sceneOptions.music.api) assert.ok(!$('[data-act=music]'));
+  reduced = false;
+  await click('.slot[data-act=book]');
+  frame(2000);
+  frame(2450);
+  assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  frame(3010);
+  assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
+  await click('.slot[data-act=book]');
+  frame(3200);
+  frame(3850);
+  frame(4200);
+  assert.ok(dlg.open && dlg.classList.contains('arrived'));
+  assert.equal($('.chapter-heading h2').textContent, '最新文章');
   await click('.close');
+  frame(4300);
+  const first = room.hits.find((h) => h.id === 0);
+  const ev = { clientX: first.x + first.w / 2, clientY: first.y + first.h / 2, pointerId: 7, button: 0 };
+  canvas.onpointerdown(ev);
+  canvas.onpointerup(ev);
+  frame(4400);
+  frame(4790);
+  frame(5130);
+  frame(5420);
+  assert.ok(!dlg.open);
+  frame(5700);
+  assert.ok(dlg.open);
+  assert.equal($('.chapter-heading h2').textContent, library.bindings[0].label);
+  await click('.close');
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 't' }));
+  frame(6000);
+  frame(6410);
+  frame(6690);
+  frame(7270);
+  assert.equal($('.tabs [aria-pressed=true]').dataset.index, '1');
+  await click('.close');
+  reduced = true;
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(500);
+  frame(7600);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, player controls and light tests passed.',
+    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations and light tests passed.',
   );
 }

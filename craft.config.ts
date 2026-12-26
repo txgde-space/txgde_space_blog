@@ -32,5 +32,11 @@ export default defineCraftConfig({
     hotbar: ['shelf', 'archive', 'book', 'map', 'chest', 'compass', 'clock', 'letter', 'music'],
     pins: ['shelf', 'map', 'chest', 'book'],
   },
-  music: { volume: 0.4, loop: true, allowLocal: true, tracks: [] },
+  // 填写可访问的 JSON 歌单接口后显示唱片机。
+  music: {
+    // api: 'https://example.org/api/playlist',
+    // fields: { list: 'data.songs', title: 'name', artist: 'artist.name', src: 'url' },
+    volume: 0.4,
+    loop: true,
+  },
 });

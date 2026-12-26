@@ -33,10 +33,10 @@ export default defineCraftConfig({
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在站长来信中。 |
 | `navigation` | `home` 是右上角的外部主页入口，`rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给站长来信增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
-| `features` | 用下表中的道具 ID 开关对应入口。默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
+| `features` | 用下表中的道具 ID 开关对应入口。除唱片机需要接口外，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
 | `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。`parallax` 控制鼠标视差。`hotbar` 与 `pins` 分别排列底部道具和场景标牌。用 `labels: { book: '目录' }` 改显示文字。 |
-| `friends` | 每项为 `{ name, link, avatar?, description? }`。按数组顺序自动分配地标。横版每张最多四处，窄屏竖版两处。 |
-| `music` | `volume` 为 0–1。`loop` 控制歌单循环。`allowLocal` 允许读者选择本地文件，只在当前页面播放。若关闭本地文件且歌单为空，自动关闭唱片机。 |
+| `friends` | 每项为 `{ name, link, avatar?, description? }`。以作者头像为中心，向每个好友地标单独连线。未设置头像时回退到站点图标或首字。横版每张最多四处，窄屏竖版两处。 |
+| `music` | 配置 `api` 后显示唱片机。`volume` 范围 0–1，`loop` 控制歌单循环。`features.music: false` 可强制隐藏。 |
 
 | 道具 ID | 场景入口 | 道具 ID | 场景入口 |
 | --- | --- | --- | --- |
@@ -45,6 +45,8 @@ export default defineCraftConfig({
 | chest | 收藏箱 | compass | 随机读一篇 |
 | clock | 阅读足迹 | letter | 关于、社交与订阅 |
 | music | 唱片机 | | |
+
+点最新文章时，镜头会推近桌上的书并翻页。点书脊、分类或标签时，书会从抽屉中升起并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
 
 数字 1–9 按实际快捷栏顺序分配。标牌与快捷栏可分别留空。问号打开全部已启用的道具，按 / 搜索，Esc 关闭。读者的收藏、足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在座钟中清空。
 
@@ -67,20 +69,28 @@ draft: false
 
 日期还可写为 `published`、`pubDate` 或 `pubDatetime`。支持 `category` 或 `categories`，标签可填单个字符串或数组。简介也可用 `summary` 或 `excerpt`。草稿不会进入构建。模板不需要短标题、手工书脊或每篇文章的配图配置。
 
-## 音乐和资源
+## 网络唱片机
 
-把拥有使用权的音频放到 `public/music/`，在配置中添加如下歌单项。模板不附带音乐，播放由读者主动触发。
+默认没有音乐接口。填写可由浏览器直接访问的 JSON 歌单地址后，唱片机才会出现在桌面、快捷栏与帮助中。清空或删除 `api` 可关闭。首次打开时发送 GET 请求，只有读者主动选择歌曲或点击播放后才开始播放。关闭面板可以继续听歌，重新打开时会保留播放进度。
 
 ```ts
 music: {
-  allowLocal: true, volume: 0.35, loop: true,
-  tracks: [{ title: '湖畔', artist: '演奏者', src: '/music/lake.mp3' }],
+  api: 'https://example.org/api/playlist',
+  volume: 0.35, loop: true,
 },
 ```
 
+上面是占位地址，请替换为你自己的音乐服务。接口可返回数组，也可以把数组放在 `tracks`、`songs`、`data` 或 `data.tracks`。每项包含 `title` 或 `name` 和可直接播放的 `src` 或 `url`，`artist` 为可选字符串。
+
+```json
+{ "tracks": [{ "title": "湖畔", "artist": "演奏者", "src": "https://example.org/audio/lake.mp3" }] }
+```
+
+其他结构可在 `music` 中加入 `fields: { list: 'data.songs', title: 'name', artist: 'artist.name', src: 'url' }`。用点号指定嵌套字段。相对音频地址以歌单响应地址为基准。请只提供已有使用权、浏览器可播放的 HTTP(S) 音频。接口也可用站内绝对路径，如 `/api/playlist`。跨域接口须允许浏览器跨域读取。请求不发送身份凭据，私有密钥请保留在服务端。
+
 站内静态文件从 `public/` 根目录引用，路径以 / 开头。也可以填写完整的 HTTP 或 HTTPS 地址。联系链接支持 mailto。配置及内容会进入网页，请勿放入私钥或访问令牌。
 
-构建后执行 `npm run craft:pack -- ./Craft.html` 可生成单文件演示，包含文章、主题、站内头像和常用格式的站内音频。外链、RSS 与正文引用的图片仍需原站或网络。站内音频会增加文件大小。
+构建后执行 `npm run craft:pack -- ./Craft.html` 可生成单文件演示，包含文章、主题、站内头像。网络歌单与音频不打包。外链、RSS 与正文引用的图片仍需原站或网络。单文件从本机打开时，部分接口可能拒绝来自文件页面的请求。
 
 ## 接入现有 Astro 项目
 

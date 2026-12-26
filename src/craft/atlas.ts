@@ -1,29 +1,31 @@
 type Point = [number, number];
 type Context = CanvasRenderingContext2D;
 export function anchors(count: number, vertical: boolean): Point[] {
-  if (count === 0) return [];
-  if (count === 1) return [[0.5, 0.49]];
+  if (!count) return [];
   if (vertical)
-    return [
-      [0.39, 0.29],
-      [0.61, 0.68],
-    ];
+    return (
+      [
+        [0.34, 0.258],
+        [0.66, 0.793],
+      ] as Point[]
+    ).slice(0, count);
+  if (count === 1) return [[0.22, 0.64]];
   if (count === 2)
     return [
-      [0.265, 0.565],
-      [0.735, 0.405],
+      [0.211, 0.675],
+      [0.789, 0.366],
     ];
   if (count === 3)
     return [
-      [0.23, 0.34],
-      [0.77, 0.36],
-      [0.5, 0.68],
+      [0.211, 0.318],
+      [0.789, 0.51],
+      [0.211, 0.729],
     ];
   return [
-    [0.245, 0.29],
-    [0.745, 0.29],
-    [0.245, 0.675],
-    [0.745, 0.675],
+    [0.211, 0.318],
+    [0.789, 0.318],
+    [0.211, 0.729],
+    [0.789, 0.729],
   ];
 }
 
@@ -32,7 +34,8 @@ export function anchors(count: number, vertical: boolean): Point[] {
 export function paintAtlas(c: Context, points: Point[], page: number) {
   const W = c.canvas.width,
     H = c.canvas.height;
-  const towns = points.map(([u, v]) => [Math.round(u * W), Math.round(v * H)] as Point);
+  const nodes: Point[] = [[0.5, 0.5], ...points];
+  const towns = nodes.map(([u, v]) => [Math.round(u * W), Math.round(v * H)] as Point);
   let seed = 34525 + page * 1757;
   const rnd = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
   const int = (n: number) => Math.floor(rnd() * n);
@@ -79,7 +82,7 @@ export function paintAtlas(c: Context, points: Point[], page: number) {
       const u = x / W,
         v = y / H;
       let z = -1;
-      for (const [a, b] of points)
+      for (const [a, b] of nodes)
         z = Math.max(
           z,
           1 - Math.hypot((u - a) / (W > H ? 0.232 : 0.47), (v - b) / (W > H ? 0.32 : 0.221)),
@@ -189,13 +192,13 @@ export function paintAtlas(c: Context, points: Point[], page: number) {
     }
   }
   for (let i = 1; i < towns.length; i++) {
-    const [x, y] = towns[i - 1],
+    const [x, y] = towns[0],
       [u, v] = towns[i],
       steps = Math.ceil(Math.hypot(x - u, y - v) / 6);
     for (let j = 0; j < steps; j++) {
       const t = j / steps,
-        a = x + (u - x) * t + Math.sin(t * Math.PI * 2) * 7,
-        b = y + (v - y) * t + Math.sin(t * Math.PI * 2) * 12;
+        a = x + (u - x) * t + Math.sin(t * Math.PI * 2) * (W > H ? 5 : 9),
+        b = y + (v - y) * t + Math.sin(t * Math.PI * 2) * (i % 2 ? 7 : -7);
       box(a - 1, b - 1, 4, 4, '#ffe8a489');
       box(a, b, 2, 2, '#a53522');
     }
@@ -239,7 +242,32 @@ export function paintAtlas(c: Context, points: Point[], page: number) {
       box(dx + 4, y - 8, 4, 4, '#ffc866');
     }
   }
-  for (const [i, [x, y]] of towns.entries()) {
+  // A central walled plaza behind the site emblem, with four gilded corner towers.
+  const [cx, cy] = towns[0],
+    r = W > H ? 21 : 19;
+  for (const [offset, color] of [
+    [3, '#53442d'],
+    [2, '#ffeeb2'],
+    [0, '#bb8043'],
+    [-2, '#e0b66e'],
+  ] as const) {
+    const d = r + offset;
+    box(cx - d, cy - d, 2 * d, 2 * d, color);
+  }
+  for (const dx of [-r, r]) {
+    for (const dy of [-r, r]) {
+      const x = cx + dx,
+        y = cy + dy;
+      box(x - 5, y - 5, 11, 12, dark);
+      box(x - 4, y - 4, 9, 9, '#f8d186');
+      box(x - 3, y - 3, 7, 7, '#953425');
+      box(x - 2, y - 2, 5, 5, '#dd5531');
+      box(x - 1, y - 1, 2, 2, '#ffef95');
+    }
+    box(cx + dx - 3, cy - 4, 7, 8, dark);
+    box(cx + dx - 2, cy - 3, 5, 6, '#ffe6aa');
+  }
+  for (const [i, [x, y]] of towns.slice(1).entries()) {
     if (i % 2 === 0) {
       pine(x - 21, y - 2, true);
       pine(x + 20, y - 5, true);

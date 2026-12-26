@@ -25,11 +25,6 @@ const embed = (path) => {
     png: 'image/png',
     webp: 'image/webp',
     gif: 'image/gif',
-    mp3: 'audio/mpeg',
-    wav: 'audio/wav',
-    ogg: 'audio/ogg',
-    m4a: 'audio/mp4',
-    flac: 'audio/flac',
   }[path.split('.').pop().toLowerCase()];
   return type ? uri(decodeURIComponent(path), type) : origin + path;
 };
@@ -40,7 +35,7 @@ $('a[href^="/"],link[rel=alternate][href^="/"]').each((_, el) =>
   $(el).attr('href', origin + $(el).attr('href')),
 );
 const config = JSON.parse($('#craft-options').text());
-for (const track of config.music.tracks) track.src = embed(track.src);
+if (config.music.api) config.music.api = new URL(config.music.api, origin).href;
 $('#craft-options').text(JSON.stringify(config).replaceAll('<', '\\u003c'));
 const script = $('script[type="module"]');
 const code = file(script.attr('src'));
