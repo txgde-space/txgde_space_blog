@@ -473,7 +473,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(!$('.slot'));
   assert.deepEqual(
     [...document.querySelectorAll('header nav > *')].map((el) => el.dataset.act),
-    ['lamp', 'full'],
+    ['lamp', 'full', 'language'],
   );
   assert.ok(!$('#tips, [data-act=help], button.logo, .logo[data-act], header a'));
   assert.equal(!!$('.logo svg'), theme.site.showTitleIcon);
@@ -586,6 +586,21 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(100);
   assert.ok(!shell.hasAttribute('inert') && !$('#generation'));
   assert.equal(document.querySelectorAll('canvas').length, 1);
+  const language = $('header [data-act=language]');
+  const original = $('#books').textContent;
+  language.click();
+  assert.equal(document.documentElement.lang, 'en');
+  assert.equal(storage.get('craft:language'), 'en');
+  assert.equal($('.shelf-signs button').textContent.trim(), 'Categories');
+  assert.equal($('.pin[data-act=book]').textContent.trim(), 'Latest posts');
+  assert.equal($('.next-post').textContent.trim(), 'Next →');
+  assert.equal($('.filters input').getAttribute('placeholder'), 'Search titles, tags or summaries…');
+  assert.equal($('.fit-map').textContent.trim(), 'Fit');
+  assert.equal($('#books').textContent, original);
+  language.click();
+  assert.equal(storage.get('craft:language'), 'zh-CN');
+  assert.equal($('.shelf-signs button').textContent.trim(), '文章分类');
+  assert.equal($('.pin[data-act=book]').textContent.trim(), '最新文章');
   const frames = [...document.querySelectorAll('.project-rack a')];
   assert.ok(frames.length > 3);
   const visibleProjects = () =>

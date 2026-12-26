@@ -37,7 +37,7 @@ export default {
     parallax: true,
     mobileLandscape: true, // 手机竖持时将书房横向显示，设为 false 跟随设备方向
     // pins: ['shelf', 'book', 'map', 'projects'],
-    labels: { book: '新帖' },
+    // labels: { book: '新帖' }, // 自定义标签会保留原文
   },
   // 填入浏览器可访问的 JSON 歌单接口后，桌面将显示唱片机
   music: {

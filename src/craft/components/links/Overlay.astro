@@ -9,7 +9,7 @@ const links = Astro.props.theme.linkBar;
 
 {links.length > 0 && (
   <div class="belt link-belt" style={'--slots:' + links.length}>
-    <nav aria-label="站点链接">
+    <nav aria-label="站点链接" data-i18n>
       {links.map(({ name, url, icon: key }) => (
         <a
           class="link-item"

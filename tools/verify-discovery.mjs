@@ -60,15 +60,20 @@ try {
   room.tap(290, 213);
   assert.equal(room.panel.dataset.view, 'demo-button');
   assert.equal(room.find('#demo-button').dataset.ready, 'yes');
-  const config = `export default {site:{title:'Demo',url:'https://example.org'},
+  const config = `export default {site:{title:'Demo',lang:'en',url:'https://example.org'},
      scene:{window:'demo-sky',loading:false,hotbar:['demo-button'],labels:{'demo-button':'Custom'}},
      components:{'demo-button':{offset:[38,0],settings:{message:'Test settings'}}},
-     features:{lamp:false,full:false,cat:false,map:false,search:false,shelf:false,clock:false,compass:false,book:false}
+     features:{language:false,lamp:false,full:false,cat:false,map:false,search:false,shelf:false,clock:false,compass:false,book:false}
 }`;
   save('craft.config.ts', config);
   room = build();
-  for (const { canvas, find, panel, tap } of [room, exerciseRoom(dist, path.join(dist, 'AstroCraft.html'))]) {
+  for (const { canvas, find, panel, tap } of [
+    room,
+    exerciseRoom(dist, path.join(dist, 'AstroCraft.html')),
+  ]) {
     assert.equal(canvas.dataset.scenery, 'demo-sky');
+    assert.equal(find('.tabs button').textContent, 'Categories');
+    assert.equal(find('header [data-act=language]'), null);
     assert.equal(find('#demo-body').textContent, 'Test settings');
     assert.ok(find('#demo-overlay') && find('.slot[data-act=demo-button]'));
     assert.ok(
@@ -95,9 +100,19 @@ try {
   for (const folder of [
     scene,
     item,
-    ...['map', 'compass', 'clock', 'lamp', 'links', 'projects', 'letter', 'music', 'shelf', 'cat'].map(
-      (s) => 'src/craft/components/' + s,
-    ),
+    ...[
+      'map',
+      'compass',
+      'clock',
+      'lamp',
+      'links',
+      'projects',
+      'letter',
+      'language',
+      'music',
+      'shelf',
+      'cat',
+    ].map((s) => 'src/craft/components/' + s),
   ])
     fs.renameSync(path.join(cwd, folder), path.join(root, path.basename(folder)));
   save('craft.config.ts', "export default {site:{title:'Clean',url:'https://example.org'}};");

@@ -1,7 +1,10 @@
 ---
+import ReaderLanguage from '../../ReaderLanguage.astro';
+import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
 import { posts } from '../../lib/posts';
 import '../../reader.css';
+const archive = translate('文章归档', theme.site.lang);
 export function getStaticPaths() {
   return posts.map(({ slug }, index) => ({ params: { slug }, props: { index } }));
 }
@@ -19,12 +22,17 @@ const { entry, Content, headings } = posts[Astro.props.index];
   </head>
   <body class="reading">
     <nav>
-      <a href="/">← {theme.site.title}</a> <a href="/posts/">文章目录</a>
+      <a href="/">← {theme.site.title}</a>{' '}
+      <a href="/posts/" data-reader-label="archive">
+        {archive}
+      </a>
     </nav>
     <div class:list={['spread', { indexed: headings.length > 0 }]}>
       {headings.length > 0 && (
-        <aside aria-label="文章目录">
-          <h2>文章目录</h2>
+        <aside aria-labelledby="contents">
+          <h2 id="contents" data-reader-label="contents">
+            {translate('文章目录', theme.site.lang)}
+          </h2>
           {headings.map((h) => (
             <a href={'#' + h.slug} style={{ paddingLeft: (h.depth - 1) * 12 + 'px' }}>
               {h.text}
@@ -34,11 +42,13 @@ const { entry, Content, headings } = posts[Astro.props.index];
       )}
       <article>
         <h1>{entry.title}</h1>
-        <time>{entry.day}</time> · {entry.minutes} 分钟阅读
+        <time>{entry.day}</time> · {entry.minutes}{' '}
+        <span data-reader-label="minutes">{translate('分钟阅读', theme.site.lang)}</span>
         <div class="prose">
           <Content />
         </div>
       </article>
     </div>
+    <ReaderLanguage />
   </body>
 </html>

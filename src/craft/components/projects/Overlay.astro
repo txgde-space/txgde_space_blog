@@ -9,8 +9,10 @@ const scrollable = projects.length > 3;
 ---
 
 {projects.length > 0 && (
-  <nav class="project-rack" aria-label="项目展示框" data-interval={interval}>
-    {scrollable && <button type="button" class="rack-prev" aria-label="上一个项目" hidden></button>}
+  <nav class="project-rack" aria-label="项目展示框" data-interval={interval} data-i18n>
+    {scrollable && (
+      <button type="button" class="rack-prev" aria-label="上一个项目" hidden data-i18n></button>
+    )}
     {projects.map(({ name, label, url, icon, description }) => (
       <a
         href={url}
@@ -20,6 +22,7 @@ const scrollable = projects.length > 3;
         data-icon={icon}
         data-label={label ?? name}
         aria-label={name + '（新窗口打开）'}
+        data-i18n
       >
         <span>
           <b>{name} ↗</b>
@@ -27,7 +30,9 @@ const scrollable = projects.length > 3;
         </span>
       </a>
     ))}
-    {scrollable && <button type="button" class="rack-next" aria-label="下一个项目" hidden></button>}
+    {scrollable && (
+      <button type="button" class="rack-next" aria-label="下一个项目" hidden data-i18n></button>
+    )}
   </nav>
 )}
 <style>

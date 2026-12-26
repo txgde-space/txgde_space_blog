@@ -200,6 +200,11 @@ header nav {
   aspect-ratio: 1;
   background: #522d2d;
 }
+.tool > span {
+  font: 700 16px/1 sans-serif;
+  color: var(--honey);
+  text-shadow: 1px 2px var(--frame);
+}
 .tool svg {
   width: 64%;
   height: auto;

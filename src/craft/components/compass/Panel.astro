@@ -9,14 +9,15 @@ const {
   theme: { site, profile, navigation },
   entries,
 } = Astro.props;
+const tags = new Set(entries.flatMap((e) => e.tags)).size;
 ---
 
 <div class="sender">
   {profile?.avatar && <img src={profile.avatar} width="76" height="76" alt="" />}
   <div>
     <h2>{profile?.name ?? site.title}</h2>
-    <small>
-      {entries.length} 篇文章 · {new Set(entries.flatMap((e) => e.tags)).size} 个标签
+    <small data-count={entries.length} data-tags={tags}>
+      {entries.length} 篇文章 · {tags} 个标签
     </small>
   </div>
 </div>
@@ -28,7 +29,7 @@ const {
     </a>
   ))}
   {navigation.rss && (
-    <a href={navigation.rss} target="_blank" rel="noopener">
+    <a href={navigation.rss} target="_blank" rel="noopener" data-i18n>
       订阅 RSS ↗
     </a>
   )}

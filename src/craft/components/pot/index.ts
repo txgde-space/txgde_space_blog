@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { CraftComponent } from '../../component';
 import { drawPoppy } from '../../windowsill';
 
@@ -17,7 +18,9 @@ export default {
   },
   activate({ tell, state, settings }) {
     tell(
-      String(state.night ? (settings.night ?? '小花睡着了。') : (settings.day ?? '小花正在晒太阳。')),
+      String(
+        state.night ? (settings.night ?? t('小花睡着了。')) : (settings.day ?? t('小花正在晒太阳。')),
+      ),
     );
   },
 } satisfies CraftComponent;

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { blockStart } from './viewport';
 
 // Work with the rendered Markdown. Duplicate labels and headings without IDs
@@ -13,7 +14,7 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
   function expand(on: boolean) {
     root.classList.toggle('outline-open', on);
     toggle.setAttribute('aria-expanded', String(on));
-    toggle.textContent = on ? '收起目录' : '目录';
+    toggle.textContent = on ? t('收起目录') : t('目录');
   }
   function mark(index: number) {
     if (index === current) return;
@@ -57,7 +58,7 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
       const button = document.createElement('button');
       button.type = 'button';
       if (i && heading.tagName === levels[0]) button.className = 'major';
-      button.textContent = i ? heading.textContent!.trim() : '文章开头';
+      button.textContent = i ? heading.textContent!.trim() : t('文章开头');
       button.style.setProperty('--depth', String(i ? levels.indexOf(heading.tagName) : 0));
       button.onclick = () => {
         expand(false);

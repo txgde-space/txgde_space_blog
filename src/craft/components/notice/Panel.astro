@@ -10,24 +10,24 @@ const info = theme.siteInfo!;
 
 {info.since && (
   <div class="duration">
-    <div>已运行</div>
-    <div class="elapsed">
+    <div data-i18n>已运行</div>
+    <div class="elapsed" data-i18n>
       <b data-days></b> 天 <b data-time></b>
     </div>
-    <small>
+    <small data-i18n>
       建站于 <time datetime={info.since}>{info.since.slice(0, 10)}</time>
     </small>
   </div>
 )}
 <dl>
   <div>
-    <dt>文章</dt>
+    <dt data-i18n>文章</dt>
     <dd>{count}</dd>
   </div>
   {info.counter === 'vercount' && (
     <>
       <div>
-        <dt>访问量</dt>
+        <dt data-i18n>访问量</dt>
         <dd>
           <span id="busuanzi_container_site_pv">
             <span id="busuanzi_value_site_pv">—</span>
@@ -35,7 +35,7 @@ const info = theme.siteInfo!;
         </dd>
       </div>
       <div>
-        <dt>访客数</dt>
+        <dt data-i18n>访客数</dt>
         <dd>
           <span id="busuanzi_container_site_uv">
             <span id="busuanzi_value_site_uv">—</span>
@@ -46,12 +46,12 @@ const info = theme.siteInfo!;
   )}
 </dl>
 {info.counter && (
-  <p class="offline" data-origin={new URL(theme.site.url).origin}>
+  <p class="offline" data-origin={new URL(theme.site.url).origin} data-i18n>
     访问数据仅在正式站显示
   </p>
 )}
 {info.records && info.records.length > 0 && (
-  <nav aria-label="备案信息">
+  <nav aria-label="备案信息" data-i18n>
     {info.records.map(({ name, url }) => (
       <a href={url} target="_blank" rel="noopener noreferrer">
         {name} ↗

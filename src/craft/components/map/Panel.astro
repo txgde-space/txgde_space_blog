@@ -11,9 +11,9 @@ const {
 const emblem = profile?.avatar || site.favicon;
 ---
 
-{!friends.length && <span class="unmapped">这里还没有地标</span>}
+{!friends.length && <span class="unmapped" data-i18n>这里还没有地标</span>}
 <div class="ports">
-  <button class="home-base" title="回到书房" aria-label="回到书房">
+  <button class="home-base" title="回到书房" aria-label="回到书房" data-i18n>
     <span>{(profile?.name || site.title).slice(0, 1)}</span>
     {emblem && (
       <img
@@ -48,14 +48,14 @@ const emblem = profile?.avatar || site.favicon;
     </a>
   ))}
 </div>
-<nav class="chart-nav" aria-label="地图缩放">
-  <button class="zoom-out" aria-label="缩小地图" title="缩小地图">
+<nav class="chart-nav" aria-label="地图缩放" data-i18n>
+  <button class="zoom-out" aria-label="缩小地图" title="缩小地图" data-i18n>
     −
   </button>
-  <button class="fit-map" title="显示所有友链">
+  <button class="fit-map" title="显示所有友链" data-i18n>
     全图
   </button>
-  <button class="zoom-in" aria-label="放大地图" title="放大地图">
+  <button class="zoom-in" aria-label="放大地图" title="放大地图" data-i18n>
     ＋
   </button>
 </nav>

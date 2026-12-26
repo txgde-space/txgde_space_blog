@@ -1,24 +1,28 @@
 ---
+import ReaderLanguage from '../../ReaderLanguage.astro';
+import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
 import { posts } from '../../lib/posts';
 import '../../reader.css';
+const archive = translate('文章归档', theme.site.lang);
 ---
 
 <html lang={theme.site.lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>文章目录 · {theme.site.title}</title>
+    <title>{archive} · {theme.site.title}</title>
     {theme.site.favicon && <link rel="icon" href={theme.site.favicon} />}
     <link rel="canonical" href={new URL('/posts/', theme.site.url)} />
   </head>
   <body>
     <a href="/">← {theme.site.title}</a>
-    <h1>文章目录</h1>
+    <h1 data-reader-label="archive">{archive}</h1>
     {posts.map(({ entry }) => (
       <p>
         <time>{entry.day}</time>　<a href={entry.url}>{entry.title}</a>
       </p>
     ))}
+    <ReaderLanguage />
   </body>
 </html>

@@ -174,6 +174,7 @@ export function defineCraftConfig(input: CraftConfig) {
     })),
     options: {
       labels,
+      customLabels: Object.keys(scene?.labels ?? {}),
       components: active,
       started: start ? Date.parse(start) : undefined,
       perPage: number(posts?.perPage ?? 6, 1, 30, 'posts.perPage'),

@@ -52,6 +52,7 @@ export type Action = {
   label: string;
   state: State;
   settings: Settings;
+  switchLanguage: () => void;
   setNight: (night: boolean) => void;
   tell: (text: string) => void;
   open: () => void;
@@ -63,6 +64,7 @@ export type CraftComponent = {
   label: string;
   pinLabel?: string;
   toolbar?: number;
+  toolbarText?: string;
   pin?: number;
   icon?: string;
   layer?: Layer;

@@ -1,3 +1,4 @@
+import { bindLanguage, inEnglish, postCount, t } from './i18n';
 import { pickWindow, scenery, type SceneryId } from './scenery/index';
 import { landscapeOnPhone, roomPoint } from './viewport';
 import { prepareWorld } from './generation';
@@ -64,7 +65,7 @@ selectWindow(pickWindow(windows, previousWindow));
 const projectLinks = all('.project-rack a');
 room.projects = projectLinks.map((a) => ({ label: a.dataset.label!, icon: a.dataset.icon! }));
 const signs = all('.shelf-signs button');
-const names = signs.map((sign) => sign.textContent!.trim());
+const names: string[] = [];
 
 const state = initial();
 state.started = options.started;
@@ -115,7 +116,7 @@ const back = get<HTMLButtonElement>('.back'),
 const slots = all('.slot'),
   pins = all('.pin');
 const nightButton = get('.tool[data-act=lamp]');
-const labels: Record<Target, string> = {
+const sourceLabels: Record<Target, string> = {
   book: '最新文章',
   ...options.labels,
   window: '切换窗景',
@@ -136,6 +137,28 @@ function writeKey(key: string, value: string) {
     return false;
   }
 }
+const labels = { ...sourceLabels };
+const localize = bindLanguage(document);
+const defaults = document.documentElement.lang || 'zh-CN';
+function applyLanguage(lang: string) {
+  localize(lang);
+  signs.forEach((sign, i) => {
+    names[i] = sign.textContent!.trim();
+  });
+  for (const [id, source] of Object.entries(sourceLabels)) {
+    if (id !== 'letter' && !options.customLabels.includes(id)) labels[id] = t(source);
+  }
+  const stats = get('#compass [data-count]');
+  if (stats) {
+    const posts = Number(stats.dataset.count),
+      tags = Number(stats.dataset.tags);
+    stats.textContent = inEnglish()
+      ? postCount(posts) + ' · ' + tags + (tags === 1 ? ' tag' : ' tags')
+      : posts + ' 篇文章 · ' + tags + ' 个标签';
+  }
+}
+const preferred = has('language') && readKey('language');
+applyLanguage(preferred === 'en' || preferred === 'zh-CN' ? preferred : defaults);
 const storedNight = readKey('night');
 state.night =
   storedNight !== null
@@ -159,7 +182,7 @@ function applyLighting() {
   document.documentElement.classList.toggle('night', state.night);
   if (!nightButton) return;
   nightButton.setAttribute('aria-pressed', String(state.night));
-  nightButton.title = state.night ? '切换到白天' : '切换到夜晚';
+  nightButton.title = t(state.night ? '切换到白天' : '切换到夜晚');
 }
 applyLighting();
 let messageTimer = 0;
@@ -245,8 +268,10 @@ function renderList() {
   get('#panel-title').textContent = title;
   get('.chapter-heading h2').textContent = title;
   get('.clear-history').hidden = screen !== 'clock' || !matching.length;
-  get('.chapter-heading small').textContent = matching.length + ' 篇';
-  get('.pagination span').textContent = '第 ' + (pageIndex + 1) + ' / ' + total + ' 页';
+  get('.chapter-heading small').textContent = postCount(matching.length);
+  get('.pagination span').textContent = inEnglish()
+    ? 'Page ' + (pageIndex + 1) + ' of ' + total
+    : '第 ' + (pageIndex + 1) + ' / ' + total + ' 页';
   get<HTMLButtonElement>('.prev-page').disabled = pageIndex === 0;
   get<HTMLButtonElement>('.next-page').disabled = pageIndex === total - 1;
   titles.replaceChildren();
@@ -265,7 +290,7 @@ function renderList() {
   if (!matching.length) {
     const msg = make(
       'div',
-      screen === 'clock' ? '还没有阅读记录。打开文章后会在这里留下足迹。' : '没有匹配的文章。',
+      screen === 'clock' ? t('还没有阅读记录。打开文章后会在这里留下足迹。') : t('没有匹配的文章。'),
     );
     msg.className = 'empty';
     titles.append(msg);
@@ -299,7 +324,7 @@ function list(mode: string, resume = false, selection = -1, preview = false) {
   }
   filters.hidden = mode !== 'search';
   if (preview) showSection('listing');
-  else open('listing', '目录');
+  else open('listing', t('目录'));
   panel.classList.toggle('index-open', !resume && mode.startsWith('row') && selection === -1);
   renderList();
   titles.scrollTop = categoryScroll;
@@ -382,7 +407,7 @@ async function read(i: number) {
   book = i;
   const p = books[i],
     id = ++loadId;
-  open('reading', p.categories[0] || '文章');
+  open('reading', p.categories[0] || t('文章'));
   const pos = matching.indexOf(i);
   pageIndex = Math.floor(pos / perPage);
   linkArticle('.prev-post', matching[pos - 1]);
@@ -390,7 +415,7 @@ async function read(i: number) {
   get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
   const title = make('h2', p.title);
   title.className = 'headline';
-  const meta = make('div', p.day + '　·　' + p.minutes + ' 分钟阅读');
+  const meta = make('div', p.day + '　·　' + p.minutes + ' ' + t('分钟阅读'));
   meta.className = 'byline';
   const status = make('p', p.description);
   reader.replaceChildren(title, meta, status);
@@ -427,9 +452,9 @@ async function read(i: number) {
     reader.focus({ preventScroll: true });
   } catch {
     if (id !== loadId) return;
-    status.textContent = '暂时没能加载正文。';
+    status.textContent = t('暂时没能加载正文。');
     if (!pages) {
-      const link = make('a', '打开原文');
+      const link = make('a', t('打开原文'));
       link.setAttribute('href', p.url);
       status.append(link);
     }
@@ -516,7 +541,7 @@ function focusShelf(row: number | 'all') {
   shelfFocus = row;
   roomUI.classList.add('browsing-shelf');
   if (shelfIndex) {
-    shelfIndex.textContent = row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row];
+    shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
     shelfIndex.hidden = false;
   }
   anchored = undefined;
@@ -634,7 +659,7 @@ function act(id: Hit['id'] | string) {
 
   if (id === 'window') {
     selectWindow(windows[(windows.indexOf(room.view) + 1) % windows.length]);
-    tell(scenery[room.view].title);
+    tell(t(scenery[room.view].title));
     return;
   }
   if (/^row[0-2]$/.test(id) && has('shelf')) {
@@ -660,6 +685,15 @@ function act(id: Hit['id'] | string) {
       settings: options.components[id]?.settings ?? {},
       tell,
       open: show,
+      switchLanguage() {
+        const lang = inEnglish() ? 'zh-CN' : 'en';
+        writeKey('language', lang);
+        applyLanguage(lang);
+        hintMinute = -1;
+        applyLighting();
+        tooltip.hidden = toast.hidden = true;
+        if (shelfFocus !== undefined) focusShelf(shelfFocus);
+      },
       setNight(night) {
         state.night = night;
         applyLighting();
@@ -800,7 +834,7 @@ function updateClockHint() {
   const minute = Math.floor(Date.now() / 60000);
   if (minute === hintMinute) return;
   hintMinute = minute;
-  clockHint.textContent = '本地时间 ' + new Date().toTimeString().slice(0, 5);
+  clockHint.textContent = t('本地时间') + ' ' + new Date().toTimeString().slice(0, 5);
 }
 function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
   if (id !== target) {
@@ -815,7 +849,7 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
       const section = library.bindings[id];
       tooltip.replaceChildren(
         make('b', section.label),
-        make('small', names[section.row] + ' · ' + section.items.length + ' 篇'),
+        make('small', names[section.row] + ' · ' + postCount(section.items.length)),
       );
     } else if (id === 'clock') {
       updateClockHint();
@@ -998,7 +1032,7 @@ function frame(now: number) {
     }
     if (loading(now, canvas, slow)) {
       loading = undefined;
-      if (canvas.width / canvas.height < 1.38) tell('左右拖动，看看书架和地图');
+      if (canvas.width / canvas.height < 1.38) tell(t('左右拖动，看看书架和地图'));
     }
     return;
   }

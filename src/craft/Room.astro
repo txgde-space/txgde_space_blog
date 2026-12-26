@@ -35,6 +35,8 @@ const projects = enabled.includes('projects')
   : [];
 const available = ({ id }: { id: string }) => id !== 'projects' || projects.length > 0;
 const labelFor = (id: string, label: string) => (id === 'letter' ? letterLabel : label);
+const defaultLabel = (id: string) =>
+  (id !== 'letter' && !options.customLabels.includes(id)) || undefined;
 const pins = theme.pins.filter(available);
 const hotbar = theme.hotbar.filter(available);
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
@@ -90,19 +92,24 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
   </head>
   <body>
     <noscript>
-      书房需要启用 JavaScript。
-      {navigation.links?.map(({ name, url }) => <a href={url}>{name}</a>)}
+      {/^en(-|$)/i.test(site.lang)
+        ? 'JavaScript is required to enter the study.'
+        : '书房需要启用 JavaScript。'}
+      {navigation.links?.map(({ name, url }) => (
+        <a href={url}>{name}</a>
+      ))}
       {navigation.rss && <a href={navigation.rss}>RSS</a>}
     </noscript>
     {theme.loading && (
-      <div id="generation" role="progressbar" aria-valuenow="0" aria-label="正在生成世界">
+      <div id="generation" role="progressbar" aria-valuenow="0" aria-label="正在生成世界" data-i18n>
         <span aria-hidden="true"></span>
         <canvas aria-hidden="true" hidden></canvas>
       </div>
     )}
-    <main class="room" inert aria-label="方块书房">
+    <main class="room" inert aria-label="方块书房" data-i18n>
       <canvas
         id="world"
+        data-i18n
         aria-label={[
           '方块书房',
           options.windows.length > 1 && '点窗户切换窗景',
@@ -122,23 +129,28 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             {words.join(' ')} <em>{accent}</em>
           </span>
         </div>
-        <nav aria-label="书房工具">
+        <nav aria-label="书房工具" data-i18n>
           {theme.toolbar.filter(available).map(({ id, icon: symbol, label }) => (
             <button
               class:list={['tool', { fullscreen: id === 'full' }]}
               data-act={id}
+              data-i18n={defaultLabel(id)}
               title={labelFor(id, label)}
               aria-label={labelFor(id, label)}
               aria-pressed={id === 'lamp' ? 'false' : undefined}
             >
-              <Fragment set:html={icon(symbol) + (id === 'lamp' ? icon('sun') : '')} />
+              {components[id].toolbarText ? (
+                <span data-i18n>{components[id].toolbarText}</span>
+              ) : (
+                <Fragment set:html={icon(symbol) + (id === 'lamp' ? icon('sun') : '')} />
+              )}
             </button>
           ))}
         </nav>
       </header>
       <div class="pins">
         {pins.map(({ id: key, label }) => (
-          <button class="pin" data-act={key} hidden>
+          <button class="pin" data-i18n={defaultLabel(key)} data-act={key} hidden>
             <i></i>
             {labelFor(key, label)}
           </button>
@@ -150,47 +162,58 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <div class="tooltip" role="status" hidden></div>
       <div class="toast" role="status" hidden></div>
       <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
-        <nav aria-label="书房快捷栏">
+        <nav aria-label="书房快捷栏" data-i18n>
           {hotbar.map(({ id: key, label, icon: symbol }, i) => (
             <button
               class="slot"
+              data-i18n={defaultLabel(key)}
               data-act={key}
               title={labelFor(key, label) + ' · ' + (i + 1)}
               aria-label={labelFor(key, label)}
             >
               <small>{i + 1}</small>
               <Fragment set:html={icon(symbol)} />
-              <span>{labelFor(key, label)}</span>
+              <span data-i18n={defaultLabel(key)}>{labelFor(key, label)}</span>
             </button>
           ))}
         </nav>
       </div>
-      <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景">
+      <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景" data-i18n>
         ↶ 全景
       </button>
     </main>
     <dialog aria-labelledby="panel-title" id="panel">
       <div class="paper">
         <div class="binding">
-          <button class="back" aria-label="返回列表" hidden>
+          <button class="back" aria-label="返回列表" hidden data-i18n>
             ←
           </button>
           <h1 id="panel-title"></h1>
-          <button class="outline-toggle" aria-expanded="false" aria-controls="chapter-nav" hidden>
+          <button
+            class="outline-toggle"
+            aria-expanded="false"
+            aria-controls="chapter-nav"
+            hidden
+            data-i18n
+          >
             目录
           </button>
-          <button class="close" aria-label="关闭" title="关闭 · Esc">
+          <button class="close" aria-label="关闭" title="关闭 · Esc" data-i18n>
             ×
           </button>
         </div>
         <section id="listing">
           <div class="leaf index-leaf">
             <div class="book-mark" aria-hidden="true"></div>
-            <h2>藏书索引</h2>
-            <button class="show-index">返回书目 →</button>
+            <h2 data-i18n>藏书索引</h2>
+            <button class="show-index" data-i18n>
+              返回书目 →
+            </button>
             <div class="tabs">
               {['分类', '标签', '年份'].map((name, i) => (
-                <button data-index={i}>{name}</button>
+                <button data-i18n data-index={i}>
+                  {name}
+                </button>
               ))}
             </div>
             <div class="chapters"></div>
@@ -200,9 +223,11 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </div>
           <div class="leaf list-leaf">
             <div class="chapter-heading">
-              <button class="show-index">索引</button>
+              <button class="show-index" data-i18n>
+                索引
+              </button>
               <h2></h2>
-              <button class="clear-history" hidden>
+              <button class="clear-history" hidden data-i18n>
                 清空足迹
               </button>
               <small></small>
@@ -213,15 +238,16 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
                 aria-label="搜索文章"
                 placeholder="搜索标题、标签或简介…"
                 autocomplete="off"
+                data-i18n
               />
             </div>
             <div class="titles"></div>
-            <nav class="pagination" aria-label="文章目录翻页">
-              <button class="prev-page" aria-label="上一页">
+            <nav class="pagination" aria-label="文章目录翻页" data-i18n>
+              <button class="prev-page" aria-label="上一页" data-i18n>
                 ◀
               </button>
               <span aria-live="polite"></span>
-              <button class="next-page" aria-label="下一页">
+              <button class="next-page" aria-label="下一页" data-i18n>
                 ▶
               </button>
             </nav>
@@ -229,16 +255,20 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         </section>
         <section id="reading" hidden>
           <div class="reading-spread">
-            <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录">
-              <h2>文章目录</h2>
+            <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
+              <h2 data-i18n>文章目录</h2>
               <div class="chapter-links"></div>
             </nav>
-            <article tabindex="0" aria-label="文章正文"></article>
+            <article tabindex="0" aria-label="文章正文" data-i18n></article>
           </div>
-          <nav class="turn" aria-label="相邻文章">
-            <button class="prev-post">← 上一篇</button>
+          <nav class="turn" aria-label="相邻文章" data-i18n>
+            <button class="prev-post" data-i18n>
+              ← 上一篇
+            </button>
             <span aria-live="polite"></span>
-            <button class="next-post">下一篇 →</button>
+            <button class="next-post" data-i18n>
+              下一篇 →
+            </button>
           </nav>
         </section>
         {views.map(({ id, Panel }) => (

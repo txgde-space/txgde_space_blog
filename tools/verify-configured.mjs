@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export function exerciseRoom(dist, file, phone = false) {
+export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
   const { document, Event } = parseHTML(fs.readFileSync(file, 'utf8'));
   const find = (selector) => document.querySelector(selector);
   const canvas = find('#world'),
@@ -38,6 +38,10 @@ export function exerciseRoom(dist, file, phone = false) {
     document,
     window: { addEventListener() {}, setTimeout: () => 0 },
     DOMParser,
+    localStorage: {
+      getItem: (key) => storage.get(key) ?? null,
+      setItem: (key, value) => storage.set(key, value),
+    },
     innerWidth: phone ? height : width,
     innerHeight: phone ? width : height,
     devicePixelRatio: 1,
@@ -83,11 +87,16 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const { options, find } = exerciseRoom('dist', file);
     assert.equal(find('body').hasAttribute('data-rotated'), false);
     if (options.mobileLandscape) {
-      const mobile = exerciseRoom('dist', file, true);
+      const mobile = exerciseRoom('dist', file, true, new Map([['craft:language', 'en']]));
+      if (options.enabled.includes('language')) assert.equal(mobile.find('html').lang, 'en');
       assert.ok(mobile.find('body').hasAttribute('data-rotated'));
       if (options.enabled.includes('book')) {
         mobile.tap(316, 270);
         assert.equal(mobile.panel.dataset.view, 'listing');
+        if (options.enabled.includes('language')) {
+          assert.match(mobile.find('.chapter-heading small').textContent, /^\d+ posts?$/);
+          assert.match(mobile.find('.pagination span').textContent, /^Page 1 of/);
+        }
         mobile.panel.close();
         mobile.frame();
       }

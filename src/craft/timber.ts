@@ -1,3 +1,4 @@
+import { daysUp, t } from './i18n';
 // Square, 16-texel blocks. The sign fills two blocks and the lamp sits in a third.
 export const tile = 48;
 export const panelRow = { x: 482, y: 192 };
@@ -88,7 +89,7 @@ export function noticeSign(c: Ctx, days: number | undefined, night: boolean) {
     c.fillStyle = '#351e18';
     c.fillText(text, 45, y, 68);
   };
-  line('站点信息', 11, 10);
-  line(days === undefined ? '查看详情' : '已运行 ' + days + ' 天', 29, 8.3);
+  line(t('站点信息'), 11, 10);
+  line(days === undefined ? t('查看详情') : daysUp(days), 29, 8.3);
   c.restore();
 }

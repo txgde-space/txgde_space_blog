@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import type { Theme, Track } from './config';
 type Music = Theme['options']['music'];
 
@@ -52,7 +53,7 @@ export function attachPlayer(root: HTMLElement, config: Music, playing: (on: boo
     loading = false;
   audio.volume = config.volume;
   const sync = () => {
-    loop.textContent = repeat ? '循环开启' : '循环关闭';
+    loop.textContent = repeat ? t('循环开启') : t('循环关闭');
     loop.setAttribute('aria-pressed', String(repeat));
     const active = !audio.paused && !audio.ended && !audio.error;
     root.classList.toggle('playing', active);
@@ -74,13 +75,14 @@ export function attachPlayer(root: HTMLElement, config: Music, playing: (on: boo
     select(i);
     status.textContent = '';
     audio.play().catch((err) => {
-      if (err.name !== 'AbortError') status.textContent = '无法播放这张唱片，请检查音频地址和格式。';
+      if (err.name !== 'AbortError') status.textContent = t('无法播放这张唱片，请检查音频地址和格式。');
     });
   }
   async function load(force = false) {
+    sync();
     if (!config.api || loading || (!force && playlist.length)) return;
     loading = refresh.disabled = true;
-    status.textContent = '正在取回歌单…';
+    status.textContent = t('正在取回歌单…');
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 10000);
     try {
@@ -94,7 +96,7 @@ export function attachPlayer(root: HTMLElement, config: Music, playing: (on: boo
       if (!res.ok) throw Error();
       const next = parsePlaylist(await res.json(), res.url || url.href, config.fields);
       if (!next.length) {
-        status.textContent = '歌单里没有可播放的曲目，请检查接口字段。';
+        status.textContent = t('歌单里没有可播放的曲目，请检查接口字段。');
         return;
       }
       const old = playlist[current]?.src;
@@ -121,7 +123,7 @@ export function attachPlayer(root: HTMLElement, config: Music, playing: (on: boo
       );
       status.textContent = '';
     } catch {
-      status.textContent = '歌单加载失败，请检查网络或接口后刷新。';
+      status.textContent = t('歌单加载失败，请检查网络或接口后刷新。');
     } finally {
       clearTimeout(timer);
       loading = refresh.disabled = false;
@@ -139,7 +141,7 @@ export function attachPlayer(root: HTMLElement, config: Music, playing: (on: boo
     else sync();
   };
   audio.onerror = () => {
-    status.textContent = '这张唱片无法载入，请换一首试试。';
+    status.textContent = t('这张唱片无法载入，请换一首试试。');
     sync();
   };
   sync();
