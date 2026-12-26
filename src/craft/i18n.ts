@@ -1,6 +1,8 @@
 // Source copy is the fallback. Only explicitly marked UI elements are translated.
 const english: Record<string, string> = {
   EN: '中',
+  横屏体验更好: 'Best in landscape',
+  '将手机向左转 90°': 'Rotate 90° left',
   倾斜视差: 'Tilt parallax',
   倾斜视差已开启: 'Tilt parallax on',
   倾斜视差已关闭: 'Tilt parallax off',

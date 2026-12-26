@@ -1,0 +1,98 @@
+<div class="rotate-hint" role="status">
+  <div class="illustration" aria-hidden="true">
+    <svg class="arc" viewBox="0 0 40 40" shape-rendering="crispEdges">
+      <path fill="#ffcf58" d="M14 2h6v2h-6v2h-4v2H8v2H6v2h4v2H8v2H6v2H4v-2H2v-2H0v-2h4V8h2V6h2V4h6z" />
+    </svg>
+    <div class="phone">
+      <div class="screen">
+        <svg class="view" viewBox="0 0 24 24" shape-rendering="crispEdges">
+          <path fill="#70c6f1" d="M0 0h24v24H0z" />
+          <path fill="#fff5bd" d="M14 6h3v3h-3zM4 9h3V8h3v1h2v1H4z" />
+          <path fill="#497f9c" d="M0 10h5v2h3v2h6v-2h2v-1h3V9h5v15H0z" />
+          <path fill="#52934d" d="M0 12h6v1h3v2h6v-1h4v-2h5v12H0z" />
+          <path fill="#9ada56" d="M0 14h6v1h3v1h7v-1h8v9H0z" />
+          <path fill="#885337" d="M0 16h6v1h3v1h7v-1h8v7H0z" />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div>
+    <strong data-i18n>横屏体验更好</strong>
+    <span data-i18n>将手机向左转 90°</span>
+  </div>
+</div>
+
+<style>
+  .rotate-hint {
+    display: none;
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    user-select: none;
+    left: 50%;
+    top: 50%;
+    /* Cancel the room's rotation so the message reads upright in portrait. */
+    transform: translate(-50%, -50%) rotate(-90deg);
+    width: max-content;
+    max-width: calc(100dvw - 28px);
+    align-items: center;
+    gap: 12px;
+    padding: 8px 22px 8px 12px;
+    background: #40251c;
+    border: 3px solid #221319;
+    box-shadow: inset 0 0 0 2px #d6934c, inset 0 0 0 5px #7c4127, 0 5px #1d1118a8;
+    text-shadow: 0 2px #1b1116;
+  }
+  :global(body[data-rotated] .room:not([inert], .inspecting, .approaching)) .rotate-hint {
+    display: flex;
+    animation: prompt 3.6s ease both;
+  }
+  strong, span { display: block; }
+  strong { color: #ffda7d; font-size: 18px; }
+  span { color: #fff1d2; font-size: 14px; margin-top: 4px; }
+  .illustration {
+    flex: none;
+    position: relative;
+    width: 80px;
+    height: 80px;
+    display: grid;
+    place-items: center;
+  }
+  .arc { position: absolute; top: -3px; left: -2px; width: 100%; }
+  .phone {
+    padding: 4px 3px 6px;
+    background: #ffe6ae;
+    box-shadow: inset 0 0 0 2px #b68254, 0 0 0 2px #211825;
+    position: relative;
+    transform: rotate(-90deg);
+  }
+  .phone::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: calc(50% - 3px);
+    width: 6px;
+    height: 2px;
+    background: #5e382c;
+  }
+  .screen {
+    width: 22px;
+    height: 38px;
+    display: grid;
+    place-content: center;
+    overflow: hidden;
+  }
+  .view { width: 48px; height: 48px; transform: rotate(90deg); }
+  @keyframes prompt {
+    0%, 100% { opacity: 0; }
+    5%, 90% { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .phone, .view { animation: turn 1.8s cubic-bezier(.4, 0, .2, 1) 2; }
+    @keyframes turn {
+      0%, 18% { transform: rotate(0deg); }
+      65%, 100% { transform: rotate(var(--angle, -90deg)); }
+    }
+    .view { --angle: 90deg; }
+  }
+</style>

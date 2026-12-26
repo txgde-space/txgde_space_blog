@@ -13,7 +13,7 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 
 - Built with Astro as a pure static site
 - Interactive Canvas pixel-art study room on the home page
-- Automatic landscape layout on phones, with larger books and compact reading controls
+- Automatic landscape layout on phones, with a short rotation hint, larger books and compact reading controls
 - Pinch to frame the room, tilt your phone for parallax and return to the same view after reading
 - Switch between English and Simplified Chinese in the room. The archive and standalone reader remember your choice.
 - Standalone post pages, plain-text archive (`/posts/`), and RSS feed (`/rss.xml`)

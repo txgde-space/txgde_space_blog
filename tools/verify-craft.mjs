@@ -76,6 +76,9 @@ const site = { title: 'Lake', url: 'https://example.org' };
 }
 // A missing or stalled web font must not keep the shell invisible.
 assert.equal(defineCraftConfig({ site }).options.mobileLandscape, true);
+assert.ok(defineCraftConfig({ site }).enabled.includes('rotate-hint'));
+for (const override of [{ scene: { mobileLandscape: false } }, { features: { 'rotate-hint': false } }])
+  assert.ok(!defineCraftConfig({ site, ...override }).enabled.includes('rotate-hint'));
 assert.equal(
   defineCraftConfig({ site, scene: { mobileLandscape: false } }).options.mobileLandscape,
   false,
@@ -620,6 +623,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(storage.get('craft:language'), 'en');
   assert.equal($('.shelf-signs button').textContent.trim(), 'Categories');
   assert.equal($('.pin[data-act=book]').textContent.trim(), 'Latest posts');
+  assert.equal($('.rotate-hint strong').textContent.trim(), 'Best in landscape');
+  assert.equal($('.rotate-hint span').textContent.trim(), 'Rotate 90° left');
+  // Ending the nested phone animation must not cut the overall hint short.
+  const hint = $('.rotate-hint');
+  hint.querySelector('.phone').dispatchEvent(new Event('animationend', { bubbles: true }));
+  assert.ok($('.rotate-hint'));
+  hint.dispatchEvent(new Event('animationcancel'));
+  assert.ok(!$('.rotate-hint'));
   assert.equal($('.next-post').textContent.trim(), 'Next');
   for (const arrow of ['.prev-page', '.next-page', '.prev-post', '.next-post'])
     assert.ok($(arrow + ' svg.page-arrow'));
