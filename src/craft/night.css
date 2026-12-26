@@ -1,0 +1,155 @@
+/* Moonlit woodwork and warm dark paper. Keep light mode untouched. */
+:root.night {
+  --frame: #100f1e;
+  --honey: #f7c779;
+  --paper: #322629;
+  --ink: #f0debf;
+  --muted-ink: #d2b596;
+  --brass: #9a6740;
+  --highlight: #ffcf84;
+}
+.night :is(.tool, .belt nav, .slot, .pin, .tooltip, .toast) {
+  background: #24233a;
+  color: #ffdea0;
+  box-shadow:
+    inset 0 0 0 2px #715146,
+    inset 0 4px #bc8852,
+    0 3px #0e0b17a8;
+}
+.night :is(.tool, .slot, .pin):hover,
+.night .slot.lit {
+  background: #5b3840;
+  box-shadow:
+    inset 0 0 0 2px #efb95d,
+    inset 0 4px #976748,
+    0 3px #130f23;
+}
+.night .logo span {
+  color: #ebe5ff;
+  text-shadow: 0 0.06em #594162;
+}
+.night .logo em {
+  color: var(--highlight);
+}
+.night dialog:not([data-view='friends']) {
+  color-scheme: dark;
+  color: var(--ink);
+  background: #493034;
+  border-color: #100c18;
+  box-shadow:
+    inset 0 0 0 2px #9e6749,
+    0 8px #130e1cd9,
+    0 24px 75px #0e081dac;
+}
+.night dialog:not([data-view='friends'])::backdrop {
+  background: #0f0d22a6;
+}
+.night dialog:not([data-view='friends']) .paper {
+  background: var(--paper);
+  border-color: #170f1b;
+  box-shadow: inset 0 0 0 2px #88583d;
+}
+.night dialog:not([data-view='friends'], [data-view='listing']) .binding {
+  background: #261e2a;
+  border-color: #100e1b;
+}
+.night .binding button {
+  background: #5a3430;
+  box-shadow: inset 0 2px #ae784c;
+}
+.night .binding button:hover {
+  background: #864c2b;
+}
+.night #listing {
+  background: #1e151c;
+}
+.night .leaf {
+  border-color: #845636;
+  background: linear-gradient(90deg, #211821, transparent 6% 93%, #1c141b), #35272a;
+}
+.night .reading-spread {
+  background: linear-gradient(90deg, #251e26, transparent 16%, #3b2c29 75%, transparent), var(--paper);
+}
+.night .chapter-nav {
+  background: #291f26;
+  border-color: #785035;
+  box-shadow: 4px 0 16px #190f1a70;
+}
+.night
+  :is(
+    .leaf h2,
+    .chapter-nav h2,
+    .item i,
+    .tabs button,
+    .show-index,
+    .pagination button,
+    .clear-history,
+    article a,
+    .turn button,
+    .ornament
+  ) {
+  color: var(--highlight);
+}
+.night
+  :is(.chapter-links button, article h1, article h2, article h3, article h4, article h5, article h6) {
+  color: #ffe7bb;
+}
+.night :is(.chapter-heading small, .item small, .pagination, .chapters b, .byline, .turn span) {
+  color: var(--muted-ink);
+}
+.night :is(.tabs, .chapter-heading, .item, .chapter-nav h2, .turn, .byline, article td, article th) {
+  border-color: #805a41;
+}
+.night
+  :is(
+    .tabs button[aria-pressed='true'],
+    .tabs button:hover,
+    .show-index:hover,
+    .chapter-links [aria-current],
+    .chapter-links button:hover,
+    .chapters button[aria-pressed='true'],
+    .chapters button:hover,
+    .item:hover,
+    .turn button:enabled:hover,
+    .tip-row:hover
+  ) {
+  background: #684030;
+  color: #ffdc91;
+  box-shadow: inset 3px 0 var(--honey);
+}
+.night :is(.filters input, .tip-row, .turn button) {
+  background: #281d24;
+  color: var(--ink);
+  border-color: var(--brass);
+  box-shadow: 0 2px #17111d;
+}
+.night .filters input::placeholder {
+  color: #c5ab93;
+}
+.night :is(.chapters, .titles, article, .chapter-links) {
+  scrollbar-color: #ab754d #2a1d23;
+}
+.night article :not(pre) > code {
+  background: #211a22;
+  color: #f8c984;
+}
+.night dialog :focus-visible {
+  outline-color: var(--highlight);
+}
+.night #atlas {
+  filter: brightness(0.77) saturate(0.89);
+}
+.night .chart-nav :is(button, a.exchange) {
+  background: #31202a;
+  border-color: #b07d4d;
+  color: #f4d599;
+}
+.night .chart-nav button:disabled {
+  color: #958070;
+}
+.night #friends::after {
+  box-shadow:
+    inset 0 0 0 2px #261a28,
+    inset 0 0 0 5px #b78552,
+    inset 0 0 0 6px #4f3529;
+}

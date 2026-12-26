@@ -2,7 +2,7 @@
 import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
-import { anchors, paintAtlas } from '../src/craft/atlas.ts';
+import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
 import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
@@ -59,9 +59,17 @@ assert.deepEqual(
 );
 for (const vertical of [true, false]) {
   const chart = vertical ? createCanvas(110, 175) : createCanvas(218, 128);
-  for (let count = 0; count <= (vertical ? 2 : 4); count++) {
+  for (const count of [0, 1, 2, 3, 4, 7, 13, 30]) {
     const coords = anchors(count, vertical);
     assert.equal(coords.length, count);
+    const fit = fitMap(coords, vertical);
+    for (const [x, y] of coords) {
+      assert.ok(Math.abs(x - 0.5) * fit.zoom <= 0.33);
+      assert.ok(Math.abs(y - 0.5) * fit.zoom <= 0.33);
+    }
+    const zoomed = changeView(fit, 2, [0.6, 0.4], [0.6, 0.4]);
+    assert.ok(Math.abs(zoomed.x + 0.1 / zoomed.zoom - (0.5 + 0.1 / fit.zoom)) < 1e-8);
+    assert.deepEqual(changeView(zoomed, 0.001, [0.1, 0.7], [0.9, 0.5]), { x: 0.5, y: 0.5, zoom: 1 });
     paintAtlas(chart.getContext('2d'), coords, 1);
   }
 }
@@ -171,7 +179,8 @@ for (const [w, h] of [
       room.hits.some((h) => h.id === 'music'),
       sceneOptions.enabled.includes('music'),
     );
-    for (const id of ['letter', 'compass', 'clock']) {
+    assert.ok(!room.hits.some((h) => h.id === 'lamp' || h.id === 'quill'));
+    for (const id of ['letter', 'compass', 'clock', 'search']) {
       const h = room.hits.find((h) => h.id === id);
       assert.equal(room.pick(h.x + h.w / 2, h.y + h.h / 2), id);
     }
@@ -415,14 +424,39 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     ports.map((p) => p.href),
     friends.map((f) => f.link),
   );
-  assert.equal($('.east').hidden, friends.length <= 4);
+  assert.ok(!$('.west, .east'));
   for (const [i, p] of ports.entries()) {
-    if (i > 0 && i % 4 === 0) await click('.east');
     assert.ok(!p.hidden && p.style.left && p.style.top && p.querySelector('img').src);
     assert.equal(p.querySelector('.legend b').textContent, friends[i].name + ' ↗');
     assert.equal(p.querySelector('.legend span').textContent, friends[i].description);
   }
-  assert.ok($('.east').disabled);
+  const chart = $('#friends');
+  const terrain = $('#atlas');
+  const initialWidth = parseFloat(terrain.style.width);
+  assert.ok(initialWidth > 100);
+  chart.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 });
+  const wheel = new Event('wheel', { cancelable: true });
+  Object.assign(wheel, { ctrlKey: true, deltaMode: 0, deltaY: -100, clientX: 320, clientY: 360 });
+  chart.dispatchEvent(wheel);
+  assert.ok(wheel.defaultPrevented && parseFloat(terrain.style.width) > initialWidth);
+  await click('.fit-map');
+  assert.equal(parseFloat(terrain.style.width), initialWidth);
+  const touch = (pointerId, clientX) => ({ pointerId, clientX, clientY: 300, button: 0, target: chart });
+  chart.onpointerdown(touch(1, 400));
+  chart.onpointerdown(touch(2, 600));
+  chart.onpointermove(touch(2, 800));
+  assert.ok(Math.abs(parseFloat(terrain.style.width) - 2 * initialWidth) < 0.01);
+  chart.onpointerup(touch(2, 800));
+  const beforeDrag = terrain.style.left;
+  chart.onpointermove(touch(1, 350));
+  assert.notEqual(terrain.style.left, beforeDrag);
+  chart.onpointerup(touch(1, 350));
+  await click('.fit-map');
+  assert.equal(parseFloat(terrain.style.width), initialWidth);
+  await click('.zoom-out');
+  assert.ok(parseFloat(terrain.style.width) < initialWidth);
+  await click('.zoom-in');
+  await click('.fit-map');
   assert.equal($('.home-base b').textContent, theme.site.title);
   assert.ok($('.home-base img').src);
   assert.ok(ports.every((p) => p.hidden || p.style.left !== '50%'));
@@ -473,20 +507,22 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(4250);
   assert.deepEqual(shelfPose(), deskView);
   await click('.close');
-  function checkReturn(start, from) {
+  function checkReturn(start, from, duration) {
     frame(start);
     assert.ok($('.overview').hidden);
     frame(start + 100);
     frame(start + 200);
     frame(start + 300);
     frame(start + 400);
-    frame(start + 500);
+    frame(start + duration - 40);
     assert.notDeepEqual(shelfPose(), from);
     assert.notDeepEqual(shelfPose(), initialPose);
     for (let i = 6; i <= 21; i++) frame(start + i * 100);
     assert.deepEqual(shelfPose(), initialPose);
   }
-  checkReturn(4300, deskView);
+  assert.ok($('.room').classList.contains('approaching'));
+  checkReturn(4300, deskView, 630);
+  assert.ok(!$('.room').classList.contains('approaching'));
   const first = room.hits.find((h) => h.id === 0);
   const ev = { clientX: first.x + first.w / 2, clientY: first.y + first.h / 2, pointerId: 7, button: 0 };
   canvas.onpointerdown(ev);
@@ -499,25 +535,35 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(7900);
   assert.ok(dlg.open);
   assert.equal($('.chapter-heading h2').textContent, library.bindings[0].label);
+  await click('.item');
   await click('.close');
+  assert.ok($('.room').classList.contains('approaching'));
+  frame(7940);
+  frame(8090);
+  frame(8360);
+  frame(8570);
+  assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
+  frame(8830);
+  assert.deepEqual(shelfPose(), initialPose);
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 't' }));
-  frame(8200);
-  frame(8610);
-  frame(8890);
-  frame(9470);
+  frame(8900);
+  frame(9440);
+  frame(10150);
   assert.equal($('.tabs [aria-pressed=true]').dataset.index, '1');
   await click('.close');
+  frame(10200);
+  frame(11100);
   await click('.slot[data-act=map]');
-  frame(9530);
-  frame(9810);
+  frame(11530);
+  frame(11810);
   assert.ok(!dlg.open);
-  frame(10170);
+  frame(12170);
   assert.ok(!dlg.open);
   const lifting = buffer.toBuffer('image/png');
-  frame(10530);
+  frame(12530);
   assert.ok(!dlg.open);
   assert.ok(!lifting.equals(buffer.toBuffer('image/png')));
-  frame(10730);
+  frame(12730);
   assert.equal(dlg.dataset.view, 'friends');
   assert.ok(dlg.open);
   assert.ok(parseFloat(dlg.style.getPropertyValue('--chart-width')) > 900);
@@ -525,15 +571,18 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.notDeepEqual(mapView, initialPose);
   await click('.home-base');
   assert.ok($('.room').classList.contains('approaching'));
-  checkReturn(10830, mapView);
+  checkReturn(12830, mapView, 540);
   assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(13030);
+  assert.ok(document.documentElement.classList.contains('night'));
+  await click('.tool[data-act=lamp]');
+  assert.ok(!document.documentElement.classList.contains('night'));
+  frame(15030);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, continuous map zoom, random post, history, profile, opening animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, profile, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

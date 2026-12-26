@@ -1,32 +1,61 @@
 type Point = [number, number];
 type Context = CanvasRenderingContext2D;
+export type MapView = { x: number; y: number; zoom: number };
+export const wholeMap = { x: 0.5, y: 0.5, zoom: 1 };
 export function anchors(count: number, vertical: boolean): Point[] {
-  if (!count) return [];
-  if (vertical)
+  if (count < 1) return [];
+  if (count <= 2)
     return (
-      [
-        [0.34, 0.258],
-        [0.66, 0.793],
-      ] as Point[]
-    ).slice(0, count);
-  if (count === 1) return [[0.22, 0.64]];
-  if (count === 2)
+      vertical
+        ? [
+            [0.425, 0.33],
+            [0.575, 0.67],
+          ]
+        : [
+            [0.31, 0.61],
+            [0.69, 0.39],
+          ]
+    ).slice(0, count) as Point[];
+  if (count === 4 && !vertical)
     return [
-      [0.211, 0.675],
-      [0.789, 0.366],
+      [0.31, 0.36],
+      [0.69, 0.36],
+      [0.31, 0.64],
+      [0.69, 0.64],
     ];
-  if (count === 3)
-    return [
-      [0.211, 0.318],
-      [0.789, 0.51],
-      [0.211, 0.729],
-    ];
-  return [
-    [0.211, 0.318],
-    [0.789, 0.318],
-    [0.211, 0.729],
-    [0.789, 0.729],
-  ];
+  // Distribute larger sets across concentric rings, alternating their bearings.
+  const points: Point[] = [];
+  const rings = Math.ceil((Math.sqrt(1 + count) - 1) / 2);
+  for (let ring = 1; ring <= rings; ring++) {
+    const n = Math.round((count * ring * (ring + 1)) / (rings * (rings + 1))) - points.length;
+    const radius = ((rings > 1 ? 0.31 : 0.216) * ring) / rings;
+    for (let i = 0; i < n; i++) {
+      const a = (2 * Math.PI * (i + (ring % 2 ? 0.5 : 0))) / n;
+      points.push([0.5 + radius * Math.cos(a), 0.5 + radius * Math.sin(a)]);
+    }
+  }
+  return points;
+}
+export function fitMap(points: Point[], vertical: boolean): MapView {
+  // Reserve space above each village for its flag and below for text and map controls.
+  let zoom = 1.65;
+  for (const [x, y] of points) {
+    zoom = Math.min(
+      zoom,
+      (vertical ? 0.28 : 0.286) / Math.abs(x - 0.5),
+      (vertical ? 0.241 : 0.215) / Math.abs(y - 0.5),
+    );
+  }
+  return { ...wholeMap, zoom: Math.max(1, zoom) };
+}
+
+// Keep the ground under the midpoint still as two fingers move apart or pan together.
+export function changeView(view: MapView, factor: number, from: Point, to: Point): MapView {
+  const zoom = Math.max(1, Math.min(6, view.zoom * factor));
+  const bound = 0.5 / zoom;
+  const axis = (center: number, i: number) =>
+    Math.max(bound, Math.min(1 - bound, center + (from[i] - 0.5) / view.zoom - (to[i] - 0.5) / zoom));
+  return { x: axis(view.x, 0), y: axis(view.y, 1), zoom };
 }
 
 // Each painted cell is a patch of ground viewed from directly above.
@@ -164,21 +193,6 @@ export function paintAtlas(c: Context, points: Point[], page: number) {
     box(x - 1, y - 1, 3, 3, '#fff7b5');
     box(x, y, 1, 1, '#c32926');
   }
-  for (const [r, tint] of [
-    [12, '#64503b'],
-    [11, '#bbb1a1'],
-    [10, '#7b6a54'],
-    [9, '#deb065'],
-  ] as const)
-    box(cx - r, cy - r, 2 * r + 1, 2 * r + 1, tint);
-  for (const i of [-1, 1])
-    for (const j of [-1, 1]) {
-      const x = cx + i * 11,
-        y = cy + j * 11;
-      box(x - 2, y - 2, 5, 5, '#5c4026');
-      box(x - 1, y - 1, 3, 3, '#ce5432');
-      box(x, y, 1, 1, '#ffdf70');
-    }
   // The site marker remains recognizable at the scale of the wall chart.
   box(cx - 7, cy - 5, 15, 12, '#7c4a2e');
   box(cx - 6, cy - 4, 13, 10, '#efcf8c');
@@ -188,27 +202,4 @@ export function paintAtlas(c: Context, points: Point[], page: number) {
   box(cx - 2, cy + 1, 5, 6, '#582f1d');
   box(cx - 5, cy + 1, 2, 3, '#fff8c9');
   box(cx + 4, cy + 1, 2, 3, '#fff8c9');
-  // A chipped parchment edge, irregular by one or two map pixels.
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const d = Math.min(x, y, W - 1 - x, H - 1 - y);
-      if (d > 6) continue;
-      const rough = Math.floor(2.6 * noise(x >> 1, y >> 1, 73));
-      if (d < 4 + rough)
-        box(
-          x,
-          y,
-          1,
-          1,
-          d === 0
-            ? '#593923'
-            : d === 1
-              ? '#f8e5a4'
-              : d === 3 + rough
-                ? '#b58a52'
-                : noise(x, y, 34) > 0.82
-                  ? '#e2bb77'
-                  : '#efd28d',
-        );
-    }
 }

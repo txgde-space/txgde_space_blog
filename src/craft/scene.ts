@@ -1,9 +1,10 @@
+import { drawMagnifier, lensBounds } from './magnifier.ts';
 import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
 import { cameraFor, drawOpening, wallMap, chartSurface, liftChart, type Opening } from './opening.ts';
-export type Target = Tool | 'lamp' | 'cat' | 'pot' | 'quill';
+export type Target = Tool | 'cat' | 'pot';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
 type Ctx = CanvasRenderingContext2D;
@@ -443,7 +444,7 @@ function foliage(c: Ctx, x: number, y: number, len: number, seed: number) {
     rect(c, px + 2, py, 4, 2, '#9bb345');
   }
 }
-function lantern(c: Ctx, x: number, y: number) {
+function lantern(c: Ctx, x: number, y: number, lit: boolean) {
   for (let i = -6; i < y - 16; i += 8) {
     rect(c, x - 3, i, 6, 8, dark);
     rect(c, x - 1, i + 1, 2, 5, '#866045');
@@ -454,15 +455,24 @@ function lantern(c: Ctx, x: number, y: number) {
   rect(c, x - 10, y - 18, 20, 36, dark);
   rect(c, x - 13, y - 15, 26, 31, '#361824');
   rect(c, x - 11, y - 13, 22, 26, '#a94319');
-  rect(c, x - 9, y - 11, 18, 22, '#ff9b22');
-  rect(c, x - 7, y - 10, 14, 19, '#ffdf63');
-  rect(c, x - 5, y - 5, 10, 13, '#ffffc1');
-  rect(c, x - 2, y - 9, 5, 8, '#fff79c');
+  if (lit) {
+    rect(c, x - 9, y - 11, 18, 22, '#ff9b22');
+    rect(c, x - 7, y - 10, 14, 19, '#ffdf63');
+    rect(c, x - 5, y - 5, 10, 13, '#ffffc1');
+    rect(c, x - 2, y - 9, 5, 8, '#fff79c');
+  } else {
+    rect(c, x - 9, y - 11, 18, 22, '#49343a');
+    rect(c, x - 8, y - 10, 16, 19, '#7f6b61');
+    rect(c, x - 7, y - 9, 3, 16, '#c1a78a');
+    rect(c, x - 4, y + 4, 8, 6, '#533132');
+    rect(c, x - 1, y, 2, 4, '#3e2425');
+  }
   for (const u of [-12, 9]) rect(c, x + u, y - 11, 3, 23, '#682a18');
   for (const v of [-17, 12]) {
     rect(c, x - 14, y + v, 28, 5, dark);
     rect(c, x - 13, y + v + 1, 26, 2, '#935121');
   }
+  if (!lit) return;
   light(c, x, y, 44, '#ff991e7a');
   light(c, x, y, 21, '#ffb934aa');
   rect(c, x - 4, y - 5, 8, 12, '#ffef91');
@@ -664,7 +674,7 @@ function book(c: Ctx, x: number, y: number, k: number, face = 0) {
     [x + 35, front + 18],
   );
 }
-function stillLife(c: Ctx, t: number) {
+function stillLife(c: Ctx, t: number, lit: boolean) {
   // Inkwell with a diagonally stepped feather.
   rect(c, 410, 281, 32, 4, '#3d191d88');
   rect(c, 411, 267, 21, 15, dark);
@@ -695,6 +705,7 @@ function stillLife(c: Ctx, t: number) {
     rect(c, x + 2, y - h, 3, 10, '#ffdf8c');
     const f = Math.round(1.7 * Math.sin(t * 4 + x));
     rect(c, x - 1, y - h - 4, 2, 5, wood[0]);
+    if (!lit) continue;
     rect(c, x - 3, y - h - 11, 6, 9, '#ff8d1a');
     rect(c, x + f - 1, y - h - 14, 3, 8, '#ffbe25');
     rect(c, x - 2, y - h - 8, 4, 6, '#fffcbd');
@@ -929,16 +940,14 @@ export class Library {
   enabled?: Tool[];
   friendCount: number;
   verticalMap = false;
-  terrain(page = 0) {
+  terrain() {
     const vertical = this.verticalMap;
     const key = vertical ? 'portrait' : 'landscape';
     const cached = this.cache.get(key);
-    if (!page && cached) return cached;
-    const limit = vertical ? 2 : 4;
-    const surface = vertical ? this.make(110, 175) : this.make(218, 128);
-    const points = anchors(Math.min(limit, this.friendCount - page * limit), vertical);
-    paintAtlas(surface.getContext('2d')!, points, page);
-    if (!page) this.cache.set(key, surface);
+    if (cached) return cached;
+    const surface = vertical ? this.make(176, 280) : this.make(327, 192);
+    paintAtlas(surface.getContext('2d')!, anchors(this.friendCount, vertical), 0);
+    this.cache.set(key, surface);
     return surface;
   }
   constructor(make: Factory, bindings: Binding[], enabled?: Tool[], friendCount = 2) {
@@ -1163,7 +1172,7 @@ export class Library {
       c.rect(-185, -96, 1030, 560);
       c.rect(190, 37, 263, 185);
       c.clip('evenodd');
-      c.fillStyle = '#15184569';
+      c.fillStyle = '#10163c8c';
       c.fillRect(-185, -96, 1030, 560);
       c.restore();
       light(c, 342, 141, 135, '#4c91d532');
@@ -1189,11 +1198,10 @@ export class Library {
     ]) {
       foliage(c, x, y, h, x + 65);
     }
-    const hung = layer(1.52);
-    lantern(c, 207, 103);
-    hung.hit('lamp', 190, 79, 35, 46);
-    light(c, 204, 109, 118, night ? '#ffa31e77' : '#ff982531');
+    layer(1.52);
+    lantern(c, 207, 103, night);
     if (night) {
+      light(c, 204, 109, 118, '#ffa31e77');
       layer(1.23);
       light(c, 547, 231, 40, '#ffb54472');
     }
@@ -1223,12 +1231,16 @@ export class Library {
         [98, 263],
       );
     }
-    light(c, 282, 278, 140, '#ffbe4b55');
+    if (night) light(c, 221, 274, 129, '#ffb44b66');
     const table = layer(1.88);
-    stillLife(c, t);
-    table.hit('quill', 415, 212, 47, 71);
-    table.hit('lamp', 173, 240, 47, 63);
-    if (opening?.source !== 'desk' || opening.progress === 1) book(c, 316, 270, 3 * mx);
+    stillLife(c, t, night);
+    if (has('search')) {
+      drawMagnifier(c, night);
+      const { x, y, w, h } = lensBounds;
+      table.hit('search', x, y, w, h);
+    }
+    if (opening?.source !== 'desk' || (opening.progress === 1 && !opening.returning))
+      book(c, 316, 270, 3 * mx);
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
       c.save();
@@ -1264,6 +1276,10 @@ export class Library {
       height * 0.5,
       Math.hypot(width, height) * 0.58,
     );
+    if (night) {
+      rect(c, 0, 0, width, height, '#13163822');
+      light(c, originX + (203 - mx * 30.8) * s, originY + (265 - my * 17.6) * s, 115 * s, '#ffaf412c');
+    }
     edge.addColorStop(0, '#16091b00');
     edge.addColorStop(0.63, '#17091c22');
     edge.addColorStop(1, '#0a0614ce');
@@ -1274,7 +1290,7 @@ export class Library {
         originX + (wallMap.x + wallMap.w / 2 - mx * 0.07 * 35) * s,
         originY + (wallMap.y + wallMap.h / 2 - my * 0.07 * 20) * s,
       ]);
-    } else if (opening && opening.progress < 1)
+    } else if (opening && (opening.progress < 1 || opening.returning))
       drawOpening(
         c,
         opening,

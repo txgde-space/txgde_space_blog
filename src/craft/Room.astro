@@ -1,6 +1,8 @@
 ---
 import '@fontsource/jersey-10/latin-400.css';
 import './craft.css';
+import './map-view.css';
+import './night.css';
 import type { Theme, Friend } from './config';
 import type { Entry } from './catalog';
 import { normalizeFriends } from './content';
@@ -55,7 +57,13 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           >
             标签
           </button>
-          <button class="tool" data-act="search" title="搜索文章  /" aria-label="搜索文章">
+          <button
+            hidden={!enabled.includes('search')}
+            class="tool"
+            data-act="search"
+            title="搜索文章  /"
+            aria-label="搜索文章"
+          >
             <Fragment set:html={icon('search')} />
           </button>
           <button
@@ -226,18 +234,21 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               </a>
             ))}
           </div>
-          <nav class="chart-nav" aria-label="地图翻页">
-            <button class="west" aria-label="上一张地图">
-              ◀
+          <nav class="chart-nav" aria-label="地图缩放">
+            <button class="zoom-out" aria-label="缩小地图" title="缩小地图">
+              −
+            </button>
+            <button class="fit-map" title="显示所有友链">
+              全图
+            </button>
+            <button class="zoom-in" aria-label="放大地图" title="放大地图">
+              ＋
             </button>
             {navigation.exchange && (
               <a href={navigation.exchange} class="exchange">
                 交换友链 ↗
               </a>
             )}
-            <button class="east" aria-label="下一张地图">
-              ▶
-            </button>
           </nav>
         </section>
         {enabled.includes('letter') && (
@@ -301,7 +312,10 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <span>{hint}</span>
             </button>
           ))}
-          <p>按 / 搜索，Esc 关闭。合上书或地图会自动返回全景。点灯笼切换昼夜，也可以摸摸窗边的猫。</p>
+          <p>
+            {enabled.includes('search') && '点桌上的放大镜或按 / 搜索。'}按 Esc
+            关闭，合上书或地图会自动返回全景。用右上角的日月按钮切换昼夜。
+          </p>
         </section>
       </div>
     </dialog>

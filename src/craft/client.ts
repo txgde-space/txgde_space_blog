@@ -1,10 +1,10 @@
 import { connectOutline } from './outline';
-import { cameraFor, chartSize, type Opening } from './opening';
+import { cameraFor, chartSize, closeFlight, flightFrame, type Flight, type Opening } from './opening';
 import type { Theme, Tool } from './config';
 import { attachPlayer } from './player';
 import { Library, initial, type Hit, type Target } from './scene';
 import { catalog, type Entry } from './catalog';
-import { anchors } from './atlas';
+import { attachChart } from './map-view';
 const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -59,14 +59,13 @@ const labels: Record<Target, string> = {
   compass: '指南针 · 随机读一篇',
   letter: '站长来信 · 关于与订阅',
   clock: '座钟 · 阅读足迹',
-  lamp: '切换昼夜',
   map: '友人地图',
   cat: '摸摸猫',
   pot: '窗台的小花',
   book: '最新文章',
   shelf: '分类书架',
   archive: '文章归档',
-  quill: '搜索笔记',
+  search: '放大镜 · 搜索文章',
 };
 const readKey = (key: string) => {
   try {
@@ -102,7 +101,12 @@ function remember(url: string) {
   writeKey('recent', JSON.stringify(recent));
 }
 
-nightButton.setAttribute('aria-pressed', String(state.night));
+function applyLighting() {
+  document.documentElement.classList.toggle('night', state.night);
+  nightButton.setAttribute('aria-pressed', String(state.night));
+  nightButton.title = state.night ? '切换到白天' : '切换到夜晚';
+}
+applyLighting();
 let messageTimer = 0;
 function tell(message: string) {
   clearTimeout(messageTimer);
@@ -253,43 +257,12 @@ get('.clear-history').onclick = () => {
 };
 get('.prev-page').onclick = () => turnPage(-1);
 get('.next-page').onclick = () => turnPage(1);
-const atlas = get<HTMLCanvasElement>('#atlas');
 const flags = all('.port');
-let mapPage = 0;
+const chart = attachChart(panel, flags);
 function drawAtlas() {
-  const { vertical, width, height } = chartSize(canvas.clientWidth, canvas.clientHeight);
-  panel.style.setProperty('--chart-width', width + 'px');
-  panel.style.setProperty('--chart-height', height + 'px');
-  const limit = vertical ? 2 : 4;
-  const total = Math.max(1, Math.ceil(flags.length / limit));
-  mapPage = clamp(mapPage, 0, total - 1);
-  const first = mapPage * limit;
-  const points = anchors(Math.min(limit, flags.length - first), vertical);
-  const surface = room.terrain(mapPage);
-  atlas.width = surface.width;
-  atlas.height = surface.height;
-  atlas.getContext('2d')!.drawImage(surface, 0, 0);
-  for (const [i, node] of flags.entries()) {
-    const p = points[i - first];
-    node.hidden = !p;
-    if (!p) continue;
-    node.style.left = p[0] * 100 + '%';
-    node.style.top = p[1] * 100 + '%';
-  }
-  const west = get<HTMLButtonElement>('.west'),
-    east = get<HTMLButtonElement>('.east');
-  west.hidden = east.hidden = total === 1;
-  west.disabled = mapPage === 0;
-  east.disabled = mapPage === total - 1;
+  const size = chartSize(canvas.clientWidth, canvas.clientHeight);
+  chart.open(size, room.terrain());
 }
-get('.west').onclick = () => {
-  mapPage--;
-  drawAtlas();
-};
-get('.east').onclick = () => {
-  mapPage++;
-  drawAtlas();
-};
 get('.home-base').onclick = () => panel.close();
 for (const flag of [...flags, get('.home-base')]) {
   const img = flag.querySelector('img');
@@ -385,22 +358,16 @@ back.onclick = () => {
 panel.addEventListener('close', () => {
   if (panel.open) return;
   roomUI.classList.remove('inspecting');
-  if (anchored?.source === 'map' && !reduced.matches) {
+  if (anchored && !reduced.matches) {
     // Retrace the same camera and crop path, ending at the full room even after a manual pan.
-    flight = {
-      source: 'map',
-      mode: 'map',
-      row: 0,
-      title: anchored.title,
-      selection: -1,
-      returning: true,
-    };
+    flight = closeFlight(anchored, chart.current());
     roomUI.classList.add('approaching');
     state.zoom = 1;
     state.cx = 320;
     state.cy = 180;
     state.pan = 0;
   }
+  chart.release();
   if (anchored) reset();
   saveScroll();
   outline.clear();
@@ -432,12 +399,6 @@ let destX = 0,
   focusX = 320,
   focusY = 180,
   target: Hit['id'] | undefined;
-type Flight = Omit<Opening, 'ratio' | 'progress'> & {
-  mode: string;
-  selection: number;
-  start?: number;
-  returning?: boolean;
-};
 let flight: Flight | undefined;
 const roomUI = get('.room');
 const overview = get('.overview');
@@ -457,7 +418,6 @@ function arrive(trip: Flight) {
   stopFlight();
   holdCamera({ ...trip, progress: 1, ratio });
   if (trip.source === 'map') {
-    mapPage = 0;
     open('friends', '友人地图');
     drawAtlas();
   } else list(trip.mode, false, trip.selection);
@@ -473,6 +433,8 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
   const spine = source === 'shelf' ? room.spines[spineId ?? ids[Math.floor(ids.length / 2)]] : undefined;
   const trip: Flight = {
     source,
+    night: state.night,
+    view: source === 'map' ? chart.fit(room.verticalMap) : undefined,
     spine,
     hoverPull: spine && state.hover === spine.id ? state.pull : 0,
     row,
@@ -526,7 +488,7 @@ function act(id: Hit['id'] | string) {
   }
   if (id === 'lamp') {
     state.night = !state.night;
-    nightButton.setAttribute('aria-pressed', String(state.night));
+    applyLighting();
     writeKey('night', state.night ? '1' : '0');
     return;
   }
@@ -542,7 +504,7 @@ function act(id: Hit['id'] | string) {
   }
   if (id === 'help') open('tips', document.title);
   else if (id === 'map') fly('map', 0, '友人地图');
-  else list(id === 'quill' ? 'search' : id);
+  else list(id);
 }
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>(
@@ -590,9 +552,9 @@ document.addEventListener('keydown', (e) => {
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') anchored = undefined;
-  if (/^[1-8]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
+  if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
   else if (e.key.toLowerCase() === 't' && has('shelf')) act('row1');
-  else if (e.key === '/') {
+  else if (e.key === '/' && has('search')) {
     e.preventDefault();
     act('search');
   } else if (e.key === 'Escape') reset();
@@ -624,7 +586,11 @@ function size() {
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
   room.verticalMap = chartSize(w, h).vertical;
-  if (panel.open && panel.dataset.view === 'friends') drawAtlas();
+  if (flight?.source === 'map') flight.view = chart.fit(room.verticalMap);
+  if (panel.open && panel.dataset.view === 'friends') {
+    drawAtlas();
+    if (anchored) anchored.view = chart.current();
+  }
   if (anchored) holdCamera({ ...anchored, ratio });
   else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);
 }
@@ -795,18 +761,9 @@ function frame(now: number) {
   if (!slow) state.t += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
-    flight.start ??= now;
-    const duration = flight.returning
-      ? 540
-      : flight.source === 'map'
-        ? 1150
-        : flight.source === 'desk'
-          ? 920
-          : 1210;
-    const elapsed = slow ? 1 : Math.min(1, (now - flight.start) / duration);
-    if (elapsed < 1) {
-      const progress = flight.returning ? 1 - elapsed : elapsed;
-      room.draw(c, state, canvas.width, canvas.height, names, { ...flight, progress, ratio });
+    const opening = slow ? undefined : flightFrame(flight, now, ratio);
+    if (opening) {
+      room.draw(c, state, canvas.width, canvas.height, names, opening);
       if (flight.returning) badges();
       return;
     }

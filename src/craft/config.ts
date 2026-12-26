@@ -6,6 +6,7 @@ export const tools = {
   compass: ['随机', '用指南针抽一篇文章'],
   clock: ['足迹', '查看最近读过的文章'],
   letter: ['关于', '拆开站长来信，查看联系方式与订阅'],
+  search: ['搜索', '用桌上的放大镜或按 / 搜索文章'],
   music: ['唱片', '打开唱片机，播放网络歌单'],
 } as const;
 export type Tool = keyof typeof tools;
@@ -90,6 +91,7 @@ export function defineCraftConfig(input: CraftConfig) {
           shelf: '藏书架',
           map: '友人地图',
           book: '最新文章',
+          search: '放大镜',
           music: '唱片机',
           compass: '指南针',
           clock: '阅读足迹',

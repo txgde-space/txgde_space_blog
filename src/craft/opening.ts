@@ -1,14 +1,43 @@
+import { wholeMap, type MapView } from './atlas.ts';
 import type { State } from './scene.ts';
 
 export type Opening = {
   source: 'desk' | 'shelf' | 'map';
   spine?: { id: number; x: number; y: number; w: number; h: number; colors: string[] };
   hoverPull?: number;
+  view?: MapView;
+  returning?: boolean;
+  night?: boolean;
   progress: number;
   ratio: number;
   row: number;
   title: string;
 };
+export type Flight = Omit<Opening, 'ratio' | 'progress'> & {
+  mode: string;
+  selection: number;
+  start?: number;
+};
+const durations = { map: [1150, 540], desk: [920, 630], shelf: [1210, 850] };
+export function flightFrame(flight: Flight, now: number, ratio: number): Opening | undefined {
+  flight.start ??= now;
+  const elapsed = (now - flight.start) / durations[flight.source][flight.returning ? 1 : 0];
+  if (elapsed >= 1) return;
+  return { ...flight, progress: flight.returning ? 1 - elapsed : elapsed, ratio };
+}
+export function closeFlight({ source, row, spine, title, night }: Opening, view: MapView): Flight {
+  return {
+    source,
+    row,
+    spine,
+    title,
+    night,
+    selection: -1,
+    mode: '',
+    returning: true,
+    view: source === 'map' ? view : undefined,
+  };
+}
 type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
 type Project = (layer: number, x: number, y: number) => Point;
@@ -34,8 +63,8 @@ export const wallMap = { x: 508, y: 66, w: 100, h: 62 };
 export function chartSize(width: number, height: number) {
   const vertical = width < 720 && height >= width;
   const w = vertical
-    ? Math.min(width * 0.94, height * 0.54)
-    : Math.min(width * 0.91, height * 1.38, 1010);
+    ? Math.min(width * 0.95, height * 0.56)
+    : Math.min(width * 0.95, height * 1.53, 1280);
   return { vertical, width: w, height: w * (vertical ? 175 / 110 : 128 / 218) };
 }
 
@@ -47,9 +76,21 @@ export function chartSurface(
   y: number,
   w: number,
   h: number,
+  view: MapView = wholeMap,
 ) {
-  const crop = Math.min(terrain.height, (terrain.width * h) / w);
-  c.drawImage(terrain, 0, (terrain.height - crop) / 2, terrain.width, crop, x, y, w, h);
+  const sw = terrain.width / view.zoom;
+  const sh = Math.min(terrain.height / view.zoom, (sw * h) / w);
+  c.drawImage(
+    terrain,
+    terrain.width * view.x - sw / 2,
+    terrain.height * view.y - sh / 2,
+    sw,
+    sh,
+    x,
+    y,
+    w,
+    h,
+  );
 }
 export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale: number, center: Point) {
   const t = ease(m.progress, 0.4, 1);
@@ -67,7 +108,18 @@ export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale:
   c.fillStyle = '#12081388';
   c.fillRect(x - 3, y + 6, w + 6, h + 4);
   c.restore();
-  chartSurface(c, terrain, x, y, w, h);
+  const target = m.view ?? wholeMap;
+  const zoom = blend(1, target.zoom, t);
+  const bound = 0.5 / zoom;
+  const centerAt = (v: number) => Math.min(1 - bound, Math.max(bound, blend(0.5, v, t)));
+  chartSurface(c, terrain, x, y, w, h, { x: centerAt(target.x), y: centerAt(target.y), zoom });
+  if (m.night) {
+    c.fillStyle = '#10132940';
+    c.fillRect(x, y, w, h);
+  }
+  c.strokeStyle = m.night ? '#b78552' : '#ffdf98';
+  c.lineWidth = 3 * m.ratio;
+  c.strokeRect(x, y, w, h);
 }
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
@@ -183,14 +235,15 @@ function leaf(
   for (let j = 0; j < bands; j++) {
     const u = j / bands;
     const light = Math.sin(angle) * (0.5 + 0.5 * Math.cos(5 * u + angle));
-    const tint =
-      'rgb(' +
-      Math.round(255 - 22 * light) +
-      ',' +
-      Math.round(233 - 66 * light) +
-      ',' +
-      Math.round(184 - 87 * light) +
-      ')';
+    const tint = m.night
+      ? 'rgb(' + Math.round(57 + light * 41) + ',' + Math.round(42 + light * 20) + ', 42)'
+      : 'rgb(' +
+        Math.round(255 - 22 * light) +
+        ',' +
+        Math.round(233 - 66 * light) +
+        ',' +
+        Math.round(184 - 87 * light) +
+        ')';
     patch(
       c,
       s,
@@ -203,10 +256,18 @@ function leaf(
   }
   if (!cover && progress < 0.96) {
     for (let i = 0; i < 7; i++)
-      patch(c, s, 0.14, 0.2 + i * 0.096, i === 6 ? 0.34 : 0.62 + (i % 3) * 0.05, 0.017, '#a861282e');
+      patch(
+        c,
+        s,
+        0.14,
+        0.2 + i * 0.096,
+        i === 6 ? 0.34 : 0.62 + (i % 3) * 0.05,
+        0.017,
+        m.night ? '#fcce8144' : '#a861282e',
+      );
   }
 }
-function pageBase(c: Ctx, x: number, w: number, h: number, left: boolean) {
+function pageBase(c: Ctx, x: number, w: number, h: number, left: boolean, night = false) {
   const y = -h / 2;
   c.fillStyle = '#502725';
   c.fillRect(x - 3, y - 3, w + 6, h + 12);
@@ -214,7 +275,7 @@ function pageBase(c: Ctx, x: number, w: number, h: number, left: boolean) {
   c.fillRect(x - 2, y - 2, w + 4, h + 8);
   c.fillStyle = '#d69c50';
   c.fillRect(x, y, w, h + 4);
-  c.fillStyle = '#ffe9b8';
+  c.fillStyle = night ? '#35272a' : '#ffe9b8';
   c.fillRect(x, y, w, h);
   const shadow = c.createLinearGradient(left ? x + w : x, 0, left ? x : x + w, 0);
   shadow.addColorStop(0, '#86442087');
@@ -303,8 +364,8 @@ export function drawOpening(
   if (!desk || flatten > 0.66) {
     c.save();
     if (desk) c.globalAlpha = ease(flatten, 0.66, 1);
-    if (desk || cover === 1) pageBase(c, -left, left, bh, true);
-    pageBase(c, 0, right, bh, false);
+    if (desk || cover === 1) pageBase(c, -left, left, bh, true, m.night);
+    pageBase(c, 0, right, bh, false, m.night);
     if (!desk && cover < 1) leaf(c, cover, right, bh, left, true, m);
     c.restore();
   }

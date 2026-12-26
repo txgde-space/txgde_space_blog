@@ -25,7 +25,7 @@ export default defineCraftConfig({
     links: [{ name: '关于本站', url: '/about/' }],
   },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
-  features: { music: true, clock: true, compass: true, letter: true, map: true },
+  features: { search: true, music: true, clock: true, compass: true, letter: true, map: true },
   scene: {
     lighting: 'day',
     parallax: true,

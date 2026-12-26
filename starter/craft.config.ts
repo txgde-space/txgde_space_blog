@@ -16,7 +16,7 @@ export default defineCraftConfig({
   },
   navigation: { rss: '/rss.xml', links: [{ name: '文章目录', url: '/posts/' }] },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
-  features: { clock: true, letter: true, music: true, compass: true, map: true },
+  features: { search: true, clock: true, letter: true, music: true, compass: true, map: true },
   scene: {
     lighting: 'auto',
     parallax: true,
