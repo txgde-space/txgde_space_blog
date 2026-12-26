@@ -29,7 +29,7 @@ export default defineCraftConfig({
   scene: {
     lighting: 'auto',
     parallax: true,
-    pins: ['shelf', 'book', 'map'],
+    pins: ['shelf', 'book', 'map', 'projects'],
     labels: { book: '新帖' },
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。

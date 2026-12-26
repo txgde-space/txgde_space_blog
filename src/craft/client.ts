@@ -1,3 +1,4 @@
+import { RackScroll } from './carousel';
 import { uptime } from './time';
 import { connectOutline } from './outline';
 import {
@@ -68,6 +69,25 @@ const loadMusic = has('music')
   : undefined;
 if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const rack = get('.project-rack');
+const projectArrows = all('.project-rack button');
+const carousel = new RackScroll(projectLinks.length, Number(rack?.dataset.interval ?? 6));
+let overRack = false;
+if (projectArrows.length) {
+  rack.onpointerenter = (event) => {
+    overRack = event.pointerType !== 'touch';
+  };
+  rack.onpointerleave = () => {
+    overRack = false;
+  };
+  projectArrows.forEach((button, i) => {
+    button.onclick = (event) => {
+      carousel.move(i ? 1 : -1, reduced.matches);
+      // Keep keyboard focus, but let autoplay resume after a pointer leaves.
+      if (event.detail && button === document.activeElement) button.blur();
+    };
+  });
+}
 const panel = get<HTMLDialogElement>('#panel');
 const tooltip = get('.tooltip'),
   toast = get('.toast'),
@@ -83,6 +103,7 @@ const nightButton = get('.tool[data-act=lamp]');
 const labels: Record<Target, string> = {
   music: '播放音乐',
   notice: '站点信息',
+  projects: '项目展示',
   compass: '随机阅读',
   letter: '关于我',
   clock: '阅读足迹',
@@ -524,7 +545,7 @@ function act(id: Hit['id'] | string) {
     return;
   }
 
-  if (id === 'music' || id === 'letter' || id === 'notice') {
+  if (id === 'music' || id === 'letter' || id === 'notice' || id === 'projects') {
     if (id === 'notice') updateUptime();
     open(id, labels[id]);
     if (id === 'music') void loadMusic?.();
@@ -762,8 +783,7 @@ canvas.addEventListener(
 );
 function badges() {
   overview.hidden = !anchored && z === 1 && !destPan;
-  for (const [i, link] of projectLinks.entries()) {
-    const rect = room.projectSlots[i];
+  const place = (link: HTMLElement, rect?: { x: number; y: number; w: number; h: number }) => {
     link.hidden =
       !rect ||
       !!flight ||
@@ -772,15 +792,22 @@ function badges() {
       rect.x >= canvas.width ||
       rect.y + rect.h <= 0 ||
       rect.y >= canvas.height;
-    if (link.hidden) continue;
+    if (!rect || link.hidden) return;
     const x = rect.x / ratio,
       w = rect.w / ratio;
     link.style.transform = 'translate(' + x + 'px,' + rect.y / ratio + 'px)';
     link.style.width = w + 'px';
     link.style.height = rect.h / ratio + 'px';
+    if (link.tagName === 'BUTTON') return;
     const pad = Math.min(125, 0.37 * innerWidth) + 7;
     link.style.setProperty('--tip-x', clamp(x + w / 2, pad, innerWidth - pad) - x + 'px');
-  }
+  };
+  projectArrows.forEach((button, i) => place(button, room.projectArrows[i]));
+  projectLinks.forEach((link, i) => {
+    // Fractional positions have no active links: don't open a moving neighbour by mistake.
+    const slot = (i - room.rackPosition + projectLinks.length) % projectLinks.length;
+    place(link, Number.isInteger(slot) ? room.projectSlots[slot] : undefined);
+  });
   const shelf = room.hits.find((h) => h.id === 'shelf');
   signs.forEach((sign, row) => {
     if (!shelf) {
@@ -807,13 +834,13 @@ function badges() {
     }
     const x = (hit.x + hit.w / 2) / ratio,
       y = hit.y / ratio;
-    const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : -4);
+    const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'projects' ? 2 : -4);
     pin.hidden =
       !!flight ||
       !!anchored ||
       x < 43 ||
       x > innerWidth - 43 ||
-      top < 60 ||
+      top < (key === 'projects' ? 28 : 60) ||
       top > innerHeight - 67 ||
       state.zoom > 1.5;
     if (!pin.hidden)
@@ -858,6 +885,12 @@ function frame(now: number) {
     }
     stopFlight();
   }
+  const pauseRack =
+    overRack ||
+    !!(document.activeElement && rack?.contains(document.activeElement)) ||
+    (room.projectSlots.length > 0 &&
+      room.projectSlots.every((r) => r.x >= canvas.width || r.x + r.w <= 0));
+  room.rackPosition = carousel.tick(dt, pauseRack, slow);
   state.pull += (1 - state.pull) * ease * 1.25;
   room.draw(c, state, canvas.width, canvas.height, names);
   badges();

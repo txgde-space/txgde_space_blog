@@ -1,20 +1,23 @@
 ---
-import { resolveProjects, type Projects } from './projects';
+import type { Project } from './projects';
 interface Props {
-  config?: Projects;
+  projects: Project[];
+  interval?: number;
 }
-const projects = await resolveProjects(Astro.props.config);
+const { projects, interval = 6 } = Astro.props;
+const scrollable = projects.length > 3;
 ---
 
 {projects.length > 0 && (
-  <nav class="project-rack" aria-label="项目展示框">
-    {projects.map(({ name, label, url, icon, description }, i) => (
+  <nav class="project-rack" aria-label="项目展示框" data-interval={interval}>
+    {scrollable && <button type="button" class="rack-prev" aria-label="上一个项目" hidden></button>}
+    {projects.map(({ name, label, url, icon, description }) => (
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         hidden
-        data-icon={icon ?? ['book', 'prism', 'circuit'][i]}
+        data-icon={icon}
         data-label={label ?? name}
         aria-label={name + '（新窗口打开）'}
       >
@@ -24,9 +27,20 @@ const projects = await resolveProjects(Astro.props.config);
         </span>
       </a>
     ))}
+    {scrollable && <button type="button" class="rack-next" aria-label="下一个项目" hidden></button>}
   </nav>
 )}
 <style>
+  .project-rack button {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+  }
+  .project-rack button:is(:hover, :focus-visible) {
+    background: #ffcb521f;
+    box-shadow: inset 0 0 0 2px var(--honey);
+  }
   .project-rack a {
     position: absolute;
     top: 0;

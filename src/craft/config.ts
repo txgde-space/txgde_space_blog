@@ -1,6 +1,7 @@
 import type { Projects } from './projects';
 export const tools = {
   shelf: '书架',
+  projects: '项目展示',
   archive: '归档',
   book: '新帖',
   map: '友链',
@@ -102,7 +103,8 @@ export function defineCraftConfig(input: CraftConfig) {
     (id) =>
       input.features?.[id] !== false &&
       (id !== 'music' || !!api) &&
-      (id !== 'notice' || !!input.siteInfo),
+      (id !== 'notice' || !!input.siteInfo) &&
+      (id !== 'projects' || !!(input.projects?.items?.length ?? input.projects?.github)),
   );
   function select(ids: Tool[]) {
     if (ids.some((id) => !actions.includes(id)) || new Set(ids).size !== ids.length)
@@ -121,12 +123,13 @@ export function defineCraftConfig(input: CraftConfig) {
     enabled,
     hotbar: select(scene?.hotbar ?? []),
     linkBar: scene?.hotbar !== undefined ? [] : linkBar,
-    pins: select(scene?.pins ?? ['shelf', 'map', 'book']).map((item) => ({
+    pins: select(scene?.pins ?? ['shelf', 'map', 'book', 'projects']).map((item) => ({
       ...item,
       label:
         scene?.labels?.[item.id] ??
         {
           shelf: '藏书架',
+          projects: '项目展示',
           map: '友人地图',
           book: '最新文章',
           search: '搜索文章',

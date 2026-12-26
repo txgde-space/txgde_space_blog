@@ -189,6 +189,14 @@ export function cameraFor(state: State, m: Opening, scale: number, w: number, h:
   };
 }
 
+// The books share one staggered sequence, played backwards on the return flight.
+export function pageTurns(t: number, count: number, start: number, gap: number, duration: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const at = start + i * gap;
+    return ease(t, at, at + duration);
+  });
+}
+
 // Project a hinged leaf in strips. Paper bends behind the rigid cover as it turns.
 function leaf(
   c: Ctx,
@@ -384,10 +392,7 @@ export function drawOpening(
   if (cover === 1) pageBase(c, -left, left, bh, true, m.night);
   pageBase(c, 0, right, bh, false, m.night);
   if (cover < 1) leaf(c, cover, right, bh, left, true, m);
-  const start = 0.655;
-  for (let i = 0; i < 3; i++) {
-    const a = start + i * 0.039;
-    const p = ease(t, a, a + 0.244);
+  for (const p of pageTurns(t, 3, 0.655, 0.039, 0.244)) {
     if (!p || p === 1) continue;
     c.save();
     c.globalAlpha = Math.min(1, p * 12, (1 - p) * 12);

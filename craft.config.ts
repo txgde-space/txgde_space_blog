@@ -10,7 +10,8 @@ export default defineCraftConfig({
   },
   projects: {
     github: 'txgde-space',
-    limit: 3,
+    limit: 8,
+    interval: 6,
     // 将 fallback 改为 items 即可固定展示内容和顺序，跳过 GitHub 请求。
     fallback: [
       {
@@ -33,6 +34,20 @@ export default defineCraftConfig({
         icon: 'circuit',
         url: 'https://github.com/txgde-space/serial_debug_tool',
         description: '用 SwiftUI 和 AppKit 编写的 macOS 串口调试工具。',
+      },
+      {
+        name: 'aqua-sim-ng',
+        label: '水声网络',
+        icon: 'beacon',
+        url: 'https://github.com/txgde-space/aqua-sim-ng',
+        description: '基于 ns-3 的 Aqua-Sim 水声网络仿真模块。',
+      },
+      {
+        name: 'GPS_Time_Sync',
+        label: '卫星校时',
+        icon: 'clock',
+        url: 'https://github.com/txgde-space/GPS_Time_Sync',
+        description: '利用 GPS 时间进行时钟同步。',
       },
     ],
   },
@@ -67,7 +82,7 @@ export default defineCraftConfig({
   scene: {
     lighting: 'day',
     parallax: true,
-    pins: ['shelf', 'map', 'book'],
+    pins: ['shelf', 'map', 'book', 'projects'],
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。
   music: {

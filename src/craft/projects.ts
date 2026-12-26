@@ -1,7 +1,7 @@
 import { safeURL } from './config.ts';
 
 export type ProjectIcon =
-  'book' | 'prism' | 'circuit' | 'block' | 'compass' | 'beacon' | 'ore' | 'portal';
+  'book' | 'prism' | 'circuit' | 'clock' | 'block' | 'compass' | 'beacon' | 'ore' | 'portal';
 export type Project = {
   name: string;
   url: string;
@@ -11,7 +11,8 @@ export type Project = {
 };
 export type Projects = {
   github?: string;
-  limit?: 1 | 2 | 3;
+  limit?: number;
+  interval?: number;
   items?: Project[];
   fallback?: Project[];
 };
@@ -26,8 +27,9 @@ type Repository = {
 // Run in Astro's frontmatter only. An explicit list never contacts GitHub.
 export async function resolveProjects(config?: Projects, request = fetch): Promise<Project[]> {
   if (!config) return [];
-  const { items, github, limit = 3, fallback = [] } = config;
-  if (![1, 2, 3].includes(limit)) throw Error('projects.limit 应为 1、2 或 3');
+  const { items, github, limit = items?.length || 8, fallback = [], interval = 6 } = config;
+  if (!Number.isInteger(limit) || limit < 1) throw Error('projects.limit 应为正整数');
+  if (!Number.isFinite(interval) || interval < 0) throw Error('projects.interval 应为非负秒数');
   function validate(project: Project) {
     if (!project.name.trim()) throw Error('展示框需要项目名称');
     safeURL(project.url);

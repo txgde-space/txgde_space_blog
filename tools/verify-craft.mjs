@@ -3,6 +3,7 @@ import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
 import { inscription } from '../src/craft/runes.ts';
 import { handAngles, uptime } from '../src/craft/time.ts';
@@ -29,6 +30,7 @@ assert.deepEqual(uptime(since, since - 1), { days: 0, clock: '00:00:00' });
 assert.deepEqual(uptime(since, since + 86399999), { days: 0, clock: '23:59:59' });
 assert.deepEqual(uptime(since, since + 86400000), { days: 1, clock: '00:00:00' });
 assert.ok(!defineCraftConfig({ site }).enabled.includes('notice'));
+assert.ok(!defineCraftConfig({ site, projects: { items: [] } }).enabled.includes('projects'));
 assert.throws(() => defineCraftConfig({ site, siteInfo: { since: '2021-10-17T11:45:14' } }));
 assert.equal(theme.options.started, since);
 const empty = defineCraftConfig({
@@ -196,7 +198,35 @@ assert.deepEqual(
 assert.equal(latest[1].url, 'https://github.com/Lake/Lake');
 await assert.rejects(resolveProjects({ items: [{ name: 'invalid', url: 'javascript:void(0)' }] }));
 await assert.rejects(resolveProjects({ github: 'invalid/name' }));
-await assert.rejects(resolveProjects({ limit: 4 }));
+await assert.rejects(resolveProjects({ limit: -1 }));
+await assert.rejects(resolveProjects({ interval: -1 }));
+assert.deepEqual(await resolveProjects({ items: theme.projects.fallback }), theme.projects.fallback);
+const interrupted = new RackScroll(5, 6);
+interrupted.tick(6, false, false);
+interrupted.move(-1, false);
+assert.equal(interrupted.tick(1, true, false), 1);
+assert.equal(interrupted.tick(0.4, true, false), 0);
+const slider = new RackScroll(5, 6);
+assert.equal(slider.tick(7, true, false), 0);
+assert.equal(slider.tick(7, false, true), 0);
+assert.equal(slider.tick(6, false, false), 0);
+assert.equal(slider.tick(0.475, false, false), 0.5);
+assert.equal(slider.tick(0.475, false, false), 1);
+slider.move(-1, false);
+assert.equal(slider.tick(0.2, true, false), 0.5);
+assert.equal(slider.tick(0.2, true, false), 0);
+slider.move(-1, true);
+assert.equal(slider.tick(0, true, true), 4);
+slider.move(1, true);
+assert.equal(slider.tick(0, true, true), 0);
+for (const pair of [
+  [3, 1],
+  [5, 0],
+]) {
+  const still = new RackScroll(...pair);
+  still.tick(8, false, false);
+  assert.equal(still.tick(1, false, false), 0);
+}
 for (const night of [true, false]) {
   let marks = 0;
   inscription((x, y, w, h) => {
@@ -223,6 +253,12 @@ for (const [w, h, ratio] of [
   assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
 }
 const mini = deskPose(640, 360, 1, 316, 270);
+const half = deskPose(640, 360, 1, 316, 270, { ratio: 1, progress: 0.55 });
+assert.ok(mini.turns.every((t) => t === 0));
+assert.equal(half.turns.filter((t) => t > 0 && t < 1).length, 5);
+assert.ok(Math.abs(half.turns[2] - 0.5) < 1e-6);
+assert.equal(half.ink, 0);
+assert.ok(deskPose(640, 360, 1, 316, 270, { ratio: 1, progress: 1 }).turns.every((t) => t === 1));
 function paperBrightness(night, pose) {
   ctx.clearRect(0, 0, page.width, page.height);
   drawDeskBook(ctx, pose, night, 0);
@@ -245,6 +281,11 @@ playerRoom.draw(
 );
 assert.ok(playerRoom.hits.some((h) => h.id === 'music'));
 assert.deepEqual(playerRoom.projectSlots, []);
+assert.deepEqual(playerRoom.projectArrows, []);
+playerRoom.projects = theme.projects.fallback.slice(0, 3);
+playerRoom.draw(ctx, initial(), 640, 360, names);
+assert.equal(playerRoom.projectSlots.length, 3);
+assert.deepEqual(playerRoom.projectArrows, []);
 for (const [width, height, pan] of [
   [1280, 720, 0],
   [390, 844, 220],
@@ -256,6 +297,10 @@ for (const [width, height, pan] of [
       sign = room.hits.find((h) => h.id === 'notice');
     assert.equal(room.projectSlots.length, 3);
     assert.ok(chart.y + chart.h < sign.y);
+    const [prev, next] = room.projectArrows;
+    assert.ok(prev.x + prev.w <= room.projectSlots[0].x);
+    assert.ok(next.x >= room.projectSlots[2].x + room.projectSlots[2].w);
+    assert.ok(prev.x >= 0 && next.x + next.w <= width);
     for (const slot of room.projectSlots) {
       assert.ok(slot.x >= 0 && slot.x + slot.w <= width && slot.y + slot.h < chart.y);
     }
@@ -382,12 +427,19 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   new Function(...Object.keys(env), script)(...Object.values(env));
   frame(100);
   const frames = [...document.querySelectorAll('.project-rack a')];
-  assert.equal(frames.length, 3);
+  assert.ok(frames.length > 3);
+  const visibleProjects = () =>
+    frames
+      .filter((a) => !a.hidden)
+      .sort((a, b) => parseFloat(a.style.transform.slice(10)) - parseFloat(b.style.transform.slice(10)))
+      .map((a) => frames.indexOf(a));
+  assert.deepEqual(visibleProjects(), [0, 1, 2]);
+  assert.ok(!$('.rack-prev').hidden && !$('.rack-next').hidden);
   for (const frame of frames) {
-    assert.ok(!frame.hidden && frame.dataset.label && frame.dataset.icon);
+    assert.ok(frame.dataset.label && frame.dataset.icon);
     assert.ok(frame.href.startsWith('https://github.com/txgde-space/'));
     assert.equal(frame.target, '_blank');
-    assert.match(frame.style.transform, /translate/);
+    if (!frame.hidden) assert.match(frame.style.transform, /translate/);
     assert.ok(frame.querySelector('b').textContent.includes(frame.href.split('/').at(-1)));
   }
   const flush = () => new Promise((r) => setImmediate(r));
@@ -395,6 +447,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     $(selector).click();
     await flush();
   };
+  await click('.rack-prev');
+  frame(130);
+  assert.deepEqual(visibleProjects(), [frames.length - 1, 0, 1]);
+  await click('.rack-next');
+  frame(160);
+  assert.deepEqual(visibleProjects(), [0, 1, 2]);
   const items = () => Array.from(document.querySelectorAll('.item'), (b) => Number(b.dataset.read));
   function checkNeighbors(list, position) {
     assert.equal($('.headline').textContent, entries[list[position]].title);
@@ -428,12 +486,25 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     canvas.onpointerup(ev);
     await flush();
   }
-  let now = 100;
+  let now = 160;
   function checkOverview() {
     frame((now += 48));
     assert.ok($('.overview').hidden);
     assert.deepEqual(shelfPose(), initialPose);
   }
+  const projectPin = $('.pin[data-act=projects]');
+  assert.ok(!projectPin.hidden);
+  assert.equal(projectPin.textContent.trim(), '项目展示');
+  assert.match(projectPin.style.transform, /translate/);
+  await click('.pin[data-act=projects]');
+  assert.equal(dlg.dataset.view, 'projects');
+  assert.equal($('#panel-title').textContent, '项目展示');
+  assert.deepEqual(
+    [...document.querySelectorAll('#projects a')].map((a) => a.href),
+    frames.map((a) => a.href),
+  );
+  await click('.close');
+  checkOverview();
   assert.equal(names.length, 3);
   for (const [row, groups] of library.all.entries()) {
     await click('.shelf-signs [data-act=row' + row + ']');
@@ -676,6 +747,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('book');
   frame(3200);
   frame(3850);
+  assert.equal(Number(dlg.style.getPropertyValue('--desk-ink')), 0);
+  frame(3980);
   const ink = Number(dlg.style.getPropertyValue('--desk-ink'));
   assert.ok(ink > 0 && ink < 1);
   assert.match(dlg.style.getPropertyValue('--desk-projection'), /scale/);
@@ -773,7 +846,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.home-base');
   assert.ok($('.room').classList.contains('approaching'));
   checkReturn(12830, mapView, 540);
-  assert.ok(frames.every((link) => !link.hidden));
+  assert.equal(visibleProjects().length, 3);
   assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
@@ -798,9 +871,15 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.tool[data-act=lamp]');
   assert.ok(!document.documentElement.classList.contains('night'));
   frame(16900);
+  reduced = false;
+  await click('.rack-next');
+  frame(17000);
+  assert.equal(visibleProjects().length, 0);
+  for (const time of [17100, 17200, 17300, 17400]) frame(time);
+  assert.deepEqual(visibleProjects(), [1, 2, 3]);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, desk inscription, GitHub and custom project frames, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

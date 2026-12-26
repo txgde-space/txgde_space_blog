@@ -1,4 +1,4 @@
-import { drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
+import { drawFrame, drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
 import { handAngles, uptime } from './time.ts';
@@ -781,6 +781,8 @@ export class Library {
   friendCount: number;
   verticalMap = false;
   projects: Frame[] = [];
+  rackPosition = 0;
+  projectArrows: { x: number; y: number; w: number; h: number }[] = [];
   projectSlots: { x: number; y: number; w: number; h: number }[] = [];
   desk?: DeskPose;
   terrain() {
@@ -1059,30 +1061,47 @@ export class Library {
       chart.hit('notice', panelRow.x, panelRow.y, tile * 2, tile);
     }
     this.projectSlots = [];
+    this.projectArrows = [];
     if (this.projects.length) {
-      layer(1.1);
+      const rack = layer(1.1);
       const left = rackLeft(this.projects.length);
-      const rackWidth = tile * this.projects.length;
-      sprite(
-        'rack' + night,
-        (rackWidth + 12) * 3,
-        192,
-        (p) => {
-          p.scale(3, 3);
-          p.translate(6, 2);
-          drawRack(p, this.projects, night);
-        },
-        left - 6,
-        rackTop - 2,
-        3,
-      );
+      rack.hit('projects', left, rackTop, Math.min(3, this.projects.length) * tile, rackHeight);
+      c.save();
+      c.translate(left, rackTop);
+      const {
+        margin,
+        pitch,
+        scale: frameScale,
+        visible,
+      } = drawRack(c, this.projects.length, this.rackPosition, night, (index) => {
+        sprite(
+          'frame' + index + night,
+          tile * 3,
+          rackHeight * 3,
+          (p) => {
+            p.scale(3, 3);
+            drawFrame(p, this.projects[index], night);
+          },
+          0,
+          0,
+          3,
+        );
+      });
       const { a, d, e, f } = c.getTransform();
-      this.projectSlots = this.projects.map((_, i) => ({
-        x: e + (left + i * tile + 3) * a,
-        y: f + rackTop * d,
-        w: (tile - 6) * a,
-        h: rackHeight * d,
+      if (margin)
+        this.projectArrows = [-3, 3 * tile - margin - 1].map((x) => ({
+          x: e + x * a,
+          y: f + 10 * d,
+          w: (margin + 4) * a,
+          h: 34 * d,
+        }));
+      this.projectSlots = Array.from({ length: visible }, (_, i) => ({
+        x: e + (margin + i * pitch + 3 * frameScale) * a,
+        y: f + 49 * (1 - frameScale) * d,
+        w: (tile - 6) * frameScale * a,
+        h: rackHeight * frameScale * d,
       }));
+      c.restore();
     }
     layer(1.28);
     sprite(

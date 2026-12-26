@@ -1,5 +1,5 @@
 import { inscription } from './runes.ts';
-import type { Opening } from './opening.ts';
+import { pageTurns, type Opening } from './opening.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
@@ -47,7 +47,8 @@ export function deskPose(w: number, h: number, scale: number, x: number, y: numb
     flat,
     transform,
     dim: 0.56 * smooth(t, 0.25, 0.84),
-    ink: smooth(t, 0.57, 0.81),
+    turns: pageTurns(t, 5, 0.3, 0.055, 0.28),
+    ink: smooth(t, 0.78, 0.93),
   };
 }
 export type DeskPose = ReturnType<typeof deskPose>;
@@ -127,7 +128,57 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
       fill('#a3242e', edge(0.83, 0), edge(0.93, 0), edge(0.93, 0.26), edge(0.88, 0.2), edge(0.83, 0.26));
       continue;
     }
-    inscription(patch, night);
+    if (!pose.turns[0]) {
+      inscription(patch, night);
+      continue;
+    }
+    // Draw the outer leaves first, then those rising nearer the viewer.
+    // Keep one settled leaf over the illustration until the directory takes over.
+    const sheets = pose.turns
+      .map((turn, index) => ({ turn, index }))
+      .filter(({ turn, index }) => turn > 0 && (turn < 1 || index === 0))
+      .sort((a, b) => Math.abs(b.turn - 0.5) - Math.abs(a.turn - 0.5));
+    for (const { turn, index } of sheets) {
+      c.globalAlpha = opacity;
+      const angle = Math.PI * turn;
+      const lift = Math.sin(angle);
+      const page = (u: number, v: number): Point => {
+        const [x, y] = edge(u, v);
+        const a = angle - 0.68 * lift * (1 - u);
+        const z = Math.sin(a) * u;
+        const depth = 1 / (1 - z * 0.14);
+        const width = mix(1, left / right, smooth(turn, 0.39, 0.63));
+        return [x * Math.cos(a) * width * depth, (y - z * 6) * depth];
+      };
+      // The projected shadow moves across both stationary pages.
+      const shadowSide = Math.cos(angle);
+      const reach = (shadowSide > 0 ? right : left) * shadowSide;
+      const shade = c.createLinearGradient(0, 0, reach || 1, 0);
+      shade.addColorStop(0, '#170914aa');
+      shade.addColorStop(1, '#17091418');
+      c.fillStyle = shade;
+      c.globalAlpha = opacity * lift * 0.62;
+      c.fillRect(0, -55, reach, 110);
+      c.globalAlpha = opacity;
+      const band = (u: number, v: number, w: number, h: number, color: string) =>
+        fill(color, page(u, v), page(u + w, v), page(u + w, v + h), page(u, v + h));
+      for (let j = 0; j < 32; j++) {
+        const u = j / 32;
+        const shade = lift * (0.5 + 0.5 * Math.cos(4.8 * u + angle));
+        const tint = night
+          ? 'rgb(' + Math.round(53 + shade * 46) + ',' + Math.round(39 + shade * 28) + ',42)'
+          : 'rgb(255,' + Math.round(233 - shade * 56) + ',' + Math.round(184 - shade * 82) + ')';
+        band(u, 0, 1 / 32 + 0.9 / right, 1, tint);
+      }
+      band(0.984, 0, 0.016, 1, brass);
+      if (index === 0 && turn < 0.51) {
+        c.globalAlpha = opacity * (1 - smooth(turn, 0.4, 0.51));
+        inscription(band, night);
+      } else {
+        c.globalAlpha = opacity * 0.46 * smooth(Math.abs(turn - 0.5), 0.02, 0.19) * (1 - pose.ink);
+        for (let j = 0; j < 6; j++) band(0.18, 0.21 + j * 0.104, j === 5 ? 0.32 : 0.65, 0.016, brass);
+      }
+    }
   }
   c.restore();
 }

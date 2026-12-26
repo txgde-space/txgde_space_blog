@@ -31,12 +31,12 @@ export default defineCraftConfig({
 | 配置 | 作用 |
 | --- | --- |
 | `site` | `title` 同时用于窗口标题与书房招牌。可设 `description`、`lang`、`favicon`。lang 设置页面语言标记，界面文案为简体中文。 |
-| `projects` | 在地图上方展示一至三个项目，可手选或从 GitHub 获取。 |
+| `projects` | 地图上方的展示架每次显示最多三个项目，可手选或从 GitHub 获取。 |
 | `siteInfo` | 在地图下显示木牌，可配置建站时间、访问统计与备案链接。删除此项可隐藏木牌。 |
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |
 | `navigation` | `rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
-| `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
+| `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，展示框需要项目数据，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
 | `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。`parallax` 控制鼠标视差。`linkBar` 控制底部链接，`pins` 控制场景标牌。用 `labels: { book: '目录' }` 改显示文字。 |
 | `friends` | 每项为 `{ name, link, avatar?, description? }`。以作者头像为中心，向每个好友地标单独连线。未设置头像时回退到站点图标或首字。所有地标都在同一张可缩放的地图上。 |
 | `music` | 配置 `api` 后显示唱片机。`volume` 范围 0–1，`loop` 控制歌单循环。`features.music: false` 可强制隐藏。 |
@@ -48,8 +48,9 @@ export default defineCraftConfig({
 | compass | 随机读一篇 | clock | 阅读足迹 |
 | letter | 关于、社交与订阅 | music | 唱片机 |
 | search | 桌面放大镜与 / 快捷键 | notice | 站点信息 |
+| projects | 项目展示架和完整列表 | | |
 
-桌书左页是一幅小屋插画，右页是 `src/craft/runes.ts` 绘制的像素符文。点击后镜头沿书页推近最新文章目录。桌书的排版和镜头投影在 `src/craft/desk-book.ts` 中维护。点击书脊时，对应的书会从原位置抽出，转向读者并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
+桌书左页是一幅小屋插画，右页是 `src/craft/runes.ts` 绘制的像素符文。点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。关闭时沿原路翻回。桌书的排版和镜头投影在 `src/craft/desk-book.ts` 中维护。点击书脊时，对应的书会从原位置抽出，转向读者并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
 
 阅读和查看地图时镜头停在近景，关闭面板后自动回到全景。手动缩放后可点「全景」或按 Esc 复位。关闭书籍时，书架上的书放回原位，桌面上的书随镜头缩回原位。地图打开后会自动取景以显示全部友链。双指捏合或按住 Ctrl 滚动鼠标滚轮可缩放地图，拖动可平移，点「全图」复位。
 
@@ -72,14 +73,17 @@ projects: {
 },
 ```
 
-图标可用 `book`、`prism`、`circuit`、`block`、`compass`、`beacon`、`ore` 和 `portal`。省略图标时按位置分配。
+点「项目展示」可一次查看全部项目。标牌由 `scene.pins` 中的 `projects` 控制。展示架一次最多显示三个项目。超过三个时可点两侧箭头逐个循环切换，默认停留六秒后自动滑到下一个项目。鼠标悬停或键盘聚焦时暂停，启用系统减少动态效果时只能手动切换。`interval` 以秒为单位，设为 `0` 可关闭自动切换。`limit` 控制参与轮播的项目总数，手动列表默认全部参与。
 
-如需自动更新，把整个 `projects` 改成下列配置并替换用户名。构建时从 GitHub 获取最近推送的 100 个公开仓库，跳过 Fork 和已归档仓库，再选前 `limit` 个，默认三个。静态页面随下次构建更新，访客无需访问 API。若提供 `fallback`，同一网址的项目沿用这里的图标和短名，请求失败时直接使用该列表。只要配置了 `items`，就优先按手动列表显示并跳过网络请求。
+图标可用 `book`、`prism`、`circuit`、`clock`、`block`、`compass`、`beacon`、`ore` 和 `portal`。省略图标时按位置分配。
+
+如需自动更新，把整个 `projects` 改成下列配置并替换用户名。构建时从 GitHub 获取最近推送的 100 个公开仓库，跳过 Fork 和已归档仓库，再选前 `limit` 个，默认八个。静态页面随下次构建更新，访客无需访问 API。若提供 `fallback`，同一网址的项目沿用这里的图标和短名，请求失败时直接使用该列表。只要配置了 `items`，就优先按手动列表显示并跳过网络请求。
 
 ```ts
 projects: {
   github: 'your-account',
-  limit: 2,
+  limit: 8,
+  interval: 6,
   fallback: [
     { name: 'notes', label: '笔记', url: 'https://github.com/your-account/notes', icon: 'book' },
   ],
