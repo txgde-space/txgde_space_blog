@@ -565,12 +565,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     const start = splash.toBuffer('image/png');
     layoutWidth = 420;
     raf(600);
+    assert.equal($('#generation').getAttribute('aria-valuenow'), '52');
     assert.equal(loadingCanvas.width, 420);
     assert.equal(canvas.width, 420);
     layoutWidth = 1280;
     assert.ok(!start.equals(splash.toBuffer('image/png')));
     assert.ok(shell.hasAttribute('inert'));
     raf(1050);
+    assert.equal($('#generation').getAttribute('aria-valuenow'), '100');
     assert.equal(loadingCanvas.width, 1280);
     assert.ok(shell.hasAttribute('inert'));
     raf(1200);

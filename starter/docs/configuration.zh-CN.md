@@ -57,7 +57,7 @@ export default {
 
 - `lighting`：可选 `'day'`、`'night'` 或 `'auto'`。`'auto'` 在首次打开时跟随系统深浅色，读者手动点过右上角的灯之后，以读者的选择为准。切到夜晚会点亮灯笼和蜡烛，阅读面板也会跟着变成深色。
 - `mobileLandscape` 默认为 `true`。竖屏触控设备宽度不超过 600 CSS 像素时，加载画面、书房、弹窗和触控坐标一起旋转，即使关闭自动旋转也能横屏使用。屏幕已横放时不会再旋转。设为 `false` 可跟随窗口方向。独立文章页仍按窗口宽度排版。
-- `loading` 与 `parallax`：`loading: false` 可跳过开场的“世界生成”加载画面；`parallax`（默认 `true`）控制鼠标移动时的画面视差。
+- `loading` 与 `parallax`：`loading: false` 可跳过开场的“世界生成”加载画面；`parallax`（默认 `true`）控制鼠标移动时的画面视差。 开场动画在当天选中的窗景上从中心逐块生成地形，百分比按已完成的区块计算。系统开启减少动态效果时自动跳过动画。
 - `pins`、`toolbar` 与 `labels`：`pins` 和 `toolbar` 接收组件 ID 数组，显式写出时会覆盖默认的标牌和右上角按钮顺序。`labels` 用来改界面上的文字（例如 `labels: { book: '目录' }`；`labels.map` 会同时改掉地图标牌、悬停提示和面板标题，默认是 `Steves & Alexs`）。
 - `linkBar` 与 `hotbar`：底部默认是一排外链图标（`linkBar`）；如果显式配了 `scene.hotbar`（组件 ID 数组），就会换回旧版的道具快捷栏并开启数字键切换。
 

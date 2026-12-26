@@ -57,7 +57,7 @@ Common `scene` options:
 
 - `lighting`: `'day'`, `'night'`, or `'auto'`. `'auto'` follows the OS color scheme on first visit; once a visitor clicks the lamp button, their choice is saved and takes priority. Night mode lights up lanterns and candles and switches the reader panel to a dark palette.
 - `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the room, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
-- `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax.
+- `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax. The opening animation fills a pixel grid from the center over the selected landscape. The percentage tracks the completed tiles. Reduced motion skips this animation.
 - `pins`, `toolbar` & `labels`: Pass an array of component IDs to `pins` or `toolbar` to override which floating labels or top-right buttons appear and in what order. Use `labels` to rename UI text by ID (e.g., `labels: { book: 'Index' }`; `labels.map` changes the friend map pin, tooltip, and panel heading, defaulting to `'Steves & Alexs'`).
 - `linkBar` & `hotbar`: The bottom bar shows external links (`linkBar`) by default. Setting `scene.hotbar` (an array of component IDs) swaps it back to the legacy item hotbar with `1`–`9` number shortcuts.
 

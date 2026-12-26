@@ -95,7 +95,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       {navigation.rss && <a href={navigation.rss}>RSS</a>}
     </noscript>
     {theme.loading && (
-      <div id="generation" role="status" aria-label="正在生成世界">
+      <div id="generation" role="progressbar" aria-valuenow="0" aria-label="正在生成世界">
         <span aria-hidden="true"></span>
         <canvas aria-hidden="true" hidden></canvas>
       </div>
