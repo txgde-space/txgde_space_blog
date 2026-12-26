@@ -29,7 +29,9 @@ export default {
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
   // 组件目录自动发现，例如 features: { cat: false }，components: { pot: { offset: [5, 0] } }
   features: {},
-  components: {},
+  components: {
+    tilt: { settings: { defaultOn: true } }, // 首次访问的默认值，读者可通过手机图标切换
+  },
   scene: {
     // 可固定为 'valley' | 'cherry' | 'snow' | 'coast'，或传入数组限定随机范围
     window: 'random',

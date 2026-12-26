@@ -26,7 +26,11 @@ export default {
   label: '倾斜视差',
   toolbar: 4,
   available: (config) => config.scene?.parallax !== false,
-  setup({ state }) {
+  validate({ defaultOn }) {
+    if (defaultOn !== undefined && typeof defaultOn !== 'boolean')
+      throw Error('tilt.settings.defaultOn 需要布尔值');
+  },
+  setup({ state, settings }) {
     const buttons = [...document.querySelectorAll<HTMLElement>('[data-act=tilt]')];
     const sensor = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
       requestPermission?: () => Promise<string>;
@@ -40,12 +44,18 @@ export default {
     let reference: ReturnType<typeof projection> | undefined;
     let angle: number | undefined;
     let granted = supported && !sensor.requestPermission;
-    let enabled = true;
+    let enabled = settings.defaultOn !== false;
     try {
-      enabled = localStorage.getItem('craft:tilt') !== 'off';
+      const saved = localStorage.getItem('craft:tilt');
+      if (saved === 'on' || saved === 'off') enabled = saved === 'on';
     } catch {}
     function read({ beta, gamma }: DeviceOrientationEvent) {
       if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+      // An already authorized browser may deliver events without another prompt.
+      if (!granted) {
+        granted = true;
+        for (const button of buttons) button.setAttribute('aria-pressed', 'true');
+      }
       const next =
         (window.screen.orientation?.angle ?? window.orientation ?? 0) +
         (document.body.hasAttribute('data-rotated') ? 90 : 0);
@@ -64,7 +74,7 @@ export default {
       reference = undefined;
       state.tilt = undefined;
       if (!supported) return;
-      if (active && !document.hidden) window.addEventListener('deviceorientation', read);
+      if (visible && enabled && !document.hidden) window.addEventListener('deviceorientation', read);
       else window.removeEventListener('deviceorientation', read);
     }
     sync();
@@ -76,7 +86,11 @@ export default {
         try {
           granted = (await sensor.requestPermission?.()) === 'granted';
         } catch {}
-        if (!granted) return tell(t('未获得设备方向权限，仍可用双指缩放。'));
+        if (!granted) {
+          enabled = false;
+          sync();
+          return tell(t('未获得设备方向权限，仍可用双指缩放。'));
+        }
         enabled = true;
       } else enabled = !enabled;
       sync();

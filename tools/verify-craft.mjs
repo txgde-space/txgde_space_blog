@@ -45,6 +45,10 @@ const site = { title: 'Lake', url: 'https://example.org' };
   assert.ok(defineCraftConfig({ site }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, scene: { parallax: false } }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, features: { tilt: false } }).enabled.includes('tilt'));
+  const tiltConfig = (defaultOn) =>
+    defineCraftConfig({ site, components: { tilt: { settings: { defaultOn } } } });
+  assert.ok(tiltConfig(false).enabled.includes('tilt'));
+  assert.throws(() => tiltConfig('off'), /defaultOn/);
   const pool = (window) => defineCraftConfig({ site, scene: { window } }).options.windows;
   assert.deepEqual(pool('random'), Object.keys(scenery));
   const ids = pool('random');
@@ -1247,7 +1251,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   // A denied permission must leave touch navigation intact. No prompt on load.
   if (source === html) {
     const tilt = $('header [data-act=tilt]');
-    assert.ok(!tilt.hidden && !direction && !asked);
+    assert.ok(!tilt.hidden && direction && !asked);
     await click('header [data-act=tilt]');
     assert.equal(asked, 1);
     assert.ok(!direction && tilt.getAttribute('aria-pressed') === 'false');
