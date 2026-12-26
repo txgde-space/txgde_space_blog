@@ -1,6 +1,6 @@
 // Square, 16-texel blocks. The sign fills two blocks and the lamp sits in a third.
 export const tile = 48;
-export const panelRow = { x: 482, y: 140 };
+export const panelRow = { x: 482, y: 192 };
 type Ctx = CanvasRenderingContext2D;
 function block(c: Ctx, x: number, y: number, log = false) {
   const colors = log
@@ -43,7 +43,7 @@ function block(c: Ctx, x: number, y: number, log = false) {
   }
 }
 export function timberWall(c: Ctx) {
-  for (let y = panelRow.y - 5 * tile; y < 430; y += tile) {
+  for (let y = panelRow.y - 6 * tile; y < 430; y += tile) {
     for (let x = panelRow.x - 13 * tile; x < 770; x += tile) block(c, x, y);
     for (const x of [-41, 155, 434, 626]) block(c, x, y, true);
   }

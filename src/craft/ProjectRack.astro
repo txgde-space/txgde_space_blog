@@ -1,0 +1,68 @@
+---
+import { resolveProjects, type Projects } from './projects';
+interface Props {
+  config?: Projects;
+}
+const projects = await resolveProjects(Astro.props.config);
+---
+
+{projects.length > 0 && (
+  <nav class="project-rack" aria-label="项目展示框">
+    {projects.map(({ name, label, url, icon, description }, i) => (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+        data-icon={icon ?? ['book', 'prism', 'circuit'][i]}
+        data-label={label ?? name}
+        aria-label={name + '（新窗口打开）'}
+      >
+        <span>
+          <b>{name} ↗</b>
+          {description && <small>{description}</small>}
+        </span>
+      </a>
+    ))}
+  </nav>
+)}
+<style>
+  .project-rack a {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+  .project-rack a:is(:hover, :focus-visible) {
+    outline: 2px solid var(--honey);
+    box-shadow: inset 0 0 0 2px #fff9ad77;
+    z-index: 3;
+  }
+  .project-rack span {
+    display: none;
+    position: absolute;
+    pointer-events: none;
+    left: var(--tip-x, 50%);
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(250px, 74vw);
+    background: #201527f7;
+    box-shadow:
+      0 0 0 2px #140e1c,
+      inset 0 0 0 2px #704988;
+    padding: 10px 14px;
+    color: #ffdc88;
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .project-rack small {
+    color: #eadbc5;
+    display: block;
+    margin-top: 3px;
+  }
+  .project-rack a:is(:hover, :focus-visible) span {
+    display: block;
+  }
+</style>

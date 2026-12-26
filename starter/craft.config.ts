@@ -10,6 +10,13 @@ export default defineCraftConfig({
   },
   // 示例建站时间。部署前替换为自己的时间或删除 siteInfo。
   siteInfo: { since: '2026-01-01T00:00:00+08:00' },
+  // 自选项目。也可以将 items 换成 github: '你的用户名'，构建时更新。
+  projects: {
+    items: [
+      { name: '湖畔手记', label: '湖畔手记', url: '/posts/', icon: 'book' },
+      { name: '订阅更新', label: '订阅更新', url: '/rss.xml', icon: 'beacon' },
+    ],
+  },
   profile: {
     name: '湖畔旅人',
     avatar: '/leaf.svg',

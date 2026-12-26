@@ -58,7 +58,7 @@ function patch(c: Ctx, s: Surface, u: number, v: number, w: number, h: number, c
   shape(c, color, s(u, v), s(u + w, v), s(u + w, v + h), s(u, v + h));
 }
 // The miniature, its hit area and camera share the same world coordinates.
-export const wallMap = { x: 508, y: 66, w: 100, h: 62 };
+export const wallMap = { x: 504, y: 119, w: 100, h: 62 };
 
 export function chartSize(width: number, height: number) {
   const vertical = width < 720 && height >= width;

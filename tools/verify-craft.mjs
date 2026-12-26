@@ -3,8 +3,10 @@ import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+import { resolveProjects } from '../src/craft/projects.ts';
+import { inscription } from '../src/craft/runes.ts';
 import { handAngles, uptime } from '../src/craft/time.ts';
-import { deskPose, drawDeskBook, previewRows } from '../src/craft/desk-book.ts';
+import { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
 import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
@@ -167,18 +169,47 @@ assert.deepEqual(
   }
 }
 
+const manual = [{ name: 'Quartz', url: 'https://github.com/Lake/Quartz', icon: 'prism', label: '水晶' }];
+let requestsMade = 0;
+const github = async (url) => {
+  requestsMade++;
+  assert.equal(new URL(url).searchParams.get('sort'), 'pushed');
+  return Response.json([
+    { name: 'Fork', fork: true },
+    { name: 'Old', archived: true },
+    { name: 'Private', private: true },
+    { name: 'Quartz' },
+    { name: 'Lake' },
+    { name: 'Forest' },
+  ]);
+};
+assert.deepEqual(await resolveProjects(undefined, github), []);
+assert.deepEqual(await resolveProjects({ github: 'Lake', items: manual }, github), manual);
+assert.equal(requestsMade, 0);
+const latest = await resolveProjects({ github: 'Lake', limit: 2, fallback: manual }, github);
+assert.equal(requestsMade, 1);
+assert.deepEqual(latest[0], manual[0]);
+assert.deepEqual(
+  latest.map((p) => p.name),
+  ['Quartz', 'Lake'],
+);
+assert.equal(latest[1].url, 'https://github.com/Lake/Lake');
+await assert.rejects(resolveProjects({ items: [{ name: 'invalid', url: 'javascript:void(0)' }] }));
+await assert.rejects(resolveProjects({ github: 'invalid/name' }));
+await assert.rejects(resolveProjects({ limit: 4 }));
+for (const night of [true, false]) {
+  let marks = 0;
+  inscription((x, y, w, h) => {
+    marks++;
+    assert.ok(x > 0 && y > 0 && x + w < 1 && y + h < 1);
+  }, night);
+  assert.ok(marks > 100);
+}
 const sceneOptions = theme.options;
 const room = new Library(createCanvas, library.bindings, sceneOptions.enabled);
+room.projects = theme.projects.fallback;
 const page = createCanvas(640, 360);
 const ctx = page.getContext('2d');
-room.latest = previewRows(ctx, entries, sceneOptions.perPage);
-assert.equal(room.latest.length, Math.min(4, sceneOptions.perPage));
-assert.deepEqual(previewRows(ctx, [], 6), []);
-assert.deepEqual(previewRows(ctx, [{ title: '静态博客' }, { title: '夜间阅读' }], 1), [['静态博客']]);
-for (const [i, lines] of room.latest.entries()) {
-  assert.ok(lines.length > 0 && lines.length <= 2);
-  assert.ok(entries[i].title.replace(/\s/g, '').startsWith(lines.join('').replace(/[\s…]/g, '')));
-}
 for (const [w, h, ratio] of [
   [1280, 720, 1],
   [780, 1688, 2],
@@ -194,7 +225,7 @@ for (const [w, h, ratio] of [
 const mini = deskPose(640, 360, 1, 316, 270);
 function paperBrightness(night, pose) {
   ctx.clearRect(0, 0, page.width, page.height);
-  drawDeskBook(ctx, pose, night, 0, room.latest);
+  drawDeskBook(ctx, pose, night, 0);
   return brightness(page);
 }
 const lightBook = paperBrightness(false, mini);
@@ -213,6 +244,23 @@ playerRoom.draw(
   names,
 );
 assert.ok(playerRoom.hits.some((h) => h.id === 'music'));
+assert.deepEqual(playerRoom.projectSlots, []);
+for (const [width, height, pan] of [
+  [1280, 720, 0],
+  [390, 844, 220],
+]) {
+  const surface = createCanvas(width, height);
+  for (const mx of [-1, 0, 1]) {
+    room.draw(surface.getContext('2d'), { ...initial(), mx, pan }, width, height, names);
+    const chart = room.hits.find((h) => h.id === 'map'),
+      sign = room.hits.find((h) => h.id === 'notice');
+    assert.equal(room.projectSlots.length, 3);
+    assert.ok(chart.y + chart.h < sign.y);
+    for (const slot of room.projectSlots) {
+      assert.ok(slot.x >= 0 && slot.x + slot.w <= width && slot.y + slot.h < chart.y);
+    }
+  }
+}
 for (const [w, h] of [
   [1280, 720],
   [1440, 900],
@@ -333,6 +381,15 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     : module.textContent;
   new Function(...Object.keys(env), script)(...Object.values(env));
   frame(100);
+  const frames = [...document.querySelectorAll('.project-rack a')];
+  assert.equal(frames.length, 3);
+  for (const frame of frames) {
+    assert.ok(!frame.hidden && frame.dataset.label && frame.dataset.icon);
+    assert.ok(frame.href.startsWith('https://github.com/txgde-space/'));
+    assert.equal(frame.target, '_blank');
+    assert.match(frame.style.transform, /translate/);
+    assert.ok(frame.querySelector('b').textContent.includes(frame.href.split('/').at(-1)));
+  }
   const flush = () => new Promise((r) => setImmediate(r));
   const click = async (selector) => {
     $(selector).click();
@@ -710,11 +767,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(dlg.dataset.view, 'friends');
   assert.ok(dlg.open);
   assert.ok(parseFloat(dlg.style.getPropertyValue('--chart-width')) > 900);
+  assert.ok(frames.every((link) => link.hidden));
   const mapView = shelfPose();
   assert.notDeepEqual(mapView, initialPose);
   await click('.home-base');
   assert.ok($('.room').classList.contains('approaching'));
   checkReturn(12830, mapView, 540);
+  assert.ok(frames.every((link) => !link.hidden));
   assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
@@ -742,6 +801,6 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, desk preview, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, desk inscription, GitHub and custom project frames, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

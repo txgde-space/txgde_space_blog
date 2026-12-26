@@ -8,6 +8,34 @@ export default defineCraftConfig({
     lang: 'zh-CN',
     favicon: '/cat.svg',
   },
+  projects: {
+    github: 'txgde-space',
+    limit: 3,
+    // 将 fallback 改为 items 即可固定展示内容和顺序，跳过 GitHub 请求。
+    fallback: [
+      {
+        name: 'txgde_space_blog',
+        label: '博客源码',
+        icon: 'book',
+        url: 'https://github.com/txgde-space/txgde_space_blog',
+        description: '个人博客的文章和站点源码。',
+      },
+      {
+        name: 'Aquasim-visual-web',
+        label: '水下仿真',
+        icon: 'prism',
+        url: 'https://github.com/txgde-space/Aquasim-visual-web',
+        description: 'Aqua-Sim / ns-3 水声网络仿真的可视化与回放。',
+      },
+      {
+        name: 'serial_debug_tool',
+        label: '串口调试',
+        icon: 'circuit',
+        url: 'https://github.com/txgde-space/serial_debug_tool',
+        description: '用 SwiftUI 和 AppKit 编写的 macOS 串口调试工具。',
+      },
+    ],
+  },
   siteInfo: {
     since: '2021-10-17T11:45:14+08:00',
     counter: 'vercount',

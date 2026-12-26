@@ -1,3 +1,4 @@
+import type { Projects } from './projects';
 export const tools = {
   shelf: '书架',
   archive: '归档',
@@ -21,6 +22,7 @@ export type Track = { title: string; src: string; artist?: string };
 export type Friend = { name: string; link: string; avatar?: string; description?: string };
 export type CraftConfig = {
   site: { title: string; url: string; description?: string; lang?: string; favicon?: string };
+  projects?: Projects;
   siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
   navigation?: { exchange?: string; rss?: string; links?: Link[] };
@@ -113,6 +115,7 @@ export function defineCraftConfig(input: CraftConfig) {
     site: { lang: 'zh-CN', ...site },
     profile,
     siteInfo: input.siteInfo,
+    projects: input.projects,
     navigation: navigation ?? {},
     friends: input.friends ?? [],
     enabled,

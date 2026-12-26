@@ -1,4 +1,4 @@
-import type { Entry } from './catalog.ts';
+import { inscription } from './runes.ts';
 import type { Opening } from './opening.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -7,42 +7,6 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 function smooth(n: number, from: number, to: number) {
   const t = Math.max(0, Math.min(1, (n - from) / (to - from)));
   return t * t * (3 - 2 * t);
-}
-
-// The miniature uses the first few entries of the same page as the reader.
-// Wrap by measured glyph width once, never rewrite a post title in the feed.
-export function previewRows(c: Ctx, entries: Entry[], perPage: number) {
-  c.save();
-  c.font = '600 16px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
-  const rows = entries.slice(0, Math.min(4, perPage)).map(({ title }) => {
-    const width = (s: string) => c.measureText(s).width;
-    if (width(title) <= 248) return [title];
-    // Balance short second lines and prefer to keep a Latin word or filename together.
-    const chars = Array.from(title.slice(0, 256));
-    let split = 1,
-      best = Infinity;
-    for (let i = 1; i < chars.length; i++) {
-      const first = width(chars.slice(0, i).join(''));
-      if (first > 240) break;
-      const rest = width(chars.slice(i).join(''));
-      const word = /[a-z0-9_.]/i.test(chars[i - 1]) && /[a-z0-9_.]/i.test(chars[i]);
-      const insidePhrase = /[一-龥]/.test(chars[i - 1]) && /[一-龥]/.test(chars[i]);
-      const score =
-        Math.abs(first - rest) + (word ? 125 : insidePhrase ? 62 : 0) + Math.max(0, rest - 265) * 2;
-      if (score < best) {
-        best = score;
-        split = i;
-      }
-    }
-    const rest = chars.slice(split);
-    if (width(rest.join('')) > 265) {
-      while (rest.length && width(rest.join('') + '…') > 240) rest.pop();
-      rest.push('…');
-    }
-    return [chars.slice(0, split).join('').trimEnd(), rest.join('').trimStart()];
-  });
-  c.restore();
-  return rows;
 }
 
 // Project the two leaves all the way from tabletop to the responsive listing.
@@ -88,12 +52,10 @@ export function deskPose(w: number, h: number, scale: number, x: number, y: numb
 }
 export type DeskPose = ReturnType<typeof deskPose>;
 
-export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number, rows: string[][]) {
+export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number) {
   const { hinge, cy, height, flat, left, right } = pose;
   const tilt = 1 - flat;
   const brass = night ? '#c88e50' : '#c38238';
-  const ink = night ? '#f0debf' : '#592c1c';
-  const accent = night ? '#ffcf84' : '#952f1a';
   function fill(color: string, ...pts: Point[]) {
     c.fillStyle = color;
     c.beginPath();
@@ -144,7 +106,7 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number,
     patch(0.97, 0, 0.03, 1, night ? '#251b22' : '#e7b165');
     c.globalAlpha = opacity * (1 - smooth(pose.ink, 0, 0.64));
     if (side < 0) {
-      // A small illuminated frontispiece opposite the newest titles.
+      // A small illuminated frontispiece opposite the inscription.
       patch(0.16, 0.14, 0.66, 0.48, brass);
       patch(0.18, 0.17, 0.62, 0.42, night ? '#49537a' : '#73b8c4');
       patch(0.57, 0.23, 0.12, 0.13, night ? '#d7e6ff' : '#fff29e');
@@ -165,29 +127,7 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number,
       fill('#a3242e', edge(0.83, 0), edge(0.93, 0), edge(0.93, 0.26), edge(0.88, 0.2), edge(0.83, 0.26));
       continue;
     }
-    // Project each baseline onto the page so the text follows the camera.
-    const text = (s: string, u: number, v: number, length: number, size: number, color: string) => {
-      const [x, y] = edge(u, v),
-        [x2, y2] = edge(u + length, v),
-        [x3, y3] = edge(u, v + 0.05);
-      c.save();
-      c.transform((x2 - x) / 226, (y2 - y) / 226, (x3 - x) / 16, (y3 - y) / 16, x, y);
-      c.font = '600 ' + size + 'px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
-      c.textBaseline = 'middle';
-      c.fillStyle = color;
-      c.fillText(s, 0, 0, 226);
-      c.restore();
-    };
-    text('最新文章', 0.31, 0.11, 0.69, 30, accent);
-    patch(0.12, 0.2, 0.77, 0.013, brass);
-    if (!rows.length) text('暂无文章', 0.18, 0.36, 0.72, 18, ink);
-    rows.forEach((lines, i) => {
-      const row = 0.29 + i * 0.175;
-      const y = row + (lines.length === 1 ? 0.032 : 0);
-      text('0' + (i + 1), 0.1, y, 0.77, 17, accent);
-      lines.forEach((line, j) => text(line, 0.21, y + j * 0.067, 0.69, 16, ink));
-      patch(0.11, row + 0.119, 0.78, 0.007, night ? '#966947' : '#c78d56');
-    });
+    inscription(patch, night);
   }
   c.restore();
 }

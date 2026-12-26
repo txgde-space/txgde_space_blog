@@ -31,6 +31,7 @@ export default defineCraftConfig({
 | 配置 | 作用 |
 | --- | --- |
 | `site` | `title` 同时用于窗口标题与书房招牌。可设 `description`、`lang`、`favicon`。lang 设置页面语言标记，界面文案为简体中文。 |
+| `projects` | 在地图上方展示一至三个项目，可手选或从 GitHub 获取。 |
 | `siteInfo` | 在地图下显示木牌，可配置建站时间、访问统计与备案链接。删除此项可隐藏木牌。 |
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |
 | `navigation` | `rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
@@ -48,7 +49,7 @@ export default defineCraftConfig({
 | letter | 关于、社交与订阅 | music | 唱片机 |
 | search | 桌面放大镜与 / 快捷键 | notice | 站点信息 |
 
-桌书按首页顺序自动排入最多四篇最新文章。微缩页上的长标题会折行或省略，点击后镜头沿书页推近完整目录。桌书的排版和镜头投影在 `src/craft/desk-book.ts` 中维护。点击书脊时，对应的书会从原位置抽出，转向读者并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
+桌书左页是一幅小屋插画，右页是 `src/craft/runes.ts` 绘制的像素符文。点击后镜头沿书页推近最新文章目录。桌书的排版和镜头投影在 `src/craft/desk-book.ts` 中维护。点击书脊时，对应的书会从原位置抽出，转向读者并打开。按 Esc 可中止，启用系统减少动态效果时会直接显示目录。
 
 阅读和查看地图时镜头停在近景，关闭面板后自动回到全景。手动缩放后可点「全景」或按 Esc 复位。关闭书籍时，书架上的书放回原位，桌面上的书随镜头缩回原位。地图打开后会自动取景以显示全部友链。双指捏合或按住 Ctrl 滚动鼠标滚轮可缩放地图，拖动可平移，点「全图」复位。
 
@@ -57,6 +58,33 @@ export default defineCraftConfig({
 书房阅读界面左侧按 Markdown 的一级至六级标题生成目录，点标题可跳转到右侧正文的相应章节，滚动时目录会高亮当前章节。窄屏点「目录」展开，选中章节后自动收起。没有小标题时正文占满阅读区。「上一篇」和「下一篇」按当前列表顺序翻阅，悬停或用键盘聚焦可预览标题。
 
 显式设置 `scene.hotbar` 可恢复旧版道具栏和数字快捷键，取代链接栏。点第二层书架木牌浏览全部标签，点放大镜或按 / 搜索，Esc 关闭。读者的足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在座钟中清空。
+
+## 项目展示框
+
+在 `craft.config.ts` 中按顺序填写 `projects.items`。木牌优先显示 `label`，建议用四个汉字以内的短名。悬停或用键盘聚焦时会显示完整名称和简介。点击展示框即可打开对应网址。删除 `projects` 或设置 `items: []` 可隐藏展示架。
+
+```ts
+projects: {
+  items: [
+    { name: 'Lake Journal', label: '湖畔手记', url: '/posts/', icon: 'book', description: '旅行记录与读书笔记' },
+    { name: 'Lake Tools', label: '小工具', url: 'https://example.org/tools/', icon: 'circuit' },
+  ],
+},
+```
+
+图标可用 `book`、`prism`、`circuit`、`block`、`compass`、`beacon`、`ore` 和 `portal`。省略图标时按位置分配。
+
+如需自动更新，把整个 `projects` 改成下列配置并替换用户名。构建时从 GitHub 获取最近推送的 100 个公开仓库，跳过 Fork 和已归档仓库，再选前 `limit` 个，默认三个。静态页面随下次构建更新，访客无需访问 API。若提供 `fallback`，同一网址的项目沿用这里的图标和短名，请求失败时直接使用该列表。只要配置了 `items`，就优先按手动列表显示并跳过网络请求。
+
+```ts
+projects: {
+  github: 'your-account',
+  limit: 2,
+  fallback: [
+    { name: 'notes', label: '笔记', url: 'https://github.com/your-account/notes', icon: 'book' },
+  ],
+},
+```
 
 ## 座钟与站点信息
 

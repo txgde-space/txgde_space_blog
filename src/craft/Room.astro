@@ -10,6 +10,7 @@ import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
 import LinkBelt from './LinkBelt.astro';
 import SiteNotice from './SiteNotice.astro';
+import ProjectRack from './ProjectRack.astro';
 interface Props {
   theme: Theme;
   entries: Entry[];
@@ -72,6 +73,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </button>
         ))}
       </div>
+      <ProjectRack config={theme.projects} />
       <div class="shelf-signs">
         {shelfNames.map((name, i) => (
           <button data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>

@@ -21,6 +21,42 @@ const ink: Record<string, string> = {
   z: '#916543',
 };
 const shapes: Record<string, string[]> = {
+  prism: [
+    '.......kk.......',
+    '......kuuk......',
+    '.....kawuck.....',
+    '....kauuucck....',
+    '...kauuccccdk...',
+    '..kauucccddcdk..',
+    '.kauuccdddcccdk.',
+    'kwwwwuuucccccddk',
+    'kddccuucdccccddk',
+    '.kdccuucccccddk.',
+    '..kdcuuccccddk..',
+    '...kdcuccdddk...',
+    '....kdcudddk....',
+    '.....kdcddk.....',
+    '......kddk......',
+    '.......kk.......',
+  ],
+  circuit: [
+    '................',
+    '...kk..kk..kk...',
+    '...kgkkggkkgk...',
+    '..kggggggggggk..',
+    '.kgkddddddddkgk.',
+    '.kgkdkkrrkkdkgk.',
+    '..gkdkrtttkdkg..',
+    '.kgkdrtwwtrdkgk.',
+    '.kgkdrtwgtrdkgk.',
+    '..gkdkrtttkdkg..',
+    '.kgkdkkrrkkdkgk.',
+    '.kgkddddddddkgk.',
+    '..kggggggggggk..',
+    '...kgkkggkkgk...',
+    '...kk..kk..kk...',
+    '................',
+  ],
   notice: [
     '................',
     '.kkkkkkkkkkkkkk.',
@@ -320,5 +356,16 @@ export function icon(key: string) {
       .map(([color, path]) => '<path fill="' + ink[color] + '" d="' + path + '"/>')
       .join('') +
     '</svg>'
+  );
+}
+
+export function drawItem(c: CanvasRenderingContext2D, key: string, x: number, y: number, size: number) {
+  const rows = Object.hasOwn(shapes, key) ? shapes[key] : shapes.block;
+  rows.forEach((row, j) =>
+    [...row].forEach((pixel, i) => {
+      if (!ink[pixel]) return;
+      c.fillStyle = ink[pixel];
+      c.fillRect(x + i * size, y + j * size, size + 0.15, size + 0.15);
+    }),
   );
 }

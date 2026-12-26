@@ -1,3 +1,4 @@
+import { drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
 import { handAngles, uptime } from './time.ts';
@@ -508,30 +509,6 @@ function cat(c: Ctx, x: number, y: number, t: number, pet: number) {
     rect(c, a - 1, b + 6, 2, 2, '#e43b59');
   }
 }
-function chestFace(c: Ctx, x: number, y: number) {
-  rect(c, x, y, 104, 58, dark);
-  for (let i = 0; i < 4; i++) board(c, x + 3, y + 3 + i * 13, 98, 13, 4, i * 7);
-  for (const i of [4, 86]) {
-    rect(c, x + i, y, 13, 58, dark);
-    rect(c, x + i + 1, y + 2, 11, 53, '#4b3540');
-    rect(c, x + i + 2, y + 2, 3, 53, '#775250');
-    for (const j of [6, 31, 47]) rivet(c, x + i + 5, y + j);
-  }
-  rect(c, x, y + 19, 104, 8, '#1c1220');
-  rect(c, x + 3, y + 20, 98, 1, '#e97e32');
-  rect(c, x + 41, y + 14, 22, 23, dark);
-  rect(c, x + 43, y + 16, 18, 19, gold[2]);
-  rect(c, x + 44, y + 17, 15, 15, gold[4]);
-  rect(c, x + 45, y + 17, 11, 2, gold[5]);
-  rect(c, x + 49, y + 21, 6, 6, dark);
-  rect(c, x + 51, y + 25, 2, 5, dark);
-  for (const i of [1, 90])
-    for (const j of [1, 46]) {
-      rect(c, x + i, y + j, 12, 10, gold[1]);
-      rect(c, x + i, y + j, 11, 7, gold[3]);
-      rivet(c, x + i + 4, y + j + 2);
-    }
-}
 function stillLife(c: Ctx, t: number, lit: boolean) {
   // Inkwell with a diagonally stepped feather.
   rect(c, 410, 281, 32, 4, '#3d191d88');
@@ -803,7 +780,8 @@ export class Library {
   enabled?: Tool[];
   friendCount: number;
   verticalMap = false;
-  latest: string[][] = [];
+  projects: Frame[] = [];
+  projectSlots: { x: number; y: number; w: number; h: number }[] = [];
   desk?: DeskPose;
   terrain() {
     const vertical = this.verticalMap;
@@ -881,7 +859,15 @@ export class Library {
       };
       return { hit, box };
     };
-    const sprite = (key: string, w: number, h: number, paint: (p: Ctx) => void, x = 0, y = 0) => {
+    const sprite = (
+      key: string,
+      w: number,
+      h: number,
+      paint: (p: Ctx) => void,
+      x = 0,
+      y = 0,
+      density = 1,
+    ) => {
       if (!this.cache.has(key)) {
         const surface = this.make(w, h);
         const p = surface.getContext('2d')!;
@@ -889,7 +875,7 @@ export class Library {
         paint(p);
         this.cache.set(key, surface);
       }
-      c.drawImage(this.cache.get(key)!, x, y);
+      c.drawImage(this.cache.get(key)!, x, y, w / density, h / density);
     };
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.imageSmoothingEnabled = false;
@@ -1014,10 +1000,6 @@ export class Library {
     const terrain = this.terrain();
     chartSurface(c, terrain, wallMap.x + 4, wallMap.y + 4, wallMap.w - 8, wallMap.h - 8);
     if (has('map')) chart.hit('map', wallMap.x - 10, wallMap.y - 5, wallMap.w + 20, wallMap.h + 11);
-    const trunk = layer(1.23);
-    trunk.box(495, 206, 104, 58, 47, '#321b24', '#86422a');
-    for (let i = 0; i < 3; i++) board(c, 482 + 5 * i, 198 + 3 * i, 90, 4, 3, i);
-    chestFace(c, 495, 206);
     const sill = layer(1.29);
     sill.box(185, 223, 270, 15, 31, wood[0], wood[4]);
     board(c, 184, 224, 273, 13, 4, 66);
@@ -1076,6 +1058,32 @@ export class Library {
       noticeSign(c, days, night);
       chart.hit('notice', panelRow.x, panelRow.y, tile * 2, tile);
     }
+    this.projectSlots = [];
+    if (this.projects.length) {
+      layer(1.1);
+      const left = rackLeft(this.projects.length);
+      const rackWidth = tile * this.projects.length;
+      sprite(
+        'rack' + night,
+        (rackWidth + 12) * 3,
+        192,
+        (p) => {
+          p.scale(3, 3);
+          p.translate(6, 2);
+          drawRack(p, this.projects, night);
+        },
+        left - 6,
+        rackTop - 2,
+        3,
+      );
+      const { a, d, e, f } = c.getTransform();
+      this.projectSlots = this.projects.map((_, i) => ({
+        x: e + (left + i * tile + 3) * a,
+        y: f + rackTop * d,
+        w: (tile - 6) * a,
+        h: rackHeight * d,
+      }));
+    }
     layer(1.28);
     sprite(
       'canopy' + night,
@@ -1093,7 +1101,7 @@ export class Library {
     if (night) {
       light(c, 204, 109, 118, '#ffa31e77');
       layer(1.23);
-      light(c, lampX, 209, 67, '#ffb54452');
+      light(c, lampX, lampY + 22, 67, '#ffb54452');
     }
     layer(1.68);
     sprite(
@@ -1131,7 +1139,7 @@ export class Library {
     }
     this.desk = undefined;
     if (opening?.source !== 'desk') {
-      drawDeskBook(c, deskPose(width, height, 1, 316, 270), night, mx, this.latest);
+      drawDeskBook(c, deskPose(width, height, 1, 316, 270), night, mx);
     }
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
@@ -1185,7 +1193,7 @@ export class Library {
       // Once the live listing covers it, retire the miniature, including its offscreen leaf.
       c.save();
       c.globalAlpha = Math.max(0, Math.min(1, (0.94 - opening.progress) / 0.12));
-      drawDeskBook(c, pose, night, mx, this.latest);
+      drawDeskBook(c, pose, night, mx);
       c.restore();
     } else if (opening?.source === 'shelf')
       drawOpening(

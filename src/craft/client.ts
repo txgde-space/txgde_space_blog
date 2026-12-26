@@ -1,4 +1,3 @@
-import { previewRows } from './desk-book';
 import { uptime } from './time';
 import { connectOutline } from './outline';
 import {
@@ -40,7 +39,8 @@ const room = new Library(
   options.enabled,
   all('.port').length,
 );
-room.latest = previewRows(c, books, options.perPage);
+const projectLinks = all('.project-rack a');
+room.projects = projectLinks.map((a) => ({ label: a.dataset.label!, icon: a.dataset.icon! }));
 const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
 
@@ -762,6 +762,25 @@ canvas.addEventListener(
 );
 function badges() {
   overview.hidden = !anchored && z === 1 && !destPan;
+  for (const [i, link] of projectLinks.entries()) {
+    const rect = room.projectSlots[i];
+    link.hidden =
+      !rect ||
+      !!flight ||
+      !!anchored ||
+      rect.x + rect.w <= 0 ||
+      rect.x >= canvas.width ||
+      rect.y + rect.h <= 0 ||
+      rect.y >= canvas.height;
+    if (link.hidden) continue;
+    const x = rect.x / ratio,
+      w = rect.w / ratio;
+    link.style.transform = 'translate(' + x + 'px,' + rect.y / ratio + 'px)';
+    link.style.width = w + 'px';
+    link.style.height = rect.h / ratio + 'px';
+    const pad = Math.min(125, 0.37 * innerWidth) + 7;
+    link.style.setProperty('--tip-x', clamp(x + w / 2, pad, innerWidth - pad) - x + 'px');
+  }
   const shelf = room.hits.find((h) => h.id === 'shelf');
   signs.forEach((sign, row) => {
     if (!shelf) {
