@@ -1,0 +1,6 @@
+avatar-craft.png 是博客原头像 avatar.svg 的方块像素风格重绘版，保留了原表情，并增加立体轮廓和天空背景。
+
+原作《Adventurer Neutral》由 Lisa Wischofsky 创作，经 DiceBear 生成原头像。
+https://www.figma.com/community/file/1184595184137881796
+原作采用 CC BY 4.0 许可。
+https://creativecommons.org/licenses/by/4.0/
