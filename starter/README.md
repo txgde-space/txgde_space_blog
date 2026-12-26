@@ -34,7 +34,7 @@ export default defineCraftConfig({
 | `projects` | 地图上方的展示架每次显示最多三个项目，可手选或从 GitHub 获取。 |
 | `siteInfo` | 在地图下显示木牌，可配置建站时间、访问统计与备案链接。删除此项可隐藏木牌。 |
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |
-| `navigation` | `rss` 是订阅地址，设置 `exchange: { email: 'hello@example.org' }` 后，点击「交换友链」会打开预填主题和正文的邮件草稿。可用 `subject` 和 `body` 自定义模板，也可把 `exchange` 设为申请页面的地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
+| `navigation` | `rss` 是订阅地址，设置 `exchange: { email: 'hello@example.org' }` 后，点击「交换友链」会尝试打开预填主题和正文的邮件草稿，同时在地图上展开可复制的模板。可用 `subject` 和 `body` 自定义模板，也可把 `exchange` 设为申请页面的地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
 | `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，展示框需要项目数据，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
 | `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。设置 `loading: false` 可以跳过世界生成动画。`parallax` 控制鼠标视差。`linkBar` 控制底部链接，`pins` 控制场景标牌。用 `labels: { book: '目录' }` 改显示文字。`labels.map` 同时设置地图标牌、悬停提示和标题，默认显示「Steves & Alexs」。 |

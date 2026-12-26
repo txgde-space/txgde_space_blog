@@ -244,7 +244,7 @@ dialog[data-view='friends'] .paper {
     line-height: 1.1;
     padding: 3px 6px;
   }
-  .chart-nav button {
+  .chart-nav > button {
     height: 24px;
     font-size: 16px;
   }
@@ -300,7 +300,7 @@ dialog[data-view='friends'] .paper {
   gap: 4px;
   z-index: 2;
 }
-.chart-nav button,
+.chart-nav > button,
 .chart-nav a.exchange {
   padding: 0 10px;
   min-width: 32px;
@@ -313,15 +313,19 @@ dialog[data-view='friends'] .paper {
   text-shadow: none;
   color: #61331b;
 }
+.chart-nav .mail-template {
+  color: #61331b;
+  white-space: nowrap;
+}
 .chart-nav a.exchange {
   margin-left: 6px;
   font-size: 14px;
 }
-.chart-nav button:disabled {
+.chart-nav > button:disabled {
   opacity: 1;
   color: #ab8869;
 }
-.chart-nav button:enabled:hover,
+.chart-nav > button:enabled:hover,
 .chart-nav a.exchange:hover {
   color: #fff1b5;
   background: #763d26;
@@ -361,7 +365,7 @@ dialog[data-view='friends'] .paper {
   .chart-nav {
     bottom: 10px;
   }
-  .chart-nav button,
+  .chart-nav > button,
   .chart-nav a.exchange {
     font-size: 13px;
     padding: 0 7px;

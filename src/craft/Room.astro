@@ -9,6 +9,7 @@ import { normalizeFriends } from './content';
 import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
 import LinkBelt from './LinkBelt.astro';
+import MailTemplate from './MailTemplate.astro';
 import SiteNotice from './SiteNotice.astro';
 import ProjectRack from './ProjectRack.astro';
 import ProjectList from './ProjectList.astro';
@@ -228,7 +229,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               </a>
             ))}
           </div>
-          <nav class="chart-nav" aria-label="地图缩放">
+          <nav class="chart-nav" aria-label="地图工具">
             <button class="zoom-out" aria-label="缩小地图" title="缩小地图">
               −
             </button>
@@ -242,11 +243,13 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <a
                 href={navigation.exchange}
                 class="exchange"
+                data-mail-link
                 title={navigation.exchange.startsWith('mailto:') ? '用邮件申请交换友链' : undefined}
               >
                 交换友链 ↗
               </a>
             )}
+            {navigation.exchange?.startsWith('mailto:') && <MailTemplate href={navigation.exchange} />}
           </nav>
         </section>
         {projects.length > 0 && <ProjectList {projects} />}

@@ -1,0 +1,187 @@
+---
+interface Props {
+  href: string;
+}
+const mail = new URL(Astro.props.href);
+const subject = mail.searchParams.get('subject');
+const body = mail.searchParams.get('body');
+---
+
+<details class="mail-template" id="mail-template">
+  <summary>邮件模板</summary>
+  <div class="draft">
+    <div class="draft-row">
+      <strong>交换友链</strong>
+      <button type="button" data-dismiss aria-label="收起邮件模板">
+        收起
+      </button>
+    </div>
+    <div class="draft-row">
+      <input aria-label="收件人" readonly value={mail.pathname} />
+      <button type="button" data-copy="邮箱">
+        复制邮箱
+      </button>
+    </div>
+    {subject && <div class="subject">主题　{subject}</div>}
+    {body && <textarea readonly aria-label="邮件正文" rows="9" set:text={body} />}
+    <div class="draft-row">
+      <span role="status">未打开邮件？可手动复制。</span>
+      {body && (
+        <button type="button" data-copy="正文">
+          复制正文
+        </button>
+      )}
+    </div>
+  </div>
+</details>
+<script is:inline data-mail-template>
+  (() => {
+    const template = document.getElementById('mail-template');
+    const link = document.querySelector('a[data-mail-link]');
+    const summary = template.querySelector('summary');
+    const status = template.querySelector('[role=status]');
+    const close = () => {
+      template.open = false;
+      summary.focus({ preventScroll: true });
+    };
+    // Keep the original user click on the mailto link, including on mobile.
+    link.addEventListener('click', () => {
+      template.open = true;
+    });
+    template.querySelector('[data-dismiss]').onclick = close;
+    template.closest('dialog')?.addEventListener('close', () => {
+      template.open = false;
+    });
+    template.addEventListener('toggle', () => {
+      status.textContent = '未打开邮件？可手动复制。';
+    });
+    document.addEventListener('keydown', (e) => {
+      if (template.open && e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (template.open && !template.contains(e.target) && !link.contains(e.target))
+        template.open = false;
+    });
+    for (const button of template.querySelectorAll('[data-copy]')) {
+      button.onclick = async () => {
+        const field = template.querySelector(button.dataset.copy === '邮箱' ? 'input' : 'textarea');
+        try {
+          await navigator.clipboard.writeText(field.value);
+          status.textContent = button.dataset.copy + '已复制';
+        } catch {
+          field.focus();
+          field.select();
+          status.textContent = '请长按或用快捷键复制';
+        }
+      };
+    }
+  })();
+</script>
+<style>
+  summary {
+    cursor: pointer;
+    color: var(--accent, inherit);
+    font-weight: bold;
+  }
+  .draft {
+    box-sizing: border-box;
+    width: min(100%, 390px);
+    background: var(--paper);
+    color: var(--fg, #492614);
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 12px;
+    border: 2px solid var(--line, #76401f);
+    display: grid;
+    gap: 9px;
+    text-align: left;
+    white-space: normal;
+    cursor: auto;
+    -webkit-user-select: text;
+    user-select: text;
+    touch-action: auto;
+  }
+  .draft-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .draft input,
+  .draft textarea {
+    display: block;
+    min-width: 0;
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    border: 1px solid var(--line, #ad7540);
+    padding: 5px;
+    background: var(--bg, #fff7de70);
+    resize: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .draft button {
+    flex: none;
+    padding: 4px 7px;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.3;
+    font-weight: bold;
+    cursor: pointer;
+    text-shadow: none;
+    border: 1px solid var(--line, #9f622e);
+    background: var(--wash, #ffcf77);
+    color: var(--accent, #57280e);
+  }
+  .draft button:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .draft span {
+    font-size: 12px;
+  }
+  :global(.chart-nav) summary {
+    display: grid;
+    align-items: center;
+    height: clamp(25px, calc(5cqh - 4px), 32px);
+    list-style: none;
+    color: inherit;
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  :global(.chart-nav) .draft {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(390px, calc(100% - 26px));
+    max-height: calc(var(--chart-height) - 78px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    box-shadow:
+      0 4px #391f1ba1,
+      inset 0 0 0 2px #d79554;
+  }
+  :global(.night) .draft {
+    --fg: #ffe4b2;
+    --bg: #251c22;
+  }
+  @media (max-width: 380px) {
+    :global(.chart-nav) summary {
+      font-size: 12px;
+      padding: 0 4px;
+    }
+    .draft {
+      padding: 9px;
+    }
+    .draft input {
+      font-size: 12px;
+    }
+  }
+</style>

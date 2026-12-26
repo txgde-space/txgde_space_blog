@@ -662,7 +662,7 @@ article {
   color: #7b4024;
 }
 .pagination button,
-.chart-nav button {
+.chart-nav > button {
   font-size: 22px;
   min-width: 46px;
   height: 42px;
@@ -670,12 +670,12 @@ article {
   color: #873b1e;
 }
 .pagination button:disabled,
-.chart-nav button:disabled {
+.chart-nav > button:disabled {
   cursor: default;
   opacity: 0.3;
 }
 .pagination button:hover:enabled,
-.chart-nav button:hover:enabled {
+.chart-nav > button:hover:enabled {
   color: #c4421c;
 }
 .turn button,

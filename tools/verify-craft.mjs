@@ -753,6 +753,42 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   );
   const friendPage = parseHTML(read('dist/friends/index.html')).document;
   assert.equal(friendPage.querySelector('.prose a[href^="mailto:"]').getAttribute('href'), draft.href);
+  // A blocked protocol handler must leave the draft available on the page.
+  for (const page of [document, friendPage]) {
+    const template = page.querySelector('#mail-template');
+    const sender = page.querySelector('[data-mail-link]');
+    const script = page.querySelector('script[data-mail-template]');
+    const copied = [];
+    const clipboard = { writeText: async (value) => copied.push(value) };
+    new Function('document', 'navigator', script.textContent)(page, { clipboard });
+    const launch = new Event('click', { bubbles: true, cancelable: true });
+    sender.dispatchEvent(launch);
+    assert.ok(!launch.defaultPrevented && template.open);
+    assert.ok(
+      template.querySelector('.subject').textContent.includes(draft.searchParams.get('subject')),
+    );
+    const message = template.querySelector('textarea');
+    for (const key of ['邮箱', '正文']) {
+      template.querySelector('[data-copy="' + key + '"]').click();
+      await flush();
+      assert.equal(template.querySelector('[role=status]').textContent, key + '已复制');
+    }
+    assert.equal(copied[0], draft.pathname);
+    assert.equal(copied[1].replaceAll('\r', ''), draft.searchParams.get('body').replaceAll('\r', ''));
+    clipboard.writeText = async () => {
+      throw Error('denied');
+    };
+    let selected = false;
+    message.select = () => {
+      selected = true;
+    };
+    template.querySelector('[data-copy="正文"]').click();
+    await flush();
+    assert.ok(selected && template.open);
+    assert.match(template.querySelector('[role=status]').textContent, /长按/);
+    template.querySelector('[data-dismiss]').click();
+    assert.ok(!template.open);
+  }
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
     ports.map((p) => p.href),
