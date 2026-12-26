@@ -99,6 +99,7 @@ export function defineCraftConfig(input: CraftConfig) {
   }));
   const api = music?.api?.trim();
   if (api) safeURL(api);
+  const mapLabel = scene?.labels?.map ?? 'Steves & Alexs';
   const actions = Object.keys(tools) as Tool[];
   const enabled = actions.filter(
     (id) =>
@@ -132,7 +133,7 @@ export function defineCraftConfig(input: CraftConfig) {
         {
           shelf: '藏书架',
           projects: '项目展示',
-          map: '友人地图',
+          map: mapLabel,
           book: '最新文章',
           search: '搜索文章',
           music: '播放音乐',
@@ -144,6 +145,7 @@ export function defineCraftConfig(input: CraftConfig) {
         }[item.id],
     })),
     options: {
+      mapLabel,
       started: start ? Date.parse(start) : undefined,
       perPage: number(posts?.perPage ?? 6, 1, 30, 'posts.perPage'),
       shelfSize: number(posts?.shelfSize ?? 8, 1, 8, 'posts.shelfSize'),

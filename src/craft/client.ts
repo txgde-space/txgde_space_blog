@@ -108,7 +108,7 @@ const labels: Record<Target, string> = {
   compass: '随机阅读',
   letter: '关于我',
   clock: '阅读足迹',
-  map: '友人地图',
+  map: options.mapLabel,
   cat: '摸摸猫',
   pot: '窗台的小花',
   book: '最新文章',
@@ -490,7 +490,7 @@ function arrive(trip: Flight) {
   holdCamera({ ...trip, progress: 1, ratio });
   if (trip.source === 'map') {
     drawAtlas();
-    open('friends', '友人地图');
+    open('friends', trip.title);
   } else if (trip.source === 'desk' && panel.classList.contains('desk')) {
     panel.inert = false;
     open('listing', '最新文章');
@@ -587,7 +587,7 @@ function act(id: Hit['id'] | string) {
     fly(id, row, id === 'book' ? '最新文章' : id === 'shelf' ? '藏书索引' : names[row]);
     return;
   }
-  if (id === 'map') fly('map', 0, '友人地图');
+  if (id === 'map') fly('map', 0, labels.map);
   else list(id);
 }
 document.addEventListener('click', (e) => {

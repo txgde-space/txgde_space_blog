@@ -310,6 +310,10 @@ playerRoom.projects = theme.projects.fallback.slice(0, 3);
 playerRoom.draw(ctx, initial(), 640, 360, names);
 assert.equal(playerRoom.projectSlots.length, 3);
 assert.deepEqual(playerRoom.projectArrows, []);
+playerRoom.projects = theme.projects.fallback.slice(0, 4);
+playerRoom.draw(ctx, initial(), 640, 360, names);
+assert.equal(playerRoom.projectSlots.length, 3);
+assert.equal(playerRoom.projectArrows.length, 2);
 for (const [width, height, pan] of [
   [1280, 720, 0],
   [390, 844, 220],
@@ -703,8 +707,20 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(items().length, 1);
   await click('.close');
   checkOverview();
+  const mapLabel = 'Steves & Alexs';
+  assert.equal($('.pin[data-act=map]').textContent.trim(), mapLabel);
+  const mapHit = room.hits.find((hit) => hit.id === 'map');
+  canvas.onpointermove({
+    pointerType: 'mouse',
+    pointerId: 1,
+    clientX: mapHit.x + mapHit.w / 2,
+    clientY: mapHit.y + mapHit.h / 2,
+  });
+  assert.equal($('.tooltip').textContent, mapLabel);
+  canvas.onpointerleave();
   await useProp('map');
   assert.equal(dlg.dataset.view, 'friends');
+  assert.equal($('#panel-title').textContent, mapLabel);
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
     ports.map((p) => p.href),
