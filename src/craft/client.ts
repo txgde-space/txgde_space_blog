@@ -186,7 +186,8 @@ function applyLighting() {
 }
 applyLighting();
 let messageTimer = 0;
-function tell(message: string) {
+function tell(message: string, scene = false) {
+  toast.classList.toggle('scene-hint', scene);
   clearTimeout(messageTimer);
   toast.textContent = message;
   toast.hidden = false;
@@ -670,7 +671,7 @@ function act(id: Hit['id'] | string) {
 
   if (id === 'window') {
     selectWindow(windows[(windows.indexOf(room.view) + 1) % windows.length]);
-    tell(t(scenery[room.view].title));
+    tell(t(scenery[room.view].title), true);
     return;
   }
   if (/^row[0-2]$/.test(id) && has('shelf')) {

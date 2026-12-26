@@ -354,6 +354,22 @@ header nav {
   width: max-content;
   text-align: center;
 }
+.toast.scene-hint {
+  bottom: auto;
+  top: max(var(--safe-top, env(safe-area-inset-top)), 3cqh);
+  max-width: 50cqw;
+}
+@container craft (max-height: 520px) {
+  .toast.scene-hint {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+}
+@container craft (max-width: 580px) {
+  .toast.scene-hint {
+    top: calc(max(var(--safe-top, env(safe-area-inset-top)), 10px) + 46px);
+  }
+}
 dialog {
   color-scheme: light;
   width: min(770px, 93cqw);

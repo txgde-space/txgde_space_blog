@@ -701,6 +701,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       const id = canvas.dataset.scenery;
       assert.equal(session.get('craft:window:/'), id);
       assert.equal($('.toast').textContent, scenery[id].title);
+      assert.ok($('.toast').classList.contains('scene-hint'));
       seen.add(id);
     }
     assert.equal(seen.size, sceneOptions.windows.length);
@@ -1254,6 +1255,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.ok(!tilt.hidden && direction && !asked);
     await click('header [data-act=tilt]');
     assert.equal(asked, 1);
+    assert.ok(!$('.toast').classList.contains('scene-hint'));
     assert.ok(!direction && tilt.getAttribute('aria-pressed') === 'false');
     permission = 'granted';
     await click('header [data-act=tilt]');
