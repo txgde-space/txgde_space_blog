@@ -1,19 +1,8 @@
 import { windowPool, type WindowChoice } from './scenery/index.ts';
 import type { Projects } from './projects';
-export const tools = {
-  shelf: '书架',
-  projects: '项目展示',
-  archive: '归档',
-  book: '新帖',
-  map: '友链',
-  compass: '关于我',
-  clock: '阅读足迹',
-  letter: '信封',
-  notice: '站点信息',
-  search: '搜索文章',
-  music: '唱片',
-} as const;
-export type Tool = keyof typeof tools;
+import { components } from './components/index';
+import type { ComponentOptions } from './component';
+export type Tool = string;
 type Link = {
   name: string;
   url: string;
@@ -30,13 +19,15 @@ export type CraftConfig = {
   navigation?: { rss?: string; links?: Link[] };
   letter?: { url: string; label?: string };
   posts?: { perPage?: number; shelfSize?: number; historyLimit?: number };
-  features?: Partial<Record<Tool, boolean>>;
+  features?: Record<Tool, boolean>;
+  components?: Record<Tool, ComponentOptions>;
   scene?: {
     window?: WindowChoice;
     lighting?: 'day' | 'night' | 'auto';
     loading?: boolean;
     parallax?: boolean;
     pins?: Tool[];
+    toolbar?: Tool[];
     hotbar?: Tool[];
     linkBar?: Link[];
     labels?: Partial<Record<Tool, string>>;
@@ -107,24 +98,49 @@ export function defineCraftConfig(input: CraftConfig) {
     throw Error('letter.url 请填写站内文章路径，如 /posts/welcome/');
   const api = music?.api?.trim();
   if (api) safeURL(api);
-  const mapLabel = scene?.labels?.map ?? 'Steves & Alexs';
-  const actions = Object.keys(tools) as Tool[];
+  const actions = Object.keys(components);
+  const overrides = input.components ?? {};
+  for (const [id, opts] of Object.entries(overrides)) {
+    const item = components[id];
+    if (!item) continue;
+    if (!opts || typeof opts !== 'object' || Array.isArray(opts)) throw Error('组件配置需要对象：' + id);
+    if (
+      opts.offset !== undefined &&
+      (item.fixed ||
+        !item.draw ||
+        !Array.isArray(opts.offset) ||
+        opts.offset.length !== 2 ||
+        !opts.offset.every(Number.isFinite))
+    )
+      throw Error('组件不能移动或 offset 无效：' + id);
+    if (opts.order !== undefined && (!item.draw || !Number.isFinite(opts.order)))
+      throw Error('组件 order 无效：' + id);
+    if (
+      opts.settings !== undefined &&
+      (!opts.settings || typeof opts.settings !== 'object' || Array.isArray(opts.settings))
+    )
+      throw Error('组件 settings 无效：' + id);
+  }
   const enabled = actions.filter(
-    (id) =>
-      input.features?.[id] !== false &&
-      (id !== 'letter' || !!letter) &&
-      (id !== 'music' || !!api) &&
-      (id !== 'notice' || !!input.siteInfo) &&
-      (id !== 'projects' || !!(input.projects?.items?.length ?? input.projects?.github)),
+    (id) => input.features?.[id] !== false && (components[id].available?.(input) ?? true),
   );
+  for (const id of enabled) components[id].validate?.(overrides[id]?.settings ?? {});
+  const active = Object.fromEntries(enabled.map((id) => [id, overrides[id] ?? {}]));
+  const labels = Object.fromEntries(
+    actions.map((id) => [id, scene?.labels?.[id] ?? components[id].label]),
+  );
+  const defaults = (type: 'toolbar' | 'pin') =>
+    enabled
+      .filter((id) => components[id][type] !== undefined)
+      .sort((a, b) => components[a][type]! - components[b][type]!);
   function select(ids: Tool[]) {
-    if (ids.some((id) => !actions.includes(id)) || new Set(ids).size !== ids.length)
-      throw new Error('快捷栏或标牌有重复或未知道具');
+    if (new Set(ids).size !== ids.length) throw Error('快捷栏或标牌有重复道具');
     return ids
-      .filter((id) => enabled.includes(id))
+      .filter((id) => enabled.includes(id) && !components[id].decorative)
       .map((id) => ({
         id,
-        label: scene?.labels?.[id] ?? (id === 'letter' ? letter?.label : undefined) ?? tools[id],
+        label: labels[id],
+        icon: components[id].icon ?? id,
       }));
   }
   return {
@@ -139,27 +155,14 @@ export function defineCraftConfig(input: CraftConfig) {
     loading: scene?.loading ?? true,
     hotbar: select(scene?.hotbar ?? []),
     linkBar: scene?.hotbar !== undefined ? [] : linkBar,
-    pins: select(scene?.pins ?? ['shelf', 'map', 'book', 'projects']).map((item) => ({
+    toolbar: select(scene?.toolbar ?? defaults('toolbar')),
+    pins: select(scene?.pins ?? defaults('pin')).map((item) => ({
       ...item,
-      label:
-        scene?.labels?.[item.id] ??
-        {
-          shelf: '藏书架',
-          projects: '项目展示',
-          map: mapLabel,
-          book: '最新文章',
-          search: '搜索文章',
-          music: '播放音乐',
-          compass: '关于我',
-          clock: '阅读足迹',
-          letter: item.label,
-          notice: '站点信息',
-          archive: '年度归档',
-        }[item.id],
+      label: scene?.labels?.[item.id] ?? components[item.id].pinLabel ?? item.label,
     })),
     options: {
-      mapLabel,
-      labels: scene?.labels ?? {},
+      labels,
+      components: active,
       started: start ? Date.parse(start) : undefined,
       perPage: number(posts?.perPage ?? 6, 1, 30, 'posts.perPage'),
       shelfSize: number(posts?.shelfSize ?? 8, 1, 8, 'posts.shelfSize'),

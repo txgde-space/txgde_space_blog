@@ -13,7 +13,8 @@ import {
   type Opening,
 } from './opening';
 import type { Theme, Tool } from './config';
-import { attachPlayer } from './player';
+import { components } from './components/index';
+import { wholeMap } from './atlas';
 import { Library, initial, type Hit, type Target } from './scene';
 import { catalog, type Entry } from './catalog';
 import { attachChart } from './map-view';
@@ -41,6 +42,7 @@ const room = new Library(
   library.bindings,
   options.enabled,
   all('.port').length,
+  options.components,
 );
 const windows = options.windows;
 room.switchable = windows.length > 1;
@@ -78,13 +80,7 @@ function updateUptime() {
   get('#notice [data-time]').textContent = clock;
 }
 updateUptime();
-const loadMusic = has('music')
-  ? attachPlayer(get('#music'), options.music, (on) => {
-      state.playing = on;
-      get('.room').classList.toggle('playing', on);
-    })
-  : undefined;
-if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
+if (!document.fullscreenEnabled && get('.fullscreen')) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const rack = get('.project-rack');
 const projectArrows = all('.project-rack button');
@@ -118,21 +114,10 @@ const slots = all('.slot'),
   pins = all('.pin');
 const nightButton = get('.tool[data-act=lamp]');
 const labels: Record<Target, string> = {
-  music: '播放音乐',
-  notice: '站点信息',
-  projects: '项目展示',
-  compass: '关于我',
-  letter: get('#letter')?.dataset.label ?? '信封',
-  clock: '阅读足迹',
-  map: options.mapLabel,
-  window: '切换窗景',
-  cat: '摸摸猫',
-  pot: '窗台的小花',
   book: '最新文章',
-  shelf: '分类书架',
-  archive: '文章归档',
-  search: '搜索文章',
   ...options.labels,
+  window: '切换窗景',
+  letter: get('#letter')?.dataset.label ?? options.labels.letter,
 };
 const readKey = (key: string) => {
   try {
@@ -170,6 +155,7 @@ function remember(url: string) {
 
 function applyLighting() {
   document.documentElement.classList.toggle('night', state.night);
+  if (!nightButton) return;
   nightButton.setAttribute('aria-pressed', String(state.night));
   nightButton.title = state.night ? '切换到白天' : '切换到夜晚';
 }
@@ -344,17 +330,19 @@ if (letter) {
   }
 }
 const flags = all('.port');
-const chart = attachChart(panel, flags, (view) => {
-  if (anchored?.source !== 'map') return;
-  anchored.view = view;
-  paintChartView(c, room.terrain(), view, ratio, state.night);
-});
+const chart = has('map')
+  ? attachChart(panel, flags, (view) => {
+      if (anchored?.source !== 'map') return;
+      anchored.view = view;
+      paintChartView(c, room.terrain(), view, ratio, state.night);
+    })
+  : undefined;
 function drawAtlas() {
   const size = chartSize(canvas.clientWidth, canvas.clientHeight);
-  chart.open(size);
+  chart?.open(size);
 }
-get('.home-base').onclick = () => panel.close();
-for (const flag of [...flags, get('.home-base')]) {
+if (chart) get('.home-base').onclick = () => panel.close();
+for (const flag of all('.port,.home-base')) {
   const img = flag.querySelector('img');
   if (!img) continue;
   img.onerror = () => {
@@ -450,7 +438,7 @@ panel.addEventListener('close', () => {
   saveScroll();
   if (anchored && !reduced.matches) {
     // Retrace the same camera and crop path, ending at the full room even after a manual pan.
-    flight = closeFlight(anchored, chart.current());
+    flight = closeFlight(anchored, chart?.current() ?? wholeMap);
     if (flight.source === 'desk') {
       showSection('listing');
       panel.inert = true;
@@ -464,7 +452,7 @@ panel.addEventListener('close', () => {
   }
   if (!flight) panel.classList.remove('desk');
   roomUI.classList.remove('inspecting');
-  chart.release();
+  chart?.release();
   if (anchored) reset();
   outline.clear();
   book = -1;
@@ -551,7 +539,7 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
   const trip: Flight = {
     source,
     night: state.night,
-    view: source === 'map' ? chart.fit(room.verticalMap) : undefined,
+    view: source === 'map' ? chart?.fit(room.verticalMap) : undefined,
     spine,
     hoverPull: spine && state.hover === spine.id ? state.pull : 0,
     row,
@@ -578,6 +566,19 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
   tooltip.hidden = toast.hidden = true;
   roomUI.classList.add('approaching');
 }
+const componentPanels = new Map(
+  all('#panel .paper > section[data-component]').map((el) => [el.dataset.component!, el]),
+);
+const onOpen = new Map<string, () => void>();
+for (const id of options.enabled) {
+  const callback = components[id].setup?.({
+    panel: componentPanels.get(id) ?? null,
+    state,
+    options,
+    settings: options.components[id]?.settings ?? {},
+  });
+  if (callback) onOpen.set(id, callback);
+}
 function act(id: Hit['id'] | string) {
   if (flight) return;
   if (typeof id === 'number') {
@@ -586,51 +587,43 @@ function act(id: Hit['id'] | string) {
     return;
   }
 
-  if (id === 'music' || id === 'compass' || id === 'notice' || id === 'projects') {
-    if (id === 'notice') updateUptime();
-    open(id, labels[id]);
-    if (id === 'music') void loadMusic?.();
-    return;
-  }
-  if (id === 'letter') {
-    fly('letter', 0, labels.letter);
-    return;
-  }
   if (id === 'window') {
     selectWindow(windows[(windows.indexOf(room.view) + 1) % windows.length]);
     tell(scenery[room.view].title);
     return;
   }
-  if (id === 'pot') {
-    tell(state.night ? '小花睡着了。' : '小花正在晒太阳。');
+  if (/^row[0-2]$/.test(id) && has('shelf')) {
+    const row = Number(id.slice(3));
+    fly(id, row, names[row]);
     return;
   }
-  if (id === 'cat') {
-    state.pet = 1;
-    return;
-  }
-  if (id === 'lamp') {
-    state.night = !state.night;
-    applyLighting();
-    writeKey('night', state.night ? '1' : '0');
-    return;
-  }
-  if (id === 'full') {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen?.().catch(() => tell('当前浏览器不支持全屏'));
-    return;
-  }
-  if (id === 'book' || id === 'archive' || id === 'shelf' || id.startsWith('row')) {
-    const row = id === 'archive' ? 2 : id.startsWith('row') ? Number(id.slice(3)) : 0;
-    fly(
+  if (!has(id)) return;
+  const item = components[id];
+  const label = labels[id];
+  const show = () => {
+    const section = componentPanels.get(id);
+    if (!section) return;
+    if (id === 'notice') updateUptime();
+    open(section.id, label);
+    onOpen.get(id)?.();
+  };
+  if (item.activate)
+    item.activate({
       id,
-      row,
-      id === 'book' ? labels.book : id === 'shelf' ? (options.labels.shelf ?? '藏书索引') : names[row],
-    );
-    return;
-  }
-  if (id === 'map') fly('map', 0, labels.map);
-  else list(id);
+      label,
+      state,
+      settings: options.components[id]?.settings ?? {},
+      tell,
+      open: show,
+      setNight(night) {
+        state.night = night;
+        applyLighting();
+        writeKey('night', night ? '1' : '0');
+      },
+      list,
+      fly,
+    });
+  else show();
 }
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>(
@@ -718,7 +711,7 @@ function size() {
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
   room.verticalMap = chartSize(w, h).vertical;
-  if (flight?.source === 'map') flight.view = chart.fit(room.verticalMap);
+  if (flight?.source === 'map') flight.view = chart?.fit(room.verticalMap);
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();
   }

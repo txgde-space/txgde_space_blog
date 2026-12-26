@@ -1,0 +1,35 @@
+---
+import type { Theme } from '../../config';
+import type { Entry } from '../../catalog';
+interface Props {
+  theme: Theme;
+  entries: Entry[];
+}
+const {
+  theme: { site, profile, navigation },
+  entries,
+} = Astro.props;
+---
+
+<div class="sender">
+  {profile?.avatar && <img src={profile.avatar} width="76" height="76" alt="" />}
+  <div>
+    <h2>{profile?.name ?? site.title}</h2>
+    <small>
+      {entries.length} 篇文章 · {new Set(entries.flatMap((e) => e.tags)).size} 个标签
+    </small>
+  </div>
+</div>
+<p>{profile?.bio ?? site.description}</p>
+<nav>
+  {[...(profile?.links ?? []), ...(navigation.links ?? [])].map((item) => (
+    <a href={item.url} target="_blank" rel="noopener noreferrer">
+      {item.name} ↗
+    </a>
+  ))}
+  {navigation.rss && (
+    <a href={navigation.rss} target="_blank" rel="noopener">
+      订阅 RSS ↗
+    </a>
+  )}
+</nav>

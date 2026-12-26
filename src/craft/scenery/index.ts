@@ -1,11 +1,15 @@
 import type { Ctx } from '../pixels.ts';
-import { valleyScene } from './valley.ts';
-import { cherry } from './cherry.ts';
-import { snow } from './snow.ts';
-import { coast } from './coast.ts';
-
-export const scenery = { valley: valleyScene, cherry, snow, coast };
-export type SceneryId = keyof typeof scenery;
+import type { WindowScene } from './landscape';
+import { discover } from '../discovery';
+export const scenery = discover<WindowScene>(
+  import.meta.glob<WindowScene>('./*/index.ts', { eager: true, import: 'default' }),
+  '窗景',
+  (entry) =>
+    !!entry.title?.trim() &&
+    [entry.sky, entry.distant, entry.near, entry.animate].every((f) => typeof f === 'function'),
+);
+if (!Object.keys(scenery).length || scenery.random) throw Error('至少保留一个窗景，random 为保留名称');
+export type SceneryId = string;
 export type WindowChoice = 'random' | SceneryId | SceneryId[];
 
 export function windowPool(choice: WindowChoice = 'random'): SceneryId[] {

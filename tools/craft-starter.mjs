@@ -4,7 +4,13 @@ const out = path.resolve(process.argv[2] || 'dist/astro-theme-craft');
 if (fs.existsSync(out)) throw Error('请指定一个新目录，避免覆盖已有站点');
 fs.cpSync('starter', out, { recursive: true });
 fs.cpSync('src/craft', path.join(out, 'src/craft'), { recursive: true });
-for (const file of ['.gitignore', 'tsconfig.json', 'tools/craft-pack.mjs']) {
+for (const file of [
+  '.gitignore',
+  'AGENTS.md',
+  'tsconfig.json',
+  'tools/craft-pack.mjs',
+  'tools/craft-audit.mjs',
+]) {
   fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
   fs.copyFileSync(file, path.join(out, file));
 }
@@ -16,6 +22,7 @@ const packages = [
   '@fontsource/jersey-10',
   'cheerio',
   'typescript',
+  'vite',
 ];
 const pkg = {
   name: 'astro-theme-craft',
@@ -28,6 +35,7 @@ const pkg = {
     check: 'astro check && astro build',
     build: 'astro build',
     preview: 'astro preview',
+    'craft:audit': 'node tools/craft-audit.mjs',
     'craft:pack': 'node tools/craft-pack.mjs',
   },
   dependencies: Object.fromEntries(packages.map((name) => [name, dependencies[name]])),

@@ -1,5 +1,5 @@
 import rss from '@astrojs/rss';
-import theme from '../../craft.config';
+import theme from '../craft/theme';
 import { posts } from '../lib/posts';
 const { site } = theme;
 export const GET = () =>

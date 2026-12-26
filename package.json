@@ -9,9 +9,12 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
-    "check": "astro check && node --test test/*.test.cjs && npm run build && node tools/verify.mjs && node tools/verify-interactions.mjs && node tools/verify-craft.mjs",
+    "check": "astro check && node --test test/*.test.cjs && npm run build && node tools/verify.mjs && node tools/verify-interactions.mjs && node tools/verify-configured.mjs",
     "preview": "astro preview",
     "audit:images": "node tools/audit-images.cjs",
+    "test:room": "node tools/verify-craft.mjs",
+    "test:discovery": "node tools/verify-discovery.mjs",
+    "craft:audit": "node tools/craft-audit.mjs",
     "craft:pack": "node tools/craft-pack.mjs",
     "craft:starter": "node tools/craft-starter.mjs"
   },
@@ -26,6 +29,7 @@
     "cheerio": "1.2.0",
     "pagefind": "1.6.0",
     "typescript": "5.9.3",
+    "vite": "8.4.6",
     "yaml": "2.9.1"
   },
   "devDependencies": {

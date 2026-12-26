@@ -1,35 +1,57 @@
 // Offline component and rendering tests for the static route and exported file.
-import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
-import { catalog } from '../src/craft/catalog.ts';
-import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
-import { scenery, paintPanorama, pickWindow } from '../src/craft/scenery/index.ts';
-import { prepareWorld } from '../src/craft/generation.ts';
-import { RackScroll } from '../src/craft/carousel.ts';
-import { resolveProjects } from '../src/craft/projects.ts';
-import { inscription } from '../src/craft/runes.ts';
-import { clockSize, drawClock, clockRows, clockInk } from '../src/craft/clock.ts';
-import { localMinute, uptime } from '../src/craft/time.ts';
-import { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
-import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
 import { parse } from 'yaml';
 import assert from 'node:assert/strict';
-import theme from '../craft.config.ts';
-import { defineCraftConfig } from '../src/craft/config.ts';
-import { letterDocument, normalizeFriends, normalizePost } from '../src/craft/content.ts';
+import { runnerImport } from 'vite';
+const {
+  module: {
+    theme,
+    parsePlaylist,
+    attachPlayer,
+    catalog,
+    anchors,
+    paintAtlas,
+    fitMap,
+    changeView,
+    scenery,
+    paintPanorama,
+    pickWindow,
+    prepareWorld,
+    RackScroll,
+    resolveProjects,
+    inscription,
+    clockSize,
+    drawClock,
+    clockRows,
+    clockInk,
+    localMinute,
+    uptime,
+    deskPose,
+    drawDeskBook,
+    Library,
+    initial,
+    defineCraftConfig,
+    letterDocument,
+    normalizeFriends,
+    normalizePost,
+  },
+} = await runnerImport('./tools/craft-test-api.ts', { configFile: false });
 const site = { title: 'Lake', url: 'https://example.org' };
 {
   const pool = (window) => defineCraftConfig({ site, scene: { window } }).options.windows;
   assert.deepEqual(pool('random'), Object.keys(scenery));
-  assert.equal(pickWindow(pool('snow'), 'snow'), 'snow');
-  assert.equal(pickWindow(pool(['cherry', 'coast']), 'cherry'), 'coast');
-  for (const invalid of [[], 'missing', ['snow', 'snow'], ['snow', 'random']])
+  const ids = pool('random');
+  const [first, second] = ids;
+  assert.equal(pickWindow(pool(first), first), first);
+  if (second) assert.equal(pickWindow(pool([first, second]), first), second);
+  for (const invalid of [[], 'invalid id', [first, first], [first, 'random']])
     assert.throws(() => pool(invalid), /scene.window/);
   const previews = new Set();
   for (const id of pool('random')) {
-    assert.notEqual(pickWindow(pool('random'), id), id);
+    if (ids.length > 1) assert.notEqual(pickWindow(ids, id), id);
+    if (!['cherry', 'snow', 'valley', 'coast'].includes(id)) continue;
     const pano = createCanvas(336, 189);
     paintPanorama(pano.getContext('2d'), false, id);
     const daylight = brightness(pano);
@@ -38,7 +60,10 @@ const site = { title: 'Lake', url: 'https://example.org' };
     assert.ok(brightness(pano) < daylight);
     previews.add(pano.toBuffer('image/png').toString('base64'));
   }
-  assert.equal(previews.size, Object.keys(scenery).length * 2);
+  assert.equal(
+    previews.size,
+    ids.filter((id) => ['cherry', 'snow', 'valley', 'coast'].includes(id)).length * 2,
+  );
 }
 // A missing or stalled web font must not keep the shell invisible.
 assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, false);
@@ -295,7 +320,13 @@ for (const night of [true, false]) {
   assert.ok(marks > 100);
 }
 const sceneOptions = theme.options;
-const room = new Library(createCanvas, library.bindings, sceneOptions.enabled);
+const room = new Library(
+  createCanvas,
+  library.bindings,
+  sceneOptions.enabled,
+  2,
+  sceneOptions.components,
+);
 room.switchable = sceneOptions.windows.length > 1;
 room.projects = theme.projects.fallback;
 const page = createCanvas(640, 360);
@@ -331,7 +362,7 @@ assert.equal(
   paperBrightness(true, deskPose(640, 360, 1, 316, 270, { progress: 0, ratio: 1 })),
   darkBook,
 );
-const playerRoom = new Library(createCanvas, library.bindings, online.enabled);
+const playerRoom = new Library(createCanvas, library.bindings, [...online.enabled, 'projects']);
 playerRoom.draw(
   createCanvas(1280, 720).getContext('2d'),
   { ...initial(), playing: true },

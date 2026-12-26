@@ -1,0 +1,81 @@
+import type { CraftConfig, Theme } from './config';
+import type { State, Library } from './scene';
+import type { Opening } from './opening';
+import type { Ctx } from './pixels';
+
+export type Settings = Record<string, unknown>;
+export type ComponentOptions = {
+  offset?: [number, number];
+  order?: number;
+  settings?: Settings;
+};
+export const depths = {
+  backdrop: 1,
+  table: 1.68,
+  shelf: 1.19,
+  wall: 1.07,
+  rack: 1.1,
+  light: 1,
+  sill: 1.29,
+  canopy: 1.28,
+  hanging: 1.52,
+  dust: 1.57,
+  desk: 1.88,
+};
+export type Layer = keyof typeof depths;
+type Draw = {
+  c: Ctx;
+  room: Library;
+  t: number;
+  night: boolean;
+  mx: number;
+  state: Readonly<State>;
+  settings: Settings;
+  width: number;
+  height: number;
+  opening?: Opening;
+  has: (id: string) => boolean;
+  hit: (x: number, y: number, w: number, h: number) => void;
+  sprite: (
+    key: string,
+    w: number,
+    h: number,
+    paint: (p: Ctx) => void,
+    x?: number,
+    y?: number,
+    density?: number,
+    revision?: number,
+  ) => void;
+};
+export type Action = {
+  id: string;
+  label: string;
+  state: State;
+  settings: Settings;
+  setNight: (night: boolean) => void;
+  tell: (text: string) => void;
+  open: () => void;
+  list: (mode: string) => void;
+  fly: (mode: string, row: number, title: string) => void;
+};
+export type CraftComponent = {
+  label: string;
+  pinLabel?: string;
+  toolbar?: number;
+  pin?: number;
+  icon?: string;
+  layer?: Layer;
+  order?: number;
+  fixed?: boolean;
+  decorative?: boolean;
+  available?: (config: CraftConfig) => boolean;
+  validate?: (settings: Settings) => void;
+  draw?: (frame: Draw) => void;
+  setup?: (ctx: {
+    panel: HTMLElement | null;
+    state: State;
+    options: Theme['options'];
+    settings: Settings;
+  }) => void | (() => void);
+  activate?: (action: Action) => void;
+};

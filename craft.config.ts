@@ -1,4 +1,4 @@
-import { defineCraftConfig } from './src/craft/config.ts';
+import type { CraftConfig } from './src/craft/config.ts';
 
 export const avatar = '/images/avatar-pixel.png';
 export const summary = '不要给我说原理，直接给我代码';
@@ -26,7 +26,7 @@ export const classic = {
 if (!Number.isSafeInteger(classic.pageSize) || classic.pageSize < 1)
   throw Error('classic.pageSize 需要正整数');
 
-export default defineCraftConfig({
+export default {
   site: {
     title: "Thou's Craft",
     url: 'https://blog.txgde.space',
@@ -104,13 +104,15 @@ export default defineCraftConfig({
     links: [{ name: '关于本站', url: '/about/' }],
   },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
-  features: { search: true, music: true, clock: true, compass: true, letter: true, map: true },
+  // 组件目录自动发现。例：features: { cat: false }，components: { pot: { offset: [5, 0] } }
+  features: {},
+  components: {},
   scene: {
     // 可固定为 'valley'、'cherry'、'snow'、'coast'，或用数组限定随机范围。
     window: 'random',
     lighting: 'day',
     parallax: true,
-    pins: ['shelf', 'map', 'book', 'projects'],
+    // pins: ['shelf', 'map', 'book', 'projects'],
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。
   music: {
@@ -119,4 +121,4 @@ export default defineCraftConfig({
     volume: 0.4,
     loop: true,
   },
-});
+} satisfies CraftConfig;

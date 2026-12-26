@@ -1,7 +1,7 @@
-import { light, rect, rng, pixelLine, poly } from '../pixels.ts';
-import { sky, water, type WindowScene } from './landscape.ts';
+import { light, rect, rng, pixelLine, poly } from '../../pixels.ts';
+import { sky, water, type WindowScene } from '../landscape.ts';
 
-export const coast: WindowScene = {
+const coast: WindowScene = {
   title: '海岬灯塔',
   sky(c, n) {
     sky(
@@ -104,3 +104,5 @@ export const coast: WindowScene = {
     }
   },
 };
+
+export default coast;

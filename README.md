@@ -45,6 +45,15 @@ cover: 4
 
 Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。迁移时可先预览独立分支，确认项目设置没有旧的 Hexo 构建覆盖项。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
 
+## 主题维护
+
+共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/README.md#组件与自动发现)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
+
+- `npm run craft:audit` 查看当前配置和遗留引用。
+- `npm run check` 检查宿主站和当前配置下的书房启动。
+- `npm run test:room` 在默认博客构建后运行完整的个人站交互回归。
+- `npm run test:discovery` 在临时导出版验证新增、移动、禁用和删除扩展。
+
 ## Thou's Craft · 互动书房
 
 预览路径为 [本机书房](http://127.0.0.1:4321/craft/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/craft.astro`。书架和地图使用博客的文章与友链数据。
@@ -53,7 +62,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 阅读和查看地图时镜头停在近景，关闭面板后自动回到全景。手动缩放后可点「全景」或按 Esc 复位。关闭书籍时，书架上的书放回原位，桌面上的书随镜头缩回原位。地图打开后会自动取景以显示全部友链。双指捏合或按住 Ctrl 滚动鼠标滚轮可缩放地图，拖动可平移，点「全图」复位。
 
-右上角仅保留昼夜切换与全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
+右上角默认显示昼夜切换与全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
 
 书房阅读界面左侧按 Markdown 的一级至六级标题生成目录，点标题可跳转到右侧正文的相应章节，滚动时目录会高亮当前章节。窄屏点「目录」展开，选中章节后自动收起。没有小标题时正文占满阅读区。「上一篇」和「下一篇」按当前列表顺序翻阅，悬停或用键盘聚焦可预览标题。
 

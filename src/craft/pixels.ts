@@ -35,3 +35,48 @@ export function pixelLine(
   for (let i = 0; i <= n; i++)
     rect(c, Math.round(x + ((X - x) * i) / n), Math.round(y + ((Y - y) * i) / n), size, size, color);
 }
+
+export const wood = ['#301a23', '#522727', '#713729', '#8e482f', '#ac603b', '#c77d44', '#e29857'];
+export const gold = ['#46272a', '#84402b', '#bb6b32', '#efaa47', '#ffda76', '#fff5b9'];
+export const dark = '#291722';
+// Brass bell and polished walnut cabinet. Elliptical rings use stepped scanlines.
+export function oval(c: Ctx, x: number, y: number, rx: number, ry: number, color: string) {
+  for (let j = -ry; j <= ry; j++) {
+    const v = Math.round(rx * Math.sqrt(1 - (j / (ry + 0.25)) ** 2));
+    rect(c, x - v, y + j, 2 * v + 1, 1, color);
+  }
+}
+export function board(
+  c: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  tone: number,
+  seed: number,
+  vertical = false,
+) {
+  const rand = rng(908 + seed);
+  rect(c, x, y, w, h, wood[0]);
+  rect(c, x + 1, y + 1, w - 2, h - 2, wood[tone]);
+  rect(c, x + 1, y + 1, w - 2, 1, wood[tone + 1]);
+  rect(c, x + 1, y + 1, 1, h - 2, wood[tone + 1]);
+  rect(c, x + 1, y + h - 2, w - 2, 1, wood[tone - 1]);
+  for (let i = 0; i < (w * h) / 52; i++) {
+    const px = 2 + Math.floor(rand() * (w - 4)),
+      py = 2 + Math.floor(rand() * (h - 4));
+    rect(
+      c,
+      x + px,
+      y + py,
+      Math.min(w - 1 - px, vertical ? 1 + Math.floor(rand() * 2) : 4 + Math.floor(rand() * 15)),
+      Math.min(h - 1 - py, vertical ? 6 + Math.floor(rand() * 14) : 1 + Math.floor(rand() * 2)),
+      rand() < 0.55 ? '#1e0d2426' : '#ffc77123',
+    );
+  }
+}
+export function rivet(c: Ctx, x: number, y: number) {
+  rect(c, x - 1, y - 1, 5, 5, '#422020');
+  rect(c, x, y, 3, 3, '#aa6233');
+  rect(c, x, y, 2, 1, '#ffc474');
+}

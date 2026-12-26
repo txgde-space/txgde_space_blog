@@ -11,11 +11,13 @@ const pages = books.map(({ url }) => {
   const prose = post('.reading .prose').prop('outerHTML');
   return '<div class="reading">' + prose + '</div>';
 });
-const css = file($('link[rel=stylesheet]').attr('href')).replace(
-  /url\((\/_astro\/[^)]+\.woff2)\)/g,
-  (_, path) => 'url(' + uri(path, 'font/woff2') + ')',
-);
-$('link[rel=stylesheet]').replaceWith($('<style>').text(css));
+$('link[rel=stylesheet][href^="/"]').each((_, el) => {
+  const css = file($(el).attr('href')).replace(
+    /url\((\/_astro\/[^)]+\.woff2)\)/g,
+    (_, path) => 'url(' + uri(path, 'font/woff2') + ')',
+  );
+  $(el).replaceWith($('<style>').text(css));
+});
 const embed = (path) => {
   if (!path?.startsWith('/') || path.startsWith('//')) return path;
   const type = {
@@ -37,14 +39,20 @@ $('a[href^="/"],link[rel=alternate][href^="/"]').each((_, el) =>
 const config = JSON.parse($('#craft-options').text());
 if (config.music.api) config.music.api = new URL(config.music.api, origin).href;
 $('#craft-options').text(JSON.stringify(config).replaceAll('<', '\\u003c'));
-const script = $('script[type="module"]');
-const code = file(script.attr('src'));
-script.before(
-  $('<script type="application/json" id="local-pages">').text(
-    JSON.stringify(pages).replaceAll('<', '\\u003c'),
-  ),
-);
-script.removeAttr('src').text(code.replace(/<\/script/gi, '<\\/script'));
+const scripts = $('script[type="module"][src^="/"]');
+scripts
+  .first()
+  .before(
+    $('<script type="application/json" id="local-pages">').text(
+      JSON.stringify(pages).replaceAll('<', '\\u003c'),
+    ),
+  );
+scripts.each((_, el) => {
+  const code = file($(el).attr('src'));
+  $(el)
+    .removeAttr('src')
+    .text(code.replace(/<\/script/gi, '<\\/script'));
+});
 const out = process.argv[2] || 'dist/Craft.html';
 fs.writeFileSync(out, $.html());
 console.log('Bundled', pages.length, 'posts in', out);

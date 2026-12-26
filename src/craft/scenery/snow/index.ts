@@ -1,5 +1,5 @@
-import { light, rect, rng, type Ctx } from '../pixels.ts';
-import { mountain, sky, type WindowScene } from './landscape.ts';
+import { light, rect, rng, type Ctx } from '../../pixels.ts';
+import { mountain, sky, type WindowScene } from '../landscape.ts';
 
 function fir(c: Ctx, x: number, y: number, h: number, n: boolean) {
   const u = Math.max(1, Math.round(h / 18));
@@ -59,7 +59,7 @@ function cabin(c: Ctx, x: number, y: number, n: boolean) {
   }
 }
 
-export const snow: WindowScene = {
+const snow: WindowScene = {
   title: '雪松木屋',
   sky(c, n) {
     sky(
@@ -148,3 +148,5 @@ export const snow: WindowScene = {
     }
   },
 };
+
+export default snow;

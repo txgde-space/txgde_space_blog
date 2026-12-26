@@ -1,10 +1,10 @@
 ---
-import type { Theme } from './config';
-import { icon } from './icons';
+import type { Theme } from '../../config';
+import { icon } from '../../icons';
 interface Props {
-  links: Theme['linkBar'];
+  theme: Theme;
 }
-const { links } = Astro.props;
+const links = Astro.props.theme.linkBar;
 ---
 
 {links.length > 0 && (

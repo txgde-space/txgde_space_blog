@@ -1,5 +1,5 @@
-import { light, rect, rng, type Ctx } from '../pixels.ts';
-import { sky, water, type WindowScene } from './landscape.ts';
+import { light, rect, rng, type Ctx } from '../../pixels.ts';
+import { sky, water, type WindowScene } from '../landscape.ts';
 
 function blossom(c: Ctx, x: number, y: number, scale: number, night: boolean) {
   const rand = rng(x * y);
@@ -35,7 +35,7 @@ function blossom(c: Ctx, x: number, y: number, scale: number, night: boolean) {
   }
 }
 
-export const cherry: WindowScene = {
+const cherry: WindowScene = {
   title: '樱花溪谷',
   sky(c, n) {
     sky(
@@ -132,3 +132,5 @@ export const cherry: WindowScene = {
     }
   },
 };
+
+export default cherry;

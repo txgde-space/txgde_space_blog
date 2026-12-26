@@ -1,5 +1,5 @@
-import { light, rect, rng, poly, pixelLine, type Ctx } from '../pixels.ts';
-import { sky, mountain, tree, type WindowScene } from './landscape.ts';
+import { light, rect, rng, poly, pixelLine, type Ctx } from '../../pixels.ts';
+import { sky, mountain, tree, type WindowScene } from '../landscape.ts';
 function valley(c: Ctx, night: boolean) {
   const rand = rng(41);
   const pine = night ? ['#192841', '#293e56', '#406273'] : ['#1b5750', '#498054', '#94af5a'];
@@ -115,7 +115,7 @@ function lakeLife(c: Ctx, t: number, night: boolean) {
   }
 }
 
-export const valleyScene: WindowScene = {
+const valleyScene: WindowScene = {
   title: '风车湖谷',
   sky,
   distant: mountain,
@@ -136,3 +136,5 @@ export const valleyScene: WindowScene = {
     }
   },
 };
+
+export default valleyScene;

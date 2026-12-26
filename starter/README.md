@@ -15,17 +15,17 @@ npm run dev
 
 ## 站点配置
 
-站点配置由 `defineCraftConfig` 校验。必填项只有 `site.title` 与 `site.url`。例如下面是带 RSS 订阅入口的书房。
+站点配置在 `src/craft/theme.ts` 由 `defineCraftConfig` 校验。必填项只有 `site.title` 与 `site.url`。例如下面是带 RSS 订阅入口的书房。
 
 ```ts
-import { defineCraftConfig } from './src/craft/config.ts';
+import type { CraftConfig } from './src/craft/config.ts';
 
-export default defineCraftConfig({
+export default {
   site: { title: '山间藏书室', url: 'https://example.org' },
   navigation: { rss: '/rss.xml' },
   scene: { pins: ['book'], lighting: 'auto' },
   features: { music: false, map: false },
-});
+} satisfies CraftConfig;
 ```
 
 | 配置 | 作用 |
@@ -36,7 +36,7 @@ export default defineCraftConfig({
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |
 | `navigation` | `rss` 是订阅地址。可用 `links` 给「关于我」增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
-| `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，展示框需要项目数据，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
+| `features` | 用下表中的道具 ID 开关对应入口。唱片机需要接口，木牌需要 `siteInfo`，展示框需要项目数据，其余入口默认开启。装饰可以单独开关。关闭归档等入口不会删除文章或限制访问。 |
 | `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。设置 `loading: false` 可以跳过世界生成动画。`parallax` 控制鼠标视差。`linkBar` 控制底部链接，`pins` 控制场景标牌。用 `labels: { book: '目录' }` 改显示文字。`labels.map` 同时设置地图标牌、悬停提示和标题，默认显示「Steves & Alexs」。 |
 | `friends` | 每项为 `{ name, link, avatar?, description? }`。以作者头像为中心，向每个好友地标单独连线。未设置头像时回退到站点图标或首字。所有地标都在同一张可缩放的地图上。 |
 | `music` | 配置 `api` 后显示唱片机。`volume` 范围 0–1，`loop` 控制歌单循环。`features.music: false` 可强制隐藏。 |
@@ -54,11 +54,55 @@ export default defineCraftConfig({
 
 阅读和查看地图时镜头停在近景，关闭面板后自动回到全景。手动缩放后可点「全景」或按 Esc 复位。关闭书籍时，书架上的书放回原位，桌面上的书随镜头缩回原位。地图打开后会自动取景以显示全部友链。双指捏合或按住 Ctrl 滚动鼠标滚轮可缩放地图，拖动可平移，点「全图」复位。
 
-右上角仅保留昼夜切换与全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
+右上角默认显示昼夜切换与全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
 
 书房阅读界面左侧按 Markdown 的一级至六级标题生成目录，点标题可跳转到右侧正文的相应章节，滚动时目录会高亮当前章节。窄屏点「目录」展开，选中章节后自动收起。没有小标题时正文占满阅读区。「上一篇」和「下一篇」按当前列表顺序翻阅，悬停或用键盘聚焦可预览标题。
 
 显式设置 `scene.hotbar` 可恢复旧版道具栏和数字快捷键，取代链接栏。点第二层书架木牌浏览全部标签，点放大镜或按 / 搜索，Esc 关闭。读者的足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在日月钟中清空。
+
+## 组件与自动发现
+
+在项目根目录执行 `npm run craft:audit` 列出窗景、组件、条件启用状态、可移动性和配置中引用的未安装项目。自动发现发生在开发和构建阶段。新增或移走目录后重新构建并发布静态站点。包是可执行代码，请先审查来源。
+
+```ts
+// 以下字段放进 craft.config.ts 的默认导出对象
+features: { cat: false, dust: false },
+components: {
+  pot: { offset: [6, 0], order: 15, settings: { day: '你好，旅行者！' } },
+},
+scene: {
+  window: 'random',
+  toolbar: ['lamp', 'full'],
+  labels: { pot: '蓝花' },
+},
+```
+
+- `features` 用目录名开关组件。`components` 中的 `offset` 是参考画布上向右和向下的像素数，命中区域一起移动。`order` 控制同层绘制顺序，数值越大越靠前。`settings` 的可用字段由组件定义。
+- 常用装饰包括 `cat`、`pot`、`vines`、`lantern`、`wall-light`、`candles`、`ink`、`dust`、`crystal`。桌面 `table` 和木墙 `wall` 可单独替换或隐藏。关闭桌面不会连带关闭桌上的物品。
+- `lamp` 和 `full` 控制工具按钮，`links` 控制默认链接栏。省略 `scene.toolbar` 或 `scene.pins` 时按组件声明的顺序展示，显式数组只显示列表中的入口。删除目录后对应入口自动消失，审查命令会提示清理旧引用。
+- 固定在镜头上的书架、归档、桌书、信封、地图以及墙和桌面的整体位置不能直接偏移。自定义纹理、绘制和新交互需要编写组件代码。
+
+### 新增一个可点击的组件
+
+新建 `src/craft/components/guestbook/index.ts`。目录名使用小写字母开头，后续可含数字和连字符。
+
+```ts
+import type { CraftComponent } from '../../component';
+
+export default {
+  label: '留言簿',
+  layer: 'desk',
+  order: 80,
+  pin: 6,
+  draw({ c, night, hit }) {
+    c.fillStyle = night ? '#97653c' : '#e9b85f';
+    c.fillRect(425, 306, 32, 18);
+    hit(425, 306, 32, 18);
+  },
+} satisfies CraftComponent;
+```
+
+在同一目录新建 `Panel.astro`，写入 `<p>欢迎来信。</p>`。点击物品时会打开该面板。需要常驻内容时增加 `Overlay.astro`。两种文件都能通过 `Astro.props` 读取 `id`、`settings`、`theme` 和 `entries`。组件行为、配置与验证流程见 [AGENTS.md](AGENTS.md)。
 
 ## 窗景
 
@@ -74,12 +118,12 @@ export default defineCraftConfig({
 
 | 名称 | 文件 | 细节 |
 | --- | --- | --- |
-| 风车湖谷 | `valley.ts` | 转动的风车、帆船与萤火虫 |
-| 樱花溪谷 | `cherry.ts` | 落樱、拱桥和塔楼 |
-| 雪松木屋 | `snow.ts` | 飘雪、炊烟与夜间极光 |
-| 海岬灯塔 | `coast.ts` | 海鸥、波光和夜间扫过海面的灯光 |
+| 风车湖谷 | `valley/index.ts` | 转动的风车、帆船与萤火虫 |
+| 樱花溪谷 | `cherry/index.ts` | 落樱、拱桥和塔楼 |
+| 雪松木屋 | `snow/index.ts` | 飘雪、炊烟与夜间极光 |
+| 海岬灯塔 | `coast/index.ts` | 海鸥、波光和夜间扫过海面的灯光 |
 
-所有窗景位于 `src/craft/scenery/`。新增场景时创建一个导出 `WindowScene` 对象的文件，在 `index.ts` 导入并加入 `scenery`。无需修改书房或加载动画。对象包含中文名 `title`、按昼夜缓存的三层静景 `sky`、`distant`、`near`，以及每帧绘制的 `animate(c, t, night)`。静景函数接收画布上下文和昼夜标志。参考画布为 640 × 360，窗框内为 x=190–453、y=37–222，远景和近景画布高 300。请为视差向四边多画一些，主要景物放在窗框中央。动画时间 `t` 以秒计，系统偏好减少动态效果时停在第 0 秒。
+所有窗景位于 `src/craft/scenery/`。新增场景时复制一个目录，例如 `snow/`，改名为 `desert/`，在新目录的 `index.ts` 中默认导出满足 `WindowScene` 的对象。构建时自动识别，随机模式自动纳入候选。移除目录后请清理固定选项或候选列表中的同名引用。对象包含中文名 `title`、按昼夜缓存的三层静景 `sky`、`distant`、`near`，以及每帧绘制的 `animate(c, t, night)`。静景函数接收画布上下文和昼夜标志。参考画布为 640 × 360，窗框内为 x=190–453、y=37–222，远景和近景画布高 300。请为视差向四边多画一些，主要景物放在窗框中央。动画时间 `t` 以秒计，系统偏好减少动态效果时停在第 0 秒。
 
 ## 信封
 
@@ -136,7 +180,7 @@ siteInfo: {
 },
 ```
 
-已有 Vercount 统计脚本的站点可在 `siteInfo` 内添加 `counter: 'vercount'`。主题会提供 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个数值位置。请在 `src/pages/index.astro` 的 `Room` 组件内通过 `tracking` 插槽加载自己的统计脚本，并限制脚本只在正式域名运行。模板默认不加载统计服务。方块墙和木牌在 `src/craft/timber.ts` 中绘制，详情面板在 `SiteNotice.astro` 中维护。
+已有 Vercount 统计脚本的站点可在 `siteInfo` 内添加 `counter: 'vercount'`。主题会提供 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个数值位置。请在 `src/pages/index.astro` 的 `Room` 组件内通过 `tracking` 插槽加载自己的统计脚本，并限制脚本只在正式域名运行。模板默认不加载统计服务。方块墙和木牌在 `src/craft/timber.ts` 中绘制，详情面板在 `src/craft/components/notice/Panel.astro` 中维护。
 
 ## 底部链接物品栏
 
@@ -150,7 +194,7 @@ linkBar: [
 ],
 ```
 
-也可选用 `block` 和 `book`。链接物品栏由 `src/craft/LinkBelt.astro` 渲染，像素图标在 `icons.ts`，横梁藤蔓、地图壁灯和桌面晶簇在 `decor.ts`。
+也可选用 `block` 和 `book`。链接物品栏由 `src/craft/components/links/Overlay.astro` 渲染，像素图标在 `icons.ts`，横梁藤蔓、地图壁灯和桌面晶簇在 `decor.ts`。
 
 ## 写文章
 

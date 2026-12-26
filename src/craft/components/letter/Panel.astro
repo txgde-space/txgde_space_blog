@@ -1,0 +1,11 @@
+---
+import type { MarkdownInstance } from 'astro';
+interface Props {
+  letter: { Content: MarkdownInstance<Record<string, unknown>>['Content'] };
+}
+const { Content: LetterContent } = Astro.props.letter;
+---
+
+<article class="prose" tabindex="0">
+  <LetterContent />
+</article>

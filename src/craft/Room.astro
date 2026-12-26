@@ -7,12 +7,10 @@ import type { Theme, Friend } from './config';
 import type { Entry } from './catalog';
 import type { MarkdownInstance } from 'astro';
 import { letterDocument, normalizeFriends } from './content';
-import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
-import LinkBelt from './LinkBelt.astro';
-import SiteNotice from './SiteNotice.astro';
-import ProjectRack from './ProjectRack.astro';
-import ProjectList from './ProjectList.astro';
+import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
+import { discover } from './discovery';
+import { components } from './components/index';
 import { resolveProjects, type ProjectIcon } from './projects';
 interface Props {
   theme: Theme;
@@ -27,7 +25,6 @@ interface Props {
 const { theme, entries } = Astro.props;
 const { site, profile, navigation, enabled, options } = theme;
 const letter = letterDocument(theme.letter?.url, Astro.props.documents ?? []);
-const LetterContent = letter?.Content;
 const letterLabel = theme.letter?.label ?? letter?.title;
 const icons: ProjectIcon[] = ['book', 'prism', 'circuit', 'beacon', 'clock', 'ore', 'portal', 'compass'];
 const projects = enabled.includes('projects')
@@ -41,7 +38,39 @@ const labelFor = (id: string, label: string) => (id === 'letter' ? letterLabel :
 const pins = theme.pins.filter(available);
 const hotbar = theme.hotbar.filter(available);
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
-const emblem = profile?.avatar || site.favicon;
+const panels = discover<AstroComponentFactory>(
+  import.meta.glob<AstroComponentFactory>('./components/*/Panel.astro', {
+    eager: true,
+    import: 'default',
+  }),
+  '面板',
+  Boolean,
+);
+const overlays = discover<AstroComponentFactory>(
+  import.meta.glob<AstroComponentFactory>('./components/*/Overlay.astro', {
+    eager: true,
+    import: 'default',
+  }),
+  '覆盖层',
+  Boolean,
+);
+for (const id of [...Object.keys(panels), ...Object.keys(overlays)]) {
+  if (!components[id]) throw Error('缺少组件入口 components/' + id + '/index.ts');
+}
+const active = enabled.filter((id) => available({ id }));
+const propsFor = (id: string) => ({
+  id,
+  theme,
+  entries,
+  count: entries.length,
+  projects,
+  letter,
+  friends,
+  interval: theme.projects?.interval,
+  settings: options.components[id]?.settings ?? {},
+});
+const views = active.filter((id) => panels[id]).map((id) => ({ id, Panel: panels[id] }));
+const layers = active.filter((id) => overlays[id]).map((id) => ({ id, Overlay: overlays[id] }));
 const words = site.title.split(' ');
 const accent = words.length > 1 ? words.pop() : '';
 const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
@@ -90,18 +119,17 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </span>
         </div>
         <nav aria-label="书房工具">
-          <button
-            class="tool"
-            data-act="lamp"
-            title="切换昼夜"
-            aria-label="切换昼夜"
-            aria-pressed="false"
-          >
-            <Fragment set:html={icon('moon') + icon('sun')} />
-          </button>
-          <button class="tool fullscreen" data-act="full" title="全屏" aria-label="全屏">
-            <Fragment set:html={icon('full')} />
-          </button>
+          {theme.toolbar.filter(available).map(({ id, icon: symbol, label }) => (
+            <button
+              class:list={['tool', { fullscreen: id === 'full' }]}
+              data-act={id}
+              title={labelFor(id, label)}
+              aria-label={labelFor(id, label)}
+              aria-pressed={id === 'lamp' ? 'false' : undefined}
+            >
+              <Fragment set:html={icon(symbol) + (id === 'lamp' ? icon('sun') : '')} />
+            </button>
+          ))}
         </nav>
       </header>
       <div class="pins">
@@ -112,20 +140,14 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </button>
         ))}
       </div>
-      <ProjectRack {projects} interval={theme.projects?.interval} />
-      <div class="shelf-signs">
-        {shelfNames.map((name, i) => (
-          <button hidden data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>
-            {name}
-          </button>
-        ))}
-      </div>
+      {layers.map(({ id, Overlay }) => (
+        <Overlay {...propsFor(id)} />
+      ))}
       <div class="tooltip" role="status" hidden></div>
       <div class="toast" role="status" hidden></div>
-      <LinkBelt links={theme.linkBar} />
       <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
         <nav aria-label="书房快捷栏">
-          {hotbar.map(({ id: key, label }, i) => (
+          {hotbar.map(({ id: key, label, icon: symbol }, i) => (
             <button
               class="slot"
               data-act={key}
@@ -133,7 +155,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               aria-label={labelFor(key, label)}
             >
               <small>{i + 1}</small>
-              <Fragment set:html={icon(key)} />
+              <Fragment set:html={icon(symbol)} />
               <span>{labelFor(key, label)}</span>
             </button>
           ))}
@@ -215,115 +237,26 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             <button class="next-post">下一篇 →</button>
           </nav>
         </section>
-        <section id="friends" hidden>
-          {!friends.length && <span class="unmapped">这里还没有地标</span>}
-          <div class="ports">
-            <button class="home-base" title="回到书房" aria-label="回到书房">
-              <span>{(profile?.name || site.title).slice(0, 1)}</span>
-              {emblem && (
-                <img
-                  src={emblem}
-                  alt={profile?.name || site.title}
-                  width="72"
-                  height="72"
-                  referrerpolicy="no-referrer"
-                />
-              )}
-              <b>{site.title}</b>
-            </button>
-            {friends.map((f) => (
-              <a href={f.link} target="_blank" rel="noopener noreferrer" class="port">
-                <span class="flag">
-                  <span>{f.name.slice(0, 1)}</span>
-                  {f.avatar && (
-                    <img
-                      src={f.avatar}
-                      alt=""
-                      referrerpolicy="no-referrer"
-                      loading="lazy"
-                      width="60"
-                      height="60"
-                    />
-                  )}
-                </span>
-                <span class="legend">
-                  <b>{f.name} ↗</b>
-                  <span>{f.description}</span>
-                </span>
-              </a>
-            ))}
-          </div>
-          <nav class="chart-nav" aria-label="地图缩放">
-            <button class="zoom-out" aria-label="缩小地图" title="缩小地图">
-              −
-            </button>
-            <button class="fit-map" title="显示所有友链">
-              全图
-            </button>
-            <button class="zoom-in" aria-label="放大地图" title="放大地图">
-              ＋
-            </button>
-          </nav>
-        </section>
-        {projects.length > 0 && <ProjectList {projects} />}
-        {enabled.includes('notice') && <SiteNotice {theme} count={entries.length} />}
-        {letter && LetterContent && (
-          <section id="letter" data-label={letterLabel} data-url={letter.url} hidden>
-            <article class="prose" tabindex="0">
-              <LetterContent />
-            </article>
+        {views.map(({ id, Panel }) => (
+          <section
+            id={id === 'map' ? 'friends' : id}
+            data-component={id}
+            data-label={id === 'letter' ? letterLabel : undefined}
+            data-url={id === 'letter' ? letter?.url : undefined}
+            hidden
+          >
+            <Panel {...propsFor(id)} />
           </section>
-        )}
-        {enabled.includes('compass') && (
-          <section id="compass" hidden>
-            <div class="sender">
-              {profile?.avatar && <img src={profile.avatar} width="76" height="76" alt="" />}
-              <div>
-                <h2>{profile?.name ?? site.title}</h2>
-                <small>
-                  {entries.length} 篇文章 · {new Set(entries.flatMap((e) => e.tags)).size} 个标签
-                </small>
-              </div>
-            </div>
-            <p>{profile?.bio ?? site.description}</p>
-            <nav>
-              {[...(profile?.links ?? []), ...(navigation.links ?? [])].map((item) => (
-                <a href={item.url} target="_blank" rel="noopener noreferrer">
-                  {item.name} ↗
-                </a>
-              ))}
-              {navigation.rss && (
-                <a href={navigation.rss} target="_blank" rel="noopener">
-                  订阅 RSS ↗
-                </a>
-              )}
-            </nav>
-          </section>
-        )}
-        {enabled.includes('music') && (
-          <section id="music" hidden>
-            <div class="deck">
-              <div class="vinyl" aria-hidden="true"></div>
-              <div class="record-details">
-                <b class="song" aria-live="polite">
-                  网络歌单
-                </b>
-                <small class="artist"></small>
-                <audio preload="none" controls hidden></audio>
-              </div>
-            </div>
-            <div class="tracks"></div>
-            <div class="record-tools">
-              <button class="reload-music">刷新歌单</button>
-              <button class="loop">循环</button>
-            </div>
-            <small class="audio-status" role="status"></small>
-          </section>
-        )}
+        ))}
       </div>
     </dialog>
     <script type="application/json" is:inline id="books" set:html={json(entries)}></script>
-    <script is:inline type="application/json" id="craft-options" set:html={json(options)}></script>
+    <script
+      is:inline
+      type="application/json"
+      id="craft-options"
+      set:html={json({ ...options, enabled: active })}
+    ></script>
     <script>
       import './client';
     </script>
