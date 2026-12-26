@@ -5,9 +5,9 @@ export const tools = {
   archive: '归档',
   book: '新帖',
   map: '友链',
-  compass: '随机阅读',
+  compass: '关于我',
   clock: '阅读足迹',
-  letter: '关于我',
+  letter: '信封',
   notice: '站点信息',
   search: '搜索文章',
   music: '唱片',
@@ -21,13 +21,13 @@ type Link = {
 };
 export type Track = { title: string; src: string; artist?: string };
 export type Friend = { name: string; link: string; avatar?: string; description?: string };
-type ExchangeMail = { email: string; subject?: string; body?: string };
 export type CraftConfig = {
   site: { title: string; url: string; description?: string; lang?: string; favicon?: string };
   projects?: Projects;
   siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
-  navigation?: { exchange?: string | ExchangeMail; rss?: string; links?: Link[] };
+  navigation?: { rss?: string; links?: Link[] };
+  letter?: { url: string; label?: string };
   posts?: { perPage?: number; shelfSize?: number; historyLimit?: number };
   features?: Partial<Record<Tool, boolean>>;
   scene?: {
@@ -57,36 +57,6 @@ export function safeURL(value: string, contact = false) {
     throw new Error('无效链接 ' + value + '，请使用 / 开头的站内路径或完整网址');
   new URL(value, 'https://example.org');
   return value;
-}
-function exchangeLink(value: string | ExchangeMail | undefined, owner?: string) {
-  if (!value) return undefined;
-  if (typeof value === 'string') return safeURL(value, true);
-  const { email, subject = '友链交换申请' } = value;
-  if (!/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email) || /[\r\n]/.test(subject))
-    throw Error('请检查友链申请邮箱和邮件主题');
-  const body =
-    value.body ??
-    [
-      owner ? owner + '，你好！' : '你好！',
-      '',
-      '我想和你交换友链。',
-      '',
-      '博客名称：',
-      '博客网址：https://',
-      '头像链接（选填）：',
-      '一句话简介（选填）：',
-      '',
-      '谢谢！',
-    ].join('\n');
-  // Encode spaces as %20 and line breaks as CRLF for mail clients.
-  return (
-    'mailto:' +
-    email +
-    '?subject=' +
-    encodeURIComponent(subject) +
-    '&body=' +
-    encodeURIComponent(body.replace(/\r\n?|\n/g, '\r\n'))
-  );
 }
 export function defineCraftConfig(input: CraftConfig) {
   const { site, profile, scene, posts, music, navigation } = input;
@@ -127,6 +97,12 @@ export function defineCraftConfig(input: CraftConfig) {
           ? 'ore'
           : 'portal'),
   }));
+  const letter = input.letter && {
+    url: input.letter.url,
+    label: scene?.labels?.letter ?? input.letter.label,
+  };
+  if (letter && (!safeURL(letter.url).startsWith('/') || /[?#]/.test(letter.url)))
+    throw Error('letter.url 请填写站内文章路径，如 /posts/welcome/');
   const api = music?.api?.trim();
   if (api) safeURL(api);
   const mapLabel = scene?.labels?.map ?? 'Steves & Alexs';
@@ -134,6 +110,7 @@ export function defineCraftConfig(input: CraftConfig) {
   const enabled = actions.filter(
     (id) =>
       input.features?.[id] !== false &&
+      (id !== 'letter' || !!letter) &&
       (id !== 'music' || !!api) &&
       (id !== 'notice' || !!input.siteInfo) &&
       (id !== 'projects' || !!(input.projects?.items?.length ?? input.projects?.github)),
@@ -143,16 +120,20 @@ export function defineCraftConfig(input: CraftConfig) {
       throw new Error('快捷栏或标牌有重复或未知道具');
     return ids
       .filter((id) => enabled.includes(id))
-      .map((id) => ({ id, label: scene?.labels?.[id] ?? tools[id] }));
+      .map((id) => ({
+        id,
+        label: scene?.labels?.[id] ?? (id === 'letter' ? letter?.label : undefined) ?? tools[id],
+      }));
   }
   return {
     site: { lang: 'zh-CN', ...site },
     profile,
     siteInfo: input.siteInfo,
     projects: input.projects,
-    navigation: { ...navigation, exchange: exchangeLink(navigation?.exchange, profile?.name) },
+    navigation: navigation ?? {},
     friends: input.friends ?? [],
     enabled,
+    letter: enabled.includes('letter') ? letter : undefined,
     loading: scene?.loading ?? true,
     hotbar: select(scene?.hotbar ?? []),
     linkBar: scene?.hotbar !== undefined ? [] : linkBar,
@@ -167,9 +148,9 @@ export function defineCraftConfig(input: CraftConfig) {
           book: '最新文章',
           search: '搜索文章',
           music: '播放音乐',
-          compass: '随机阅读',
+          compass: '关于我',
           clock: '阅读足迹',
-          letter: '关于我',
+          letter: item.label,
           notice: '站点信息',
           archive: '年度归档',
         }[item.id],

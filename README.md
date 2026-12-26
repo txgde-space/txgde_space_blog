@@ -34,7 +34,7 @@ cover: 4
 - 设为 `draft: false` 后进入构建。日期按 UTC+8 处理，文件名和日期决定永久链接。保留已有文件名的大小写、空格和标点。可选的 `slug` 可指定最后一段路径。
 - `shortTitle` 用于列表和相邻文章导航，正文、分享标题和 RSS 保留完整标题。
 - `cover` 是文章配图的序号。0 对应潜艇，1 对应电脑，2 对应射电望远镜，3 对应货轮，4 对应窗边的猫，5 对应城堡。不填时由站点分配。
-- 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。地图和友链页共用 `craft.config.ts` 中的邮箱与 `navigation.exchange` 邮件模板，普通发邮件入口仍打开空白邮件。浏览器拦截邮件链接时，可在「邮件模板」中复制邮箱和正文。
+- 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
 - 首页插画位于 `src/assets/twilight.png`，文章封面图集位于 `src/assets/covers.png`。[插画生成记录](docs/artwork.md) 包含原始提示词。
 - 全站样式在 `src/styles/site.css`，导航及页脚在 `src/layouts/Site.astro`，主页介绍在 `src/components/Hero.astro` 及 `src/lib/blog.ts`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。
@@ -65,6 +65,6 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 窗台上的日月钟按访客设备的本地时间转动，悬停显示时分。地图下的木牌显示已运行天数，点开查看精确到秒的运行时长、文章数、访问量、访客数与备案链接。建站时间沿用原站的北京时间 2021 年 10 月 17 日 11:45:14。访问统计沿用正式域名的 Vercount 脚本，本机预览和单文件版不请求计数服务。
 
-书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针、日月钟和信封分别用于随机阅读、查看足迹和打开「关于我」。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/README.md#网络唱片机)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
+书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/README.md#网络唱片机)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
 
 运行 `npm run craft:starter -- ../astro-theme-craft` 导出独立的 Astro 项目，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或统计脚本。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。

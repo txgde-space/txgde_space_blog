@@ -135,7 +135,7 @@
 .night dialog :focus-visible {
   outline-color: var(--highlight);
 }
-.night .chart-nav > :is(button, a.exchange, .mail-template) {
+.night .chart-nav button {
   background: #31202a;
   border-color: #b07d4d;
   color: #f4d599;

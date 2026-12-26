@@ -17,7 +17,7 @@ import { parse } from 'yaml';
 import assert from 'node:assert/strict';
 import theme from '../craft.config.ts';
 import { defineCraftConfig } from '../src/craft/config.ts';
-import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
+import { letterDocument, normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
 // A missing or stalled web font must not keep the shell invisible.
 assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, false);
@@ -54,20 +54,23 @@ assert.deepEqual(uptime(since, since - 1), { days: 0, clock: '00:00:00' });
 assert.deepEqual(uptime(since, since + 86399999), { days: 0, clock: '23:59:59' });
 assert.deepEqual(uptime(since, since + 86400000), { days: 1, clock: '00:00:00' });
 assert.ok(!defineCraftConfig({ site }).enabled.includes('notice'));
+assert.ok(!defineCraftConfig({ site }).enabled.includes('letter'));
+assert.ok(
+  !defineCraftConfig({
+    site,
+    letter: { url: '/posts/guide/' },
+    features: { letter: false },
+  }).enabled.includes('letter'),
+);
+assert.throws(() => defineCraftConfig({ site, letter: { url: 'https://example.net/' } }));
+const guide = { url: '/posts/%E4%BF%A1/', title: '信' };
+assert.equal(letterDocument('/posts/信', [{ url: '/other/' }, guide]), guide);
+assert.equal(letterDocument('/posts/信/', [guide, { url: '/other/' }]), guide);
+assert.throws(() => letterDocument('/missing/', [guide]), /letter.url/);
+assert.throws(() => letterDocument(guide.url, [guide, guide]), /letter.url/);
 assert.ok(!defineCraftConfig({ site, projects: { items: [] } }).enabled.includes('projects'));
 assert.throws(() => defineCraftConfig({ site, siteInfo: { since: '2021-10-17T11:45:14' } }));
 assert.equal(theme.options.started, since);
-const exchange = (value) =>
-  defineCraftConfig({ site, navigation: { exchange: value } }).navigation.exchange;
-assert.equal(exchange('/friends/'), '/friends/');
-assert.throws(() => exchange('javascript:void(0)'));
-assert.throws(() => exchange({ email: 'owner@example.org?bcc=extra@example.org' }));
-const custom = new URL(
-  exchange({ email: 'a+b@example.org', subject: 'A & B', body: '链接 + 名称\n简介' }),
-);
-assert.equal(custom.pathname, 'a+b@example.org');
-assert.equal(custom.searchParams.get('subject'), 'A & B');
-assert.equal(custom.searchParams.get('body'), '链接 + 名称\r\n简介');
 const empty = defineCraftConfig({
   site,
   features: { clock: false },
@@ -732,63 +735,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('map');
   assert.equal(dlg.dataset.view, 'friends');
   assert.equal($('#panel-title').textContent, mapLabel);
-  const draft = new URL($('.chart-nav .exchange').getAttribute('href'));
-  assert.equal(draft.protocol, 'mailto:');
-  assert.equal(draft.pathname, 'tongxuguang23@icloud.com');
-  assert.equal(draft.searchParams.get('subject'), '友链交换申请');
-  assert.equal(
-    draft.searchParams.get('body'),
-    [
-      'Thou，你好！',
-      '',
-      '我想和你交换友链。',
-      '',
-      '博客名称：',
-      '博客网址：https://',
-      '头像链接（选填）：',
-      '一句话简介（选填）：',
-      '',
-      '谢谢！',
-    ].join('\r\n'),
-  );
-  const friendPage = parseHTML(read('dist/friends/index.html')).document;
-  assert.equal(friendPage.querySelector('.prose a[href^="mailto:"]').getAttribute('href'), draft.href);
-  // A blocked protocol handler must leave the draft available on the page.
-  for (const page of [document, friendPage]) {
-    const template = page.querySelector('#mail-template');
-    const sender = page.querySelector('[data-mail-link]');
-    const script = page.querySelector('script[data-mail-template]');
-    const copied = [];
-    const clipboard = { writeText: async (value) => copied.push(value) };
-    new Function('document', 'navigator', script.textContent)(page, { clipboard });
-    const launch = new Event('click', { bubbles: true, cancelable: true });
-    sender.dispatchEvent(launch);
-    assert.ok(!launch.defaultPrevented && template.open);
-    assert.ok(
-      template.querySelector('.subject').textContent.includes(draft.searchParams.get('subject')),
-    );
-    const message = template.querySelector('textarea');
-    for (const key of ['邮箱', '正文']) {
-      template.querySelector('[data-copy="' + key + '"]').click();
-      await flush();
-      assert.equal(template.querySelector('[role=status]').textContent, key + '已复制');
-    }
-    assert.equal(copied[0], draft.pathname);
-    assert.equal(copied[1].replaceAll('\r', ''), draft.searchParams.get('body').replaceAll('\r', ''));
-    clipboard.writeText = async () => {
-      throw Error('denied');
-    };
-    let selected = false;
-    message.select = () => {
-      selected = true;
-    };
-    template.querySelector('[data-copy="正文"]').click();
-    await flush();
-    assert.ok(selected && template.open);
-    assert.match(template.querySelector('[role=status]').textContent, /长按/);
-    template.querySelector('[data-dismiss]').click();
-    assert.ok(!template.open);
-  }
+  assert.ok(!$('.exchange, #mail-template, [data-mail-link]'));
+  assert.equal(document.querySelectorAll('.chart-nav button').length, 3);
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
     ports.map((p) => p.href),
@@ -844,9 +792,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     await click(target);
     checkOverview();
   }
+  const lastPost = entries.find((item) => item.url === JSON.parse(storage.get('craft:recent'))[0]);
   await useProp('compass');
-  assert.ok($('article .prose'));
-  const randomTitle = $('.headline').textContent;
+  assert.equal(dlg.dataset.view, 'compass');
+  assert.equal($('#panel-title').textContent, '关于我');
+  assert.ok($('#compass a[href="https://i.txgde.space/"]'));
+  assert.ok($('#compass a[href$="rss.xml"]'));
+  assert.equal($('#compass h2').textContent, theme.profile.name);
   await click('.close');
   checkOverview();
   const clock = room.hits.find((h) => h.id === 'clock');
@@ -860,7 +812,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.match($('.tooltip small').textContent, /^本地时间 [0-2]\d:[0-5]\d$/);
   canvas.onpointerleave();
   await useProp('clock');
-  assert.equal($('.item b').textContent, randomTitle);
+  assert.equal($('.item b').textContent, lastPost.title);
   await click('.clear-history');
   assert.equal(items().length, 0);
   assert.equal(storage.get('craft:recent'), '[]');
@@ -879,10 +831,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.close');
   checkOverview();
   await useProp('letter');
-  assert.equal($('#panel-title').textContent, '关于我');
-  assert.ok($('#letter a[href="https://i.txgde.space/"]'));
-  assert.ok($('#letter a[href$="rss.xml"]'));
-  assert.equal($('#letter h2').textContent, theme.profile.name);
+  assert.equal(dlg.dataset.view, 'letter');
+  assert.equal($('#panel-title').textContent, '交换友链指南');
+  assert.equal($('#letter').dataset.url, theme.letter.url);
+  assert.match($('#letter .prose').textContent, /tongxuguang23@icloud.com/);
+  assert.ok(!$('#letter a[href^="mailto:"]'));
+  assert.ok(!$('#letter').hidden && $('#compass').hidden);
   await click('.close');
   assert.equal(Boolean($('#music')), sceneOptions.enabled.includes('music'));
   assert.ok(!$('input[type=file]'));
@@ -1032,9 +986,26 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(visibleProjects().length, 0);
   for (const time of [17100, 17200, 17300, 17400]) frame(time);
   assert.deepEqual(visibleProjects(), [1, 2, 3]);
+  await useProp('letter');
+  frame(18000);
+  frame(18600);
+  assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
+  frame(19100);
+  assert.ok(dlg.open && dlg.dataset.view === 'letter' && pinsHidden());
+  await click('.close');
+  frame(19200);
+  frame(19600);
+  assert.ok(pinsHidden() && !dlg.open);
+  frame(20000);
+  assert.ok(!pinsHidden() && !$('.room').classList.contains('approaching'));
+  await useProp('letter');
+  frame(20100);
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  frame(20200);
+  assert.ok(!dlg.open && !pinsHidden());
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, random post, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

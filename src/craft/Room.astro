@@ -5,11 +5,11 @@ import './map-view.css';
 import './night.css';
 import type { Theme, Friend } from './config';
 import type { Entry } from './catalog';
-import { normalizeFriends } from './content';
+import type { MarkdownInstance } from 'astro';
+import { letterDocument, normalizeFriends } from './content';
 import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
 import LinkBelt from './LinkBelt.astro';
-import MailTemplate from './MailTemplate.astro';
 import SiteNotice from './SiteNotice.astro';
 import ProjectRack from './ProjectRack.astro';
 import ProjectList from './ProjectList.astro';
@@ -17,10 +17,18 @@ import { resolveProjects, type ProjectIcon } from './projects';
 interface Props {
   theme: Theme;
   entries: Entry[];
+  documents?: {
+    title: string;
+    url: string;
+    Content: MarkdownInstance<Record<string, unknown>>['Content'];
+  }[];
   friends?: Friend[];
 }
 const { theme, entries } = Astro.props;
 const { site, profile, navigation, enabled, options } = theme;
+const letter = letterDocument(theme.letter?.url, Astro.props.documents ?? []);
+const LetterContent = letter?.Content;
+const letterLabel = theme.letter?.label ?? letter?.title;
 const icons: ProjectIcon[] = ['book', 'prism', 'circuit', 'beacon', 'clock', 'ore', 'portal', 'compass'];
 const projects = enabled.includes('projects')
   ? (await resolveProjects(theme.projects)).map((p, i) => ({
@@ -29,6 +37,7 @@ const projects = enabled.includes('projects')
     }))
   : [];
 const available = ({ id }: { id: string }) => id !== 'projects' || projects.length > 0;
+const labelFor = (id: string, label: string) => (id === 'letter' ? letterLabel : label);
 const pins = theme.pins.filter(available);
 const hotbar = theme.hotbar.filter(available);
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
@@ -61,7 +70,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <main class="room" inert aria-label="方块书房">
       <canvas
         id="world"
-        aria-label="点书架浏览分类和标签，点桌上的书查看最新文章，点放大镜搜索。"
+        aria-label="点书架浏览分类和标签，点桌上的书查看最新文章，点放大镜搜索，点指南针查看关于我，点信封读信。"
       ></canvas>
       <header>
         <div class="logo">
@@ -89,7 +98,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         {pins.map(({ id: key, label }) => (
           <button class="pin" data-act={key} hidden>
             <i></i>
-            {label}
+            {labelFor(key, label)}
           </button>
         ))}
       </div>
@@ -107,10 +116,15 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
         <nav aria-label="书房快捷栏">
           {hotbar.map(({ id: key, label }, i) => (
-            <button class="slot" data-act={key} title={label + ' · ' + (i + 1)} aria-label={label}>
+            <button
+              class="slot"
+              data-act={key}
+              title={labelFor(key, label) + ' · ' + (i + 1)}
+              aria-label={labelFor(key, label)}
+            >
               <small>{i + 1}</small>
               <Fragment set:html={icon(key)} />
-              <span>{label}</span>
+              <span>{labelFor(key, label)}</span>
             </button>
           ))}
         </nav>
@@ -229,7 +243,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               </a>
             ))}
           </div>
-          <nav class="chart-nav" aria-label="地图工具">
+          <nav class="chart-nav" aria-label="地图缩放">
             <button class="zoom-out" aria-label="缩小地图" title="缩小地图">
               −
             </button>
@@ -239,23 +253,19 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             <button class="zoom-in" aria-label="放大地图" title="放大地图">
               ＋
             </button>
-            {navigation.exchange && (
-              <a
-                href={navigation.exchange}
-                class="exchange"
-                data-mail-link
-                title={navigation.exchange.startsWith('mailto:') ? '用邮件申请交换友链' : undefined}
-              >
-                交换友链 ↗
-              </a>
-            )}
-            {navigation.exchange?.startsWith('mailto:') && <MailTemplate href={navigation.exchange} />}
           </nav>
         </section>
         {projects.length > 0 && <ProjectList {projects} />}
         {enabled.includes('notice') && <SiteNotice {theme} count={entries.length} />}
-        {enabled.includes('letter') && (
-          <section id="letter" hidden>
+        {letter && LetterContent && (
+          <section id="letter" data-label={letterLabel} data-url={letter.url} hidden>
+            <article class="prose" tabindex="0">
+              <LetterContent />
+            </article>
+          </section>
+        )}
+        {enabled.includes('compass') && (
+          <section id="compass" hidden>
             <div class="sender">
               {profile?.avatar && <img src={profile.avatar} width="76" height="76" alt="" />}
               <div>

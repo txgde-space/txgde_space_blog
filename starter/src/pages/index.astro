@@ -4,4 +4,8 @@ import theme from '../../craft.config';
 import { posts } from '../lib/posts';
 ---
 
-<Room {theme} entries={posts.map((p) => p.entry)} />
+<Room
+  {theme}
+  documents={posts.map(({ entry, Content }) => ({ ...entry, Content }))}
+  entries={posts.map((p) => p.entry)}
+/>

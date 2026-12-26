@@ -93,7 +93,7 @@ const panel = get<HTMLDialogElement>('#panel');
 const tooltip = get('.tooltip'),
   toast = get('.toast'),
   titles = get('.titles'),
-  reader = get('article'),
+  reader = get('#reading article'),
   input = get<HTMLInputElement>('.filters input');
 const outline = connectOutline(panel, reader);
 const back = get<HTMLButtonElement>('.back'),
@@ -105,8 +105,8 @@ const labels: Record<Target, string> = {
   music: '播放音乐',
   notice: '站点信息',
   projects: '项目展示',
-  compass: '随机阅读',
-  letter: '关于我',
+  compass: '关于我',
+  letter: get('#letter')?.dataset.label ?? '信封',
   clock: '阅读足迹',
   map: options.mapLabel,
   cat: '摸摸猫',
@@ -170,7 +170,7 @@ let screen = 'shelf',
 const contents = new Map<number, HTMLElement>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
-const sections = all('#panel section');
+const sections = all('#panel .paper > section');
 function showSection(section: string) {
   panel.dataset.view = section;
   for (const el of sections) el.hidden = el.id !== section;
@@ -310,6 +310,22 @@ get('.clear-history').onclick = () => {
 };
 get('.prev-page').onclick = () => turnPage(-1);
 get('.next-page').onclick = () => turnPage(1);
+const letter = document.querySelector<HTMLElement>('#letter');
+if (letter) {
+  const base = new URL(letter.dataset.url!, get<HTMLLinkElement>('link[rel=canonical]').href);
+  for (const link of letter.querySelectorAll<HTMLAnchorElement>('a[href]')) {
+    const href = link.getAttribute('href')!;
+    if (href.startsWith('#')) {
+      link.onclick = (event) => {
+        event.preventDefault();
+        const id = decodeURIComponent(href.slice(1));
+        Array.from(letter.querySelectorAll('[id]'))
+          .find((node) => node.id === id)
+          ?.scrollIntoView();
+      };
+    } else if (!href.startsWith('/')) link.href = new URL(href, base).href;
+  }
+}
 const flags = all('.port');
 const chart = attachChart(panel, flags, (view) => {
   if (anchored?.source !== 'map') return;
@@ -488,7 +504,12 @@ function holdCamera(opening: Opening) {
 }
 function arrive(trip: Flight) {
   holdCamera({ ...trip, progress: 1, ratio });
-  if (trip.source === 'map') {
+  if (trip.source === 'letter') {
+    open('letter', trip.title);
+    letter!.scrollTop = 0;
+    const url = letter!.dataset.url!;
+    if (books.some((p) => p.url === url)) remember(url);
+  } else if (trip.source === 'map') {
     drawAtlas();
     open('friends', trip.title);
   } else if (trip.source === 'desk' && panel.classList.contains('desk')) {
@@ -506,7 +527,8 @@ function stopFlight() {
   roomUI.classList.remove('approaching');
 }
 function fly(mode: string, row: number, title: string, spineId?: number) {
-  const source = mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'shelf';
+  const source =
+    mode === 'letter' ? 'letter' : mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'shelf';
   const ids = room.rows[row];
   const spine = source === 'shelf' ? room.spines[spineId ?? ids[Math.floor(ids.length / 2)]] : undefined;
   const trip: Flight = {
@@ -547,20 +569,14 @@ function act(id: Hit['id'] | string) {
     return;
   }
 
-  if (id === 'music' || id === 'letter' || id === 'notice' || id === 'projects') {
+  if (id === 'music' || id === 'compass' || id === 'notice' || id === 'projects') {
     if (id === 'notice') updateUptime();
     open(id, labels[id]);
     if (id === 'music') void loadMusic?.();
     return;
   }
-  if (id === 'compass') {
-    if (!books.length) {
-      list('book');
-      return;
-    }
-    const pool = feed.filter((i) => books[i].url !== recent[0]);
-    list('book');
-    read(pool[Math.floor(Math.random() * pool.length)] ?? 0);
+  if (id === 'letter') {
+    fly('letter', 0, labels.letter);
     return;
   }
   if (id === 'pot') {

@@ -1,3 +1,4 @@
+import { envelope, envelopeBounds } from './envelope.ts';
 import { drawFrame, drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
@@ -634,24 +635,6 @@ function phonograph(c: Ctx, t: number, playing: boolean) {
     c.globalAlpha = 1;
   }
 }
-function letter(c: Ctx) {
-  const corners: XY[] = [
-    [511, 293],
-    [561, 287],
-    [587, 311],
-    [530, 321],
-  ];
-  poly(c, '#441d216b', ...corners.map(([x, y]): XY => [x + 1, y + 4]));
-  poly(c, '#73301b', ...corners);
-  poly(c, '#ffdfa1', [514, 294], [560, 289], [584, 310], [531, 319]);
-  poly(c, '#df9b58', [514, 294], [560, 289], [553, 307], [547, 308]);
-  poly(c, '#fff1be', [514, 294], [560, 288], [552, 304], [547, 305]);
-  pixelLine(c, 532, 317, 542, 305, 1, '#c27a39');
-  pixelLine(c, 555, 302, 582, 309, 1, '#c27a39');
-  oval(c, 550, 305, 7, 5, '#862328');
-  oval(c, 550, 304, 6, 4, '#c43d2a');
-  rect(c, 548, 302, 3, 2, '#ffb660');
-}
 function compass(c: Ctx, t: number) {
   oval(c, 489, 298, 25, 11, '#31172875');
   oval(c, 491, 278, 6, 4, dark);
@@ -1147,8 +1130,9 @@ export class Library {
       crystal(c, night);
     }
     if (has('letter')) {
-      letter(c);
-      table.hit('letter', 511, 287, 76, 35);
+      if (opening?.source !== 'letter') envelope(c, night);
+      const { x, y, w, h } = envelopeBounds;
+      table.hit('letter', x, y, w, h);
     }
     if (has('compass')) {
       compass(c, t);
@@ -1188,6 +1172,14 @@ export class Library {
       c.globalAlpha = Math.max(0, Math.min(1, (0.94 - opening.progress) / 0.12));
       drawDeskBook(c, pose, night, mx);
       c.restore();
+    } else if (opening?.source === 'letter') {
+      envelope(
+        c,
+        night,
+        opening.progress,
+        (x, y) => [originX + (x - mx * 30.8) * s, originY + (y - my * 17.6) * s],
+        opening.ratio,
+      );
     } else if (opening?.source === 'shelf')
       drawOpening(
         c,

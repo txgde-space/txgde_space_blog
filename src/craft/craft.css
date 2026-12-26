@@ -662,7 +662,7 @@ article {
   color: #7b4024;
 }
 .pagination button,
-.chart-nav > button {
+.chart-nav button {
   font-size: 22px;
   min-width: 46px;
   height: 42px;
@@ -670,16 +670,15 @@ article {
   color: #873b1e;
 }
 .pagination button:disabled,
-.chart-nav > button:disabled {
+.chart-nav button:disabled {
   cursor: default;
   opacity: 0.3;
 }
 .pagination button:hover:enabled,
-.chart-nav > button:hover:enabled {
+.chart-nav button:hover:enabled {
   color: #c4421c;
 }
-.turn button,
-.exchange {
+.turn button {
   font-weight: 650;
   padding: 6px 10px;
   font-size: 14px;
@@ -688,8 +687,7 @@ article {
   background: #ffecc3;
   box-shadow: 0 2px #b87e3e;
 }
-.turn button:hover:enabled,
-.exchange:hover {
+.turn button:hover:enabled {
   color: #fff2b3;
   background: #6d3725;
   border-color: #552c21;
@@ -875,8 +873,7 @@ article :not(pre) > code {
   .binding h1 {
     font-size: 19px;
   }
-  .turn button,
-  .exchange {
+  .turn button {
     font-size: 13px;
     padding: 5px 7px;
   }
@@ -968,13 +965,13 @@ article :not(pre) > code {
   background: #ffe6ad;
   padding: 10px;
 }
-dialog:is([data-view='music'], [data-view='letter']) {
+dialog:is([data-view='music'], [data-view='compass']) {
   width: min(555px, 93vw);
 }
 .sender,
 .deck,
 .record-tools,
-#letter nav {
+#compass nav {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -987,17 +984,17 @@ dialog:is([data-view='music'], [data-view='letter']) {
 .sender h2 {
   margin: 0 0 6px;
 }
-#letter p {
+#compass p {
   line-height: 1.9;
   padding-block: 12px 16px;
   border-bottom: 2px dashed #bc844c;
 }
-#letter nav,
+#compass nav,
 .record-tools {
   gap: 10px;
   flex-wrap: wrap;
 }
-#letter a,
+#compass a,
 .record-tools button {
   background: #713523;
   color: #fff2bc;
@@ -1006,7 +1003,7 @@ dialog:is([data-view='music'], [data-view='letter']) {
     inset 0 2px #bd6731,
     0 3px #4c2619;
 }
-#letter a:hover,
+#compass a:hover,
 .record-tools button:hover {
   background: #934127;
 }
@@ -1271,4 +1268,41 @@ dialog.arrived::backdrop {
   .reading-spread article {
     padding: 14px 16px 30px;
   }
+}
+
+/* Match the last frame of the paper sliding out of the envelope. */
+dialog[data-view='letter'] {
+  width: min(820px, 93vw);
+  height: min(780px, 82dvh);
+}
+dialog[data-view='letter'] .paper {
+  height: 100%;
+}
+dialog[data-view='letter'] .binding {
+  padding: 8px 16px;
+}
+dialog[data-view='letter'] .binding h1 {
+  font-size: clamp(17px, 2vw, 21px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#letter {
+  padding: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+#letter article {
+  padding: 12px clamp(18px, 4vw, 48px) 32px;
+  background: linear-gradient(90deg, transparent 0 2%, #b169392b 2% 2.2%, transparent 2.2%);
+}
+#letter blockquote {
+  margin: 1em 0;
+  padding: 1px 16px;
+  background: #b76d2614;
+  border-left: 4px solid #ba7746;
+}
+#letter blockquote ul { list-style: none; padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.arrived[data-view='letter'] .paper { animation: ink-in 155ms ease-out both; }
 }

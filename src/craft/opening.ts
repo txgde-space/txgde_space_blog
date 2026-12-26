@@ -2,7 +2,7 @@ import { wholeMap, type MapView } from './atlas.ts';
 import type { State } from './scene.ts';
 
 export type Opening = {
-  source: 'desk' | 'shelf' | 'map';
+  source: 'desk' | 'shelf' | 'map' | 'letter';
   spine?: { id: number; x: number; y: number; w: number; h: number; colors: string[] };
   hoverPull?: number;
   view?: MapView;
@@ -18,7 +18,7 @@ export type Flight = Omit<Opening, 'ratio' | 'progress'> & {
   selection: number;
   start?: number;
 };
-const durations = { map: [1150, 540], desk: [920, 630], shelf: [1210, 850] };
+const durations = { letter: [1080, 720], map: [1150, 540], desk: [920, 630], shelf: [1210, 850] };
 export function flightFrame(flight: Flight, now: number, ratio: number): Opening | undefined {
   flight.start ??= now;
   const elapsed = (now - flight.start) / durations[flight.source][flight.returning ? 1 : 0];
@@ -156,6 +156,20 @@ export function paintChartView(
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
 export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
+  if (m.source === 'letter') {
+    const t = ease(m.progress, 0, 0.43);
+    const zoom = Math.max(1.15, Math.min(2.15, w / (scale * 193)));
+    return {
+      ...state,
+      zoom: blend(state.zoom, zoom, t),
+      cx: blend(state.cx + state.pan, Math.min(548, 733 - w / (2 * scale * zoom)), t),
+      cy: blend(state.cy, Math.min(302, 409 - h / (2 * scale * zoom)), t),
+      pan: 0,
+      mx: state.mx * (1 - t),
+      my: state.my * (1 - t),
+      hover: -1,
+    };
+  }
   const desk = m.source === 'desk';
   const map = m.source === 'map';
   const t = ease(m.progress, 0, map || desk ? 0.55 : 0.32);

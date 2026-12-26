@@ -53,3 +53,12 @@ export function normalizePost(data: unknown, url: string, minutes = 1): Entry {
     minutes,
   };
 }
+
+// Resolve once when building. Feed order, category membership and dates are irrelevant.
+export function letterDocument<T extends { url: string }>(url: string | undefined, documents: T[]) {
+  if (!url) return;
+  const key = (path: string) => decodeURI(path).replace(/\/$/, '');
+  const matches = documents.filter((doc) => key(doc.url) === key(url));
+  if (matches.length !== 1) throw Error('letter.url 需要匹配一篇已发布的文章或页面：' + url);
+  return matches[0];
+}
