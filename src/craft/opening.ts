@@ -1,7 +1,9 @@
 import type { State } from './scene.ts';
 
 export type Opening = {
-  source: 'desk' | 'drawer' | 'map';
+  source: 'desk' | 'shelf' | 'map';
+  spine?: { id: number; x: number; y: number; w: number; h: number; colors: string[] };
+  hoverPull?: number;
   progress: number;
   ratio: number;
   row: number;
@@ -26,26 +28,32 @@ function shape(c: Ctx, color: string, ...points: Point[]) {
 function patch(c: Ctx, s: Surface, u: number, v: number, w: number, h: number, color: string) {
   shape(c, color, s(u, v), s(u + w, v), s(u + w, v + h), s(u, v + h));
 }
-const drawerX = (row: number) => (row === 1 ? 94 : 13);
+// The miniature, its hit area and camera share the same world coordinates.
+export const wallMap = { x: 505, y: 55, w: 103, h: 96 };
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
 export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
   const desk = m.source === 'desk';
   const map = m.source === 'map';
-  const t = ease(m.progress, 0, map ? 1 : desk ? 0.55 : 0.35);
+  const t = ease(m.progress, 0, map ? 1 : desk ? 0.55 : 0.32);
   const targetZoom = map
     ? Math.max(1.12, Math.min(2.25, w / (scale * 175)))
     : desk
       ? Math.max(1.05, Math.min(2.3, w / (scale * 265)))
-      : 1.53;
+      : 1.84;
+  const halfW = w / (2 * scale * targetZoom);
+  const halfH = h / (2 * scale * targetZoom);
+  const spot = m.spine;
   const x = map
-    ? Math.min(548, 722 - w / (2 * scale * targetZoom))
+    ? Math.min(wallMap.x + wallMap.w / 2, 722 - halfW)
     : desk
       ? 316
-      : Math.max(drawerX(m.row) + 44, w / (2 * scale * targetZoom) - 80);
+      : Math.max(spot ? spot.x + spot.w / 2 : 92, halfW - 80);
   const y = map
-    ? Math.max(119, h / (2 * scale * targetZoom) - 50)
-    : Math.min(desk ? 271 : 227, 404 - h / (2 * scale * targetZoom));
+    ? Math.max(wallMap.y + wallMap.h / 2, halfH - 50)
+    : desk
+      ? Math.min(271, 404 - halfH)
+      : Math.max(spot ? spot.y + spot.h / 2 : 84 + m.row * 61, halfH - 50);
   return {
     ...state,
     zoom: blend(state.zoom, targetZoom, t),
@@ -79,11 +87,13 @@ function leaf(
   };
   const face = progress < 0.5;
   if (cover && face) {
-    const colors = [
-      ['#183751', '#235777', '#317495'],
-      ['#44315c', '#674675', '#835b91'],
-      ['#68212b', '#913638', '#b04c39'],
-    ][m.row];
+    const colors =
+      m.spine?.colors ??
+      [
+        ['#183751', '#235777', '#317495'],
+        ['#44315c', '#674675', '#835b91'],
+        ['#68212b', '#913638', '#b04c39'],
+      ][m.row];
     patch(c, s, 0, 0, 1, 1, '#351e23');
     patch(c, s, 0.012, 0.009, 0.978, 0.98, colors[0]);
     patch(c, s, 0.05, 0.025, 0.91, 0.94, colors[1]);
@@ -175,40 +185,12 @@ function pageBase(c: Ctx, x: number, w: number, h: number, left: boolean) {
   c.fillStyle = shadow;
   c.fillRect(x, y, w, h);
 }
-function drawer(c: Ctx, m: Opening, project: Project, scale: number, front: (x: number) => void) {
-  const x = drawerX(m.row),
-    t = m.progress;
-  const pull = ease(t, 0.125, 0.345) * (1 - ease(t, 0.57, 0.79));
-  const flare = 6 * pull;
-  const dx = -8 * pull,
-    dy = 29 * pull;
-  const [bx, by] = project(1.19, x, 241);
-  if (pull > 0) {
-    c.save();
-    c.translate(bx, by);
-    c.scale(scale, scale);
-    c.fillStyle = '#1b101b';
-    c.fillRect(0, 0, 75, 20);
-    shape(c, '#482425', [0, 0], [75, 0], [dx + 75 + flare, dy], [dx - flare, dy]);
-    for (const side of [0, 1]) {
-      const a = side * 71,
-        b = dx - flare + side * (71 + 2 * flare);
-      shape(c, '#b86b37', [a, 0], [a + 4, 0], [b + 4, dy], [b, dy]);
-      shape(c, '#f9bd65', [a, 0], [a + 2, 0], [b + 2, dy], [b, dy]);
-    }
-    c.translate(dx - flare, dy);
-    c.scale(1 + (2 * flare) / 75, 1 + pull * 0.12);
-    front(x);
-    c.restore();
-  }
-  return [bx + (37.5 + dx * 0.5) * scale, by + dy * 0.49 * scale, pull] as const;
-}
 export function drawOpening(
   c: Ctx,
   m: Opening,
   scale: number,
   project: Project,
-  front: (x: number) => void,
+  paintSpine: (id: number) => void,
   deskBook: (f: number) => void,
 ) {
   const t = m.progress,
@@ -221,9 +203,21 @@ export function drawOpening(
   const settle = ease(t, desk ? 0.59 : 0.73, 1);
   const split = blend(0.5, mobile ? 0.5 : 0.36, settle);
   const cover = ease(t, 0.61, 0.9);
-  const rise = ease(t, desk ? 0.32 : 0.279, desk ? 0.88 : 0.655);
-  const [sx, sy, pull] = desk ? [...project(1.88, 316, 270), 1] : drawer(c, m, project, scale, front);
-  if (!desk && pull === 0 && t < 0.27) return;
+  const rise = ease(t, desk ? 0.32 : 0.24, desk ? 0.88 : 0.655);
+  // Pull the bound edge straight out of its slot before rotating the cover into view.
+  const slot = m.spine;
+  const pull = ease(t, 0.06, 0.305);
+  const hover = (m.hoverPull ?? 0) * 0.018 * (1 - pull);
+  const spineX = slot ? slot.x + slot.w / 2 : 92;
+  const spineY = slot ? slot.y + slot.h / 2 : 84 + m.row * 61;
+  const turn = (ease(t, 0.24, 0.54) * Math.PI) / 2;
+  const [sx, sy] = desk
+    ? project(1.88, 316, 270)
+    : project(
+        1.19,
+        spineX + (spineX - 320) * hover - 9 * pull,
+        spineY + (spineY - 154) * hover - 3 * pull,
+      );
   const dim = ease(t, desk ? 0.31 : 0.28, 0.87);
   c.save();
   c.fillStyle = 'rgba(23,10,27,' + 0.56 * dim + ')';
@@ -233,21 +227,33 @@ export function drawOpening(
   const crop = mobile ? ease(t, 0.8, 1) : 0;
   const targetW = blend(Math.min(pageW, h * 0.98), pageW, settle) + pageW * crop;
   const targetH = blend(Math.min(pageH, targetW * 0.675), pageH, settle);
-  const bw = blend((desk ? 180 : 86) * scale, targetW, rise);
-  const bh = blend((desk ? 110 : 21 * pull) * scale, targetH, rise);
+  const scaleOut = scale * (1 + hover + 0.36 * pull);
+  const bookH = (slot?.h ?? 45) * scaleOut;
+  const bw = blend(desk ? 180 * scale : bookH * 1.46, targetW, rise);
+  const bh = blend(desk ? 110 * scale : bookH, targetH, rise);
   const left = bw * split,
     right = bw - left;
+  const edge = !desk && slot ? slot.w * scaleOut * Math.cos(turn) * (1 - rise) : 0;
+  const face = desk || !slot ? 1 : Math.sin(turn);
   const opens = desk ? 1 : ease(t, 0.6, 0.865);
-  const x = blend(sx, w / 2, rise) + blend(-right / 2, left - bw / 2, opens) - (pageW * crop) / 2;
+  const x =
+    blend(sx, w / 2, rise) + blend((edge - right * face) / 2, left - bw / 2, opens) - (pageW * crop) / 2;
   const y =
-    blend(sy, h / 2, rise) - (desk ? 0 : Math.sin(rise * Math.PI) * Math.min(h * 0.118, scale * 57));
+    blend(sy, h / 2, rise) - (desk ? 0 : Math.sin(rise * Math.PI) * Math.min(h * 0.08, scale * 40));
   c.translate(x, y);
   c.rotate(angle);
-  if (!desk && rise < 0.25) {
-    c.beginPath();
-    c.rect(-w, -h, 2 * w, h + Math.max(0.1, 14 * pull * scale + rise * h));
-    c.clip();
+  if (slot && edge > 0.5) {
+    c.save();
+    c.translate(-edge, -bh / 2);
+    c.scale(edge / slot.w, bh / slot.h);
+    paintSpine(slot.id);
+    c.restore();
   }
+  if (face === 0) {
+    c.restore();
+    return;
+  }
+  c.scale(face, 1);
   const flatten = ease(t, 0.32, 0.745);
   if (desk && flatten < 1) {
     c.save();

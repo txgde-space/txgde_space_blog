@@ -414,7 +414,9 @@ back.onclick = () => {
   list(screen, true);
 };
 panel.addEventListener('close', () => {
-  if (!panel.open) roomUI.classList.remove('inspecting');
+  if (panel.open) return;
+  roomUI.classList.remove('inspecting');
+  if (anchored) reset();
   saveScroll();
   outline.clear();
   book = -1;
@@ -460,7 +462,7 @@ function holdCamera(opening: Opening) {
   focusX = state.cx;
   focusY = state.cy;
   destX = destY = destPan = 0;
-  room.draw(c, state, canvas.width, canvas.height, names);
+  room.draw(c, state, canvas.width, canvas.height, names, opening);
   badges();
 }
 function arrive(trip: Flight) {
@@ -477,13 +479,18 @@ function stopFlight() {
   flight = undefined;
   roomUI.classList.remove('approaching');
 }
-function fly(mode: string, row: number, title: string, selection = -1) {
+function fly(mode: string, row: number, title: string, spineId?: number) {
+  const source = mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'shelf';
+  const ids = room.rows[row];
+  const spine = source === 'shelf' ? room.spines[spineId ?? ids[Math.floor(ids.length / 2)]] : undefined;
   const trip: Flight = {
-    source: mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'drawer',
+    source,
+    spine,
+    hoverPull: spine && state.hover === spine.id ? state.pull : 0,
     row,
     title,
     mode,
-    selection,
+    selection: spineId === undefined ? -1 : library.all[row].findIndex((g) => g.label === title),
   };
   if (reduced.matches || panel.open) {
     arrive(trip);
@@ -502,13 +509,7 @@ function act(id: Hit['id'] | string) {
   if (flight) return;
   if (typeof id === 'number') {
     const section = library.bindings[id];
-    if (section)
-      fly(
-        'row' + section.row,
-        section.row,
-        section.label,
-        library.all[section.row].findIndex((g) => g.label === section.label),
-      );
+    if (section) fly('row' + section.row, section.row, section.label, id);
     return;
   }
 
@@ -783,17 +784,24 @@ function badges() {
 let last = -100;
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (panel.open || document.hidden || now - last < 1000 / 46) return;
+  if (panel.open || document.hidden) {
+    // A long read should not consume the first frames of the return to the room.
+    last = now;
+    return;
+  }
+  if (now - last < 1000 / 46) return;
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   const slow = reduced.matches;
   const ease = slow ? 1 : 1 - Math.exp(-dt * 7);
+  const move = (value: number, goal: number) =>
+    Math.abs(value - goal) < 0.001 ? goal : value + (goal - value) * ease;
   state.mx += ((slow ? 0 : destX) - state.mx) * ease;
   state.my += ((slow ? 0 : destY) - state.my) * ease;
-  state.pan += (destPan - state.pan) * ease;
-  state.zoom += (z - state.zoom) * ease;
-  state.cx += (focusX - state.cx) * ease;
-  state.cy += (focusY - state.cy) * ease;
+  state.pan = move(state.pan, destPan);
+  state.zoom = move(state.zoom, z);
+  state.cx = move(state.cx, focusX);
+  state.cy = move(state.cy, focusY);
   if (!slow) state.t += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {

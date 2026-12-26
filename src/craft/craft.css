@@ -826,7 +826,7 @@ dialog[data-view='friends'] .binding h1 {
 }
 .flag {
   bottom: 10.8cqh;
-  width: clamp(32px, 10cqh, 64px);
+  width: clamp(32px, 9cqh, 57px);
   aspect-ratio: 1;
   background: #473425;
   color: #fff7bb;
@@ -922,7 +922,7 @@ dialog[data-view='friends'] .binding h1 {
   }
   .flag {
     bottom: 7cqh;
-    width: clamp(34px, 8.4cqh, 63px);
+    width: clamp(32px, 7.5cqh, 56px);
   }
   .legend {
     top: 3.5cqh;
@@ -936,7 +936,7 @@ dialog[data-view='friends'] .binding h1 {
 }
 @media (max-height: 450px) and (orientation: landscape) {
   .flag {
-    width: 9cqh;
+    width: 8cqh;
     border-width: 2px;
     outline-width: 2px;
   }
@@ -1311,7 +1311,7 @@ audio {
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: 14.5cqh;
+  width: 12cqh;
   aspect-ratio: 1;
   border: 2px solid #573520;
   background: #ffe398;
@@ -1347,7 +1347,7 @@ audio {
 }
 @media (max-width: 719px) and (orientation: portrait) {
   .home-base {
-    width: 10.5cqh;
+    width: 9cqh;
   }
   .home-base b {
     max-width: 50cqw;

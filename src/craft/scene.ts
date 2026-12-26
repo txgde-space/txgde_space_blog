@@ -2,7 +2,7 @@ import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
-import { cameraFor, drawOpening, type Opening } from './opening.ts';
+import { cameraFor, drawOpening, wallMap, type Opening } from './opening.ts';
 export type Target = Tool | 'lamp' | 'cat' | 'pot' | 'quill';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
@@ -324,10 +324,7 @@ function wall(c: Ctx) {
   rect(c, -150, 0, 980, 385, '#1c0d2633');
 }
 function framedMap(c: Ctx, chart: HTMLCanvasElement) {
-  const x = 489,
-    y = 63,
-    w = 119,
-    h = 111;
+  const { x, y, w, h } = wallMap;
   rect(c, x - 7, y - 3, w + 16, h + 16, '#1b101e88');
   board(c, x - 5, y - 4, w + 10, h + 10, 3, 25);
   rect(c, x, y, w, h, '#733c2a');
@@ -371,8 +368,7 @@ function drawerFront(c: Ctx, seed: number, x: number, y: number) {
   rect(c, x + 30, y + 6, 15, 4, gold[2]);
   rect(c, x + 31, y + 6, 13, 1, gold[4]);
 }
-function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
-  const p = palette[tone];
+function spine(c: Ctx, w: number, h: number, index: number, p: string[]) {
   const rand = rng(index + 421);
   rect(c, 0, 0, w, h, p[0]);
   rect(c, 1, 1, w - 2, h - 1, p[1]);
@@ -930,6 +926,7 @@ export class Library {
   private cache = new Map<string, HTMLCanvasElement>();
   bindings: Binding[];
   rows: number[][];
+  spines: NonNullable<Opening['spine']>[];
   enabled?: Tool[];
   friendCount: number;
   constructor(make: Factory, bindings: Binding[], enabled?: Tool[], friendCount = 2) {
@@ -942,6 +939,22 @@ export class Library {
         .filter((i) => bindings[i].row === row)
         .sort((a, b) => bindings[a].order - bindings[b].order),
     );
+    this.spines = bindings.map((_, i) => {
+      const row = this.bindings[i].row;
+      const col = this.rows[row].indexOf(i);
+      const step = 138 / this.rows[row].length;
+      const rand = rng(46891 + i * 147);
+      const h = 43 + Math.floor(rand() * 6);
+      const w = Math.min(32, Math.floor(step)),
+        x = 23 + Math.floor((col + 0.5) * step - w / 2),
+        y = 107 + row * 61 - h;
+      const tone = [
+        [0, 0, 5, 2, 2, 5, 0, 5],
+        [3, 5, 5, 5, 5, 3, 2, 4],
+        [1, 1, 4, 1, 4, 1, 1, 3],
+      ][row][col];
+      return { id: i, x, y, w, h, colors: palette[tone] };
+    });
     this.make = make;
     this.count = bindings.length;
   }
@@ -1050,15 +1063,16 @@ export class Library {
     if (has('shelf')) shelf.hit('shelf', 6, 41, 171, 198);
     if (has('archive')) shelf.hit('archive', 7, 239, 169, 26);
     const lettering: Array<() => void> = [];
+    const paintLabel = (i: number) => {
+      const { w, h, colors } = this.spines[i];
+      sprite('label' + i, w, h, (p) => spine(p, w, h, i, colors));
+    };
     const drawSpine = (i: number, amount: number) => {
-      const row = this.bindings[i].row;
-      const col = this.rows[row].indexOf(i);
-      const step = 138 / this.rows[row].length;
-      const rand = rng(46891 + i * 147);
-      const h = 43 + Math.floor(rand() * 6);
-      const w = Math.min(32, Math.floor(step)),
-        x = 23 + Math.floor((col + 0.5) * step - w / 2),
-        y = 107 + row * 61 - h;
+      const { x, y, w, h } = this.spines[i];
+      if (opening?.spine?.id === i) {
+        rect(c, x, y, w, h, '#130914c9');
+        return;
+      }
       const f = 1 + amount * 0.018;
       const dx = (x - vanX) * (f - 1),
         dy = (y - vanY) * (f - 1);
@@ -1071,12 +1085,7 @@ export class Library {
       c.save();
       c.translate(x + dx, y + dy);
       c.scale(f, f);
-      const tone = [
-        [0, 0, 5, 2, 2, 5, 0, 5],
-        [3, 5, 5, 5, 5, 3, 2, 4],
-        [1, 1, 4, 1, 4, 1, 1, 3],
-      ][row][col];
-      sprite('label' + i, w, h, (p) => spine(p, w, h, i, tone));
+      paintLabel(i);
       lettering.push(() => {
         c.save();
         c.translate(x + dx, y + dy);
@@ -1118,7 +1127,7 @@ export class Library {
       465,
       39,
     );
-    if (has('map')) chart.hit('map', 480, 53, 136, 130);
+    if (has('map')) chart.hit('map', wallMap.x - 10, wallMap.y - 5, wallMap.w + 20, wallMap.h + 11);
     const trunk = layer(1.23);
     trunk.box(495, 206, 104, 58, 47, '#321b24', '#86422a');
     for (let i = 0; i < 3; i++) board(c, 482 + 5 * i, 198 + 3 * i, 90, 4, 3, i);
@@ -1208,7 +1217,7 @@ export class Library {
     stillLife(c, t);
     table.hit('quill', 415, 212, 47, 71);
     table.hit('lamp', 173, 240, 47, 63);
-    if (opening?.source !== 'desk') book(c, 316, 270, 3 * mx);
+    if (opening?.source !== 'desk' || opening.progress === 1) book(c, 316, 270, 3 * mx);
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
       c.save();
@@ -1249,13 +1258,17 @@ export class Library {
     edge.addColorStop(1, '#0a0614ce');
     c.fillStyle = edge;
     c.fillRect(0, 0, width, height);
-    if (opening && opening.source !== 'map')
+    if (opening && opening.progress < 1 && opening.source !== 'map')
       drawOpening(
         c,
         opening,
         s,
         (k, x, y) => [originX + (x + mx * (1 - k) * 35) * s, originY + (y + my * (1 - k) * 20) * s],
-        (seed) => drawerFront(c, seed, 0, 0),
+        (i) => {
+          paintLabel(i);
+          const { w, h } = this.spines[i];
+          gild(c, w, h, this.bindings[i].label);
+        },
         (face) => book(c, 0, 0, 3 * mx, face),
       );
   }

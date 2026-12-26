@@ -253,8 +253,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     );
   const initialPose = shelfPose();
   let now = 100;
-  async function overview() {
-    await click('.overview');
+  function checkOverview() {
     frame((now += 48));
     assert.ok($('.overview').hidden);
     assert.deepEqual(shelfPose(), initialPose);
@@ -268,7 +267,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       assert.equal(byGroup(label).querySelector('b').textContent, String(items.length));
     await click('.close');
   }
-  await overview();
+  checkOverview();
   room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
   for (const hit of room.hits.filter((h) => typeof h.id === 'number')) {
     const event = { clientX: hit.x + hit.w / 2, clientY: hit.y + hit.h / 2, button: 0, pointerId: 1 };
@@ -286,11 +285,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.equal($('.chapter-heading h2').textContent, group.label);
     const pose = shelfPose();
     assert.notDeepEqual(pose, initialPose);
+    // The shelf sign moves with the selected book, not just with its row.
+    const [x, y] = pose[group.row].match(/-?[\d.]+(?=px)/g).map(Number);
+    const slot = room.spines[hit.id];
+    const unit =
+      parseFloat(document.querySelectorAll('.shelf-signs button')[group.row].style.width) / 61;
+    // The leftmost columns share the wall's camera limit.
+    const center = Math.max(slot.x + slot.w / 2, 640 / unit - 80);
+    assert.ok(Math.abs(x + (center - 91.5) * unit - 640) < 1);
+    assert.ok(Math.abs(y + (slot.y + slot.h / 2 - 112 - group.row * 61) * unit - 360) < 1);
     await click('.close');
-    frame((now += 48));
-    assert.deepEqual(shelfPose(), pose);
-    assert.ok(!$('.overview').hidden);
-    await overview();
+    checkOverview();
   }
   await click('.slot[data-act=book]');
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
@@ -394,6 +399,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(ports.every((p) => p.hidden || p.style.left !== '50%'));
   await click('.home-base');
   assert.equal(dlg.open, false);
+  checkOverview();
+  for (const target of ['.close', 'dialog']) {
+    await click('.slot[data-act=map]');
+    assert.notDeepEqual(shelfPose(), initialPose);
+    await click(target);
+    checkOverview();
+  }
   await click('.slot[data-act=compass]');
   assert.ok($('article .prose'));
   const randomTitle = $('.headline').textContent;
@@ -411,7 +423,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(Boolean($('#music')), sceneOptions.enabled.includes('music'));
   assert.ok(!$('input[type=file]'));
   if (!sceneOptions.music.api) assert.ok(!$('[data-act=music]'));
-  await overview();
+  checkOverview();
   reduced = false;
   await click('.slot[data-act=book]');
   frame(2000);
@@ -426,56 +438,61 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(4200);
   assert.ok(dlg.open && dlg.classList.contains('arrived'));
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
-  await click('.close');
-  frame(4300);
-  assert.ok(!$('.overview').hidden);
-  assert.notDeepEqual(shelfPose(), initialPose);
+  const deskView = shelfPose();
+  assert.notDeepEqual(deskView, initialPose);
   resize.forEach((fn) => fn());
-  frame(4350);
-  assert.notDeepEqual(shelfPose(), initialPose);
-  reduced = true;
-  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
-  frame(4380);
-  assert.deepEqual(shelfPose(), initialPose);
-  reduced = false;
+  frame(4250);
+  assert.deepEqual(shelfPose(), deskView);
+  await click('.close');
+  function checkReturn(start, from) {
+    frame(start);
+    assert.ok($('.overview').hidden);
+    frame(start + 100);
+    frame(start + 200);
+    frame(start + 300);
+    assert.notDeepEqual(shelfPose(), from);
+    assert.notDeepEqual(shelfPose(), initialPose);
+    for (let i = 4; i <= 21; i++) frame(start + i * 100);
+    assert.deepEqual(shelfPose(), initialPose);
+  }
+  checkReturn(4300, deskView);
   const first = room.hits.find((h) => h.id === 0);
   const ev = { clientX: first.x + first.w / 2, clientY: first.y + first.h / 2, pointerId: 7, button: 0 };
   canvas.onpointerdown(ev);
   canvas.onpointerup(ev);
-  frame(4430);
-  frame(4790);
-  frame(5130);
-  frame(5420);
+  frame(6630);
+  frame(6990);
+  frame(7330);
+  frame(7620);
   assert.ok(!dlg.open);
-  frame(5700);
+  frame(7900);
   assert.ok(dlg.open);
   assert.equal($('.chapter-heading h2').textContent, library.bindings[0].label);
   await click('.close');
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 't' }));
-  frame(6000);
-  frame(6410);
-  frame(6690);
-  frame(7270);
+  frame(8200);
+  frame(8610);
+  frame(8890);
+  frame(9470);
   assert.equal($('.tabs [aria-pressed=true]').dataset.index, '1');
   await click('.close');
   await click('.slot[data-act=map]');
-  frame(7330);
-  frame(7610);
+  frame(9530);
+  frame(9810);
   assert.ok(!dlg.open);
-  frame(7970);
+  frame(10170);
   assert.equal(dlg.dataset.view, 'friends');
   const mapView = shelfPose();
   assert.notDeepEqual(mapView, initialPose);
   await click('.home-base');
-  frame(8100);
-  assert.deepEqual(shelfPose(), mapView);
+  checkReturn(10270, mapView);
   reduced = true;
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(8300);
+  frame(12470);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations, held cameras, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }
