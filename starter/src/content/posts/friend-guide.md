@@ -1,17 +1,17 @@
 ---
-title: 交换友链指南
+title: 友链申请说明
 slug: friend-guide
 date: '2025-05-01'
-categories: [手记]
+categories: [指南]
 tags: [友链]
-description: 在友人地图上分享你的博客。
+description: 站点友链交换格式与联系方式。
 ---
 
-欢迎来信！把下面的信息发到 `hello@example.org`，让我认识你的博客。
+如需交换友链，请将以下信息发送至 `hello@example.org`：
 
-- 博客名称
-- 博客网址
-- 头像链接（选填）
-- 一句话简介（选填）
+- **站点名称**
+- **站点地址**（需支持 HTTPS）
+- **头像或图标链接**（选填）
+- **一句话简介**（选填）
 
-你可以在 [湖畔书房](https://example.org/) 的地图上找到其他朋友。
+添加完成后，你的站点节点会显示在 [首页友链地图](https://example.org/) 上。

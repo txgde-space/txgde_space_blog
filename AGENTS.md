@@ -1,57 +1,60 @@
-# AstroCraft 主题维护规范
+# AstroCraft 维护规范
 
-适用于本仓库和由它导出的独立 Astro 主题。先查看 `package.json`、`craft.config.ts` 和当前改动。含 `starter/` 的仓库是宿主，导出版以书房作为首页。两者使用 Node 24 和 npm。
+这份说明同时适用于宿主博客仓库和导出的独立 AstroCraft 模板仓库。
 
-## 改动放在哪里
+- 带 `starter/` 目录的是宿主仓库：普通版博客和像素书房共用站点身份信息，普通版专有配置放在 `classic`，关于页和友链说明分别在 `source/about/index.md`、`source/friends/index.md`，独立模板的示例数据放在 `starter/`。不带 `starter/` 的是导出的独立模板仓库，直接拿书房当首页。
+- 运行环境统一用 **Node.js 24** 和 **npm**。改代码前先看一眼 `package.json`、`craft.config.ts` 和当前未提交改动。两边共用的代码只维护一份，不要把个人域名、账号、私人文章或统计脚本带进公共模块和模板；改完源码重新跑构建，不要直接手动改 `dist/`。
 
-| 需求 | 修改位置 |
-| --- | --- |
-| 站点资料、导航、项目、音乐、分页、开关与场景选择 | 根目录 `craft.config.ts` |
-| 新窗景 | `src/craft/scenery/<id>/index.ts` |
-| 新道具、装饰、工具按钮、面板、覆盖层 | `src/craft/components/<id>/` |
-| 共用契约、配置校验、发现规则 | `src/craft/component.ts`、`config.ts`、`discovery.ts` |
-| 书房外壳、客户端交互、绘制与镜头 | `Room.astro`、`client.ts`、`scene.ts`、`opening.ts`，均在 `src/craft/` 内 |
-| 文章和友链 | 宿主用 `source/_posts/`、`source/_data/links.yml`，独立版用 `src/content/posts/` 与配置中的 `friends` |
+## 代码位置
 
-宿主的普通版与书房共享身份信息。普通版专属设置在 `classic`，关于页与友链指南分别在 `source/about/index.md`、`source/friends/index.md`。独立版示例在宿主的 `starter/`，共享代码只维护一份。不要把个人域名、账号、联系方式、文章或统计脚本带入公共模块及模板。改动源码后重新生成产物，避免直接修改 `dist/`。
+| 要改的内容 | 位置 |
+| :--- | :--- |
+| 站点资料、导航、项目、歌单、分页、开关与场景参数 | 根目录 `craft.config.ts` |
+| 窗景 | `src/craft/scenery/<id>/index.ts` |
+| 书房物件、装饰、工具栏按钮、弹窗面板、常驻浮层 | `src/craft/components/<id>/` |
+| 组件接口定义、配置校验、自动发现规则 | `src/craft/component.ts`、`config.ts`、`discovery.ts` |
+| 书房外层结构、客户端事件、Canvas 绘制与镜头动画 | `src/craft/` 下的 `Room.astro`、`client.ts`、`scene.ts`、`opening.ts` |
+| 文章与友链 | 宿主仓：`source/_posts/`、`source/_data/links.yml`<br>独立模板：`src/content/posts/`、`craft.config.ts` 里的 `friends` |
 
-## 配置和自动发现
+## 配置与自动发现
 
-- `craft.config.ts` 默认导出满足 `CraftConfig` 的普通数据对象，用 `import type` 引入类型。Astro 启动时读取原始站点 URL。页面通过 `src/craft/theme.ts` 获取解析后的主题。保持 `import.meta.glob` 在 Vite 模块图内。Node 工具要调用解析逻辑时参考 `tools/craft-audit.mjs`。
-- 每个包占一个一级子目录，目录名就是稳定 ID，匹配 `^[a-z][a-z0-9-]*$`。入口为 `index.ts`，使用默认导出。资源放包内 `assets/`。保留名见两个发现入口和 `discovery.ts`。复制包时换目录名，卸载时移走整个目录并清理显式配置引用。
-- 使用目录自动发现。增加单个包无需改注册表、核心点击分支或页面静态导入。共用能力才进入核心。所有包都会被构建工具读取，顶层保持无副作用，避免在模块加载时访问 DOM、请求网络或启动定时器。只安装已审查的代码。
-- 站点开关用 `features[id]`。组件专属选项放 `components[id].settings`，由包提供默认值和 `validate`。用 `available` 判断数据前提，缺少必要数据时隐藏入口。配置会进入静态网页，不能包含密钥。新增公共字段要同步类型、默认值、校验、示例、说明和测试。
-- 标牌、工具栏、快捷栏分别由 `scene.pins`、`scene.toolbar`、`scene.hotbar` 排序。省略前两项时读取组件的 `pin` 和 `toolbar` 数值。明确给出的数组覆盖默认列表。用 `scene.labels` 改标签，避免把显示文字当 ID。
+- `craft.config.ts` 默认导出满足 `CraftConfig` 的普通对象（用 `import type` 引类型）。Astro 启动时读原始 `site.url`，页面统一从 `src/craft/theme.ts` 拿校验后的主题配置。保持 `import.meta.glob` 留在 Vite 模块图内；Node 脚本如果要调主题解析逻辑，参考 `tools/craft-audit.mjs` 用 Vite 的 `runnerImport`。
+- 每个窗景或组件各占一个一级子目录，目录名就是它的固定 ID（匹配 `^[a-z][a-z0-9-]*$`，保留名见发现入口和 `discovery.ts`）。入口统一为 `index.ts` 的默认导出，私有资源放同目录的 `assets/`。复制目录时记得改目录名；删组件时直接移走整个目录，并把 `craft.config.ts` 里的相关引用清干净。
+- 新增单个窗景或组件靠目录自动发现，不需要改注册表、核心点击分支或页面静态导入，只有多个模块都要用的能力才往核心层放。构建和检查脚本会加载所有扩展模块，模块顶层不能有副作用——不要在加载阶段碰 DOM、发请求或开定时器。
+- 全局开关走 `features[id]`；组件自己的参数放 `components[id].settings`，由组件提供默认值和 `validate`；需要前置数据的组件用 `available` 判断，缺数据时自动藏起入口。配置会打进前端静态网页，绝对不能放密钥。新增公共配置项时，记得把类型、默认值、校验、示例、文档和测试一起补齐。
+- 标牌、工具栏和旧版快捷栏分别按 `scene.pins`、`scene.toolbar`、`scene.hotbar` 排序；前两项不写时按组件里的 `pin` 和 `toolbar` 数字排，显式传数组则覆盖默认列表。改界面文字用 `scene.labels`，代码里不要拿显示文字当 ID 用。
 
-## 窗景和道具
+## 窗景与组件编写注意
 
-- 窗景默认导出满足 `WindowScene` 的对象，包含 `title`、`sky`、`distant`、`near`、`animate`。前三层静景按场景和昼夜缓存，逐帧变化放在 `animate`。书房与加载页共用一次选景。保持至少一个有效窗景，指定单景或候选列表时同步检查 `scene.window`。
-- 组件默认导出满足 `CraftComponent` 的对象。参考 `pot` 的设置与点击、`compass` 的面板、`projects` 的覆盖层、`music` 的条件启用。纯装饰标记 `decorative: true`。需要标牌的道具在 `draw` 中调用 `hit(x, y, w, h)`，让绘制、点击和标牌共用坐标。使用 `layer`、`order` 和 `offset`，避免重复加偏移或手工换算屏幕坐标。
-- `Panel.astro` 只写面板内容，外层 section 和关闭动作由书房提供。没有 `activate` 时点击默认打开同目录面板。有自定义行为时用 `activate` 的 `open`、`tell` 等接口。`Overlay.astro` 用于常驻 UI。可选的 `setup` 在客户端初始化一次，可返回打开面板时的回调。避免重复绑定事件和创建额外动画循环。
-- 场景参考尺寸为 640 × 360。静态绘制优先用 `sprite`，动态效果使用传入的时间和昼夜状态。保持像素边缘、视差与减少动态效果偏好。书架、桌书、信封和地图的取景由共享镜头控制。要改变这些物件的位置，应同步修改取景、命中范围和开合动画，并测试返回全景。
-- 文章按站内永久链接绑定，排序序号仅用于当次列表。保护既有链接、Markdown 正文、目录跳转、上一篇与下一篇，以及 Esc 中断和反向关闭行为。
+- 窗景默认导出 `WindowScene` 对象，含 `title`、`sky`、`distant`、`near` 和 `animate`。前三层静景按“场景 + 昼夜”做离屏缓存，每帧变化写进 `animate`。加载页与书房共用同一次选景。仓库里至少留一个有效窗景，增删候选窗景后顺带核对 `scene.window`。
+- 组件默认导出 `CraftComponent` 对象，具体写法可参考 `pot`（自定义 `settings` 与点击提示）、`compass`（弹窗面板）、`projects`（常驻覆盖层）、`music`（按条件启用）。纯装饰物加上 `decorative: true`。要挂标牌或点按的物件在 `draw` 里调 `hit(x, y, w, h)`，让绘制、点击热区和标牌共用坐标；层级和位置偏移交给 `layer`、`order`、`offset`，别在绘制函数里重复加偏移或手算屏幕坐标。
+- `Panel.astro` 只写弹窗里面的内容，外层 `<section>` 和关闭按钮由 `Room.astro` 包裹。没写 `activate` 时点热区默认打开同目录面板；需要自定义动作时用 `activate` 里的 `open`、`tell` 等方法。常驻 UI 写进 `Overlay.astro`。`setup` 在客户端只初始化一次（可返回面板打开时的回调），别在里面重复绑事件或另起动画循环。
+- 参考画布尺寸固定为 `640 × 360`。静态像素图尽量用 `sprite` 缓存，动画读取传入的时间 `t` 和 `night` 状态，保证像素边缘清晰、视差正常并遵循系统的 `prefers-reduced-motion`。书架、桌书、信封和地图的特写机位由共享镜头控制；挪动这些物件时要连同取景机位、热区和开合动画一起改，并测试退回全景是否正常。
+- 文章靠站内永久链接（`/posts/<slug>/`）绑定，数组下标只代表当次列表顺序。改阅读器时别破坏既有链接、Markdown 排版、目录跳转、上下篇翻阅，以及 `Esc` 中断动画和关闭面板的行为。
 
 ## 验证与交付
 
-1. 运行 `npm run craft:audit` 核对已发现的 ID、启用状态、入口和遗留引用。再运行 `npm run check`。审查命令不会访问项目或音乐接口，实际可见内容还要看构建结果。
-2. 宿主改动发现机制或扩展接口后运行 `npm run test:discovery`，它在临时独立模板中验证安装、配置、禁用和卸载。原博客的默认道具和文章数据齐全时，构建后运行 `npm run test:room` 验证完整交互。该套件依赖个人博客内容，独立版使用自己的 `npm run check`。
-3. 视觉改动检查桌面与窄屏、白天与夜间、减少动态效果和关闭恢复。禁用或移走包后检查绘制、热区、标牌、快捷键、面板和覆盖层。测试自定义包时还要检查打包后的单文件。
-4. `npm run craft:pack -- /tmp/AstroCraft.html` 从已构建页面生成离线演示。宿主可运行 `node tools/verify-configured.mjs /tmp/AstroCraft.html`。导出模板用 `npm run craft:starter -- <新目录>`，在导出目录核对依赖、说明与构建结果。独立模板不依赖宿主路径。
-5. 汇报实际验证范围、仍需源码调整的边界和未验证项。不要将发现成功等同于浏览器交互已验证。
+1. 先跑 `npm run craft:audit` 核对识别出的 ID、启用状态、入口文件和残留引用，再跑 `npm run check`。`craft:audit` 不会联网请求 GitHub 或歌单接口，实际显示内容还要看构建产物。
+2. 宿主仓改了自动发现或扩展接口后，跑 `npm run test:discovery`（会在临时独立模板里测一遍安装、配置、禁用和卸载）；宿主仓默认道具和文章数据齐全时，构建后跑 `npm run test:room` 测完整交互（独立模板仓跑自己的 `npm run check` 即可）。
+3. 改了画面或交互时，分别看下桌面宽屏和手机窄屏、白天和夜晚、开启减少动态效果，以及关面板后的镜头复位；禁用或删掉某个包后，检查绘制、热区、标牌、快捷键、面板和覆盖层有没有清理干净；测自定义包时顺手测一下打包出的单文件 HTML。
+4. `npm run craft:pack -- /tmp/AstroCraft.html` 可从 `dist/` 打出单文件离线版（宿主仓可再跑 `node tools/verify-configured.mjs /tmp/AstroCraft.html`）。从宿主导出独立模板用 `npm run craft:starter -- <新目录>`，导出后去新目录核对依赖、文档和构建结果，确保没有绑死宿主路径。
+5. 汇报改动时写清楚实际跑了哪些验证、哪些地方还受源码限制、哪些没测到；`craft:audit` 发现通过不代表浏览器里的实际交互已经测过。
 
 ## Git 提交规范
 
-博客和独立模板均采用 Conventional Commits。每次提交只处理一个明确目的，标题采用 `type(scope): summary`，范围可省略。使用英文小写类型、半角冒号和一个空格，摘要以动词开头，简洁说明实际变化，末尾不加句号。
+两边仓库均使用 Conventional Commits。每次提交只做一件事，标题格式 `type(scope): summary`（`scope` 可省）：英文小写 `type`、半角冒号加一个空格，摘要用英文动词原形开头，简明写出改了什么，末尾不加句号。
 
-| 类型 | 适用范围 |
-| --- | --- |
-| `fix` | 修复错误或恢复预期交互 |
-| `feat` | 增加可见功能、配置项或扩展接口。使用 `feat`，不写 `feature` |
-| `docs` | 只改说明、示例文档或维护规范 |
-| `refactor`、`perf` | 保持行为的重构、性能优化 |
-| `test`、`build`、`ci`、`chore` | 独立测试、构建、持续集成、其他维护 |
+| 类型 | 用途 |
+| :--- | :--- |
+| `fix` | 修 Bug 或恢复预期交互 |
+| `feat` | 加新功能、新配置项或扩展接口（用 `feat`，不写 `feature`） |
+| `docs` | 只改文档、示例说明或维护规范 |
+| `refactor` / `perf` | 不改外部行为的重构或性能优化 |
+| `test` / `build` / `ci` / `chore` | 测试、构建脚本、CI 或其他杂项维护 |
 
-范围优先选受影响的模块，如 `shelf`、`room`、`config`。同一修复的回归测试和对应文档随代码提交。独立功能和无关文档拆开提交。需要说明原因、兼容性或验证结果时，空一行写正文。破坏性变更在类型或范围后加 `!`，在正文末尾用 `BREAKING CHANGE:` 说明迁移方法。
+- `scope` 优先填模块名，如 `shelf`、`room`、`config`。
+- 同一个修复附带的回归测试和文档更新随代码一起提交；互不相干的功能和文档拆开提交。
+- 需要交代原因、兼容性或测试结果时，空一行写正文；有破坏性变更时在 `type` 或 `scope` 后加 `!`，并在正文末尾用 `BREAKING CHANGE:` 写明迁移办法。
 
 ```text
 fix(shelf): focus the selected row without opening a book
@@ -59,4 +62,4 @@ feat(room): make the title icon optional
 docs(agents): document commit conventions
 ```
 
-提交前逐仓检查 `git status --short`、`git diff --cached` 与 `git diff --cached --check`。同步公共改动时保持两仓标题含义一致，个人配置只提交到博客仓库。保留已发布的历史提交。
+提交前检查 `git status --short`、`git diff --cached` 和 `git diff --cached --check`。往两边同步公共改动时保持提交标题含义一致，个人配置只留在宿主博客仓，已推送的历史提交不要改写。

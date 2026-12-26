@@ -47,7 +47,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 ## 主题维护
 
-共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.md#组件与自动发现)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
+共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.zh-CN.md#扩展开发)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
 
 - `npm run craft:audit` 查看当前配置和遗留引用。
 - `npm run check` 检查宿主站和当前配置下的书房启动。
@@ -68,9 +68,9 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thou-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thou-Craft.html` 测试两种版本的按钮与阅读流程。
 
-右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/docs/configuration.md#项目展示框)。
+右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/docs/configuration.zh-CN.md#项目展示架projects)。
 
-窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.md#窗景)。
+窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.zh-CN.md#窗景scenewindow)。
 
 普通版配置也在 `craft.config.ts`，其中 `classic` 指定普通版标题、每页篇数和导航，`author`、`avatar`、`summary`、`contact`、`siteInfo` 与书房共用。普通版关于页的文字在 [source/about/index.md](source/about/index.md)，友链指南中的站点名片在 [source/friends/index.md](source/friends/index.md) 手动维护。普通版布局与插画、正式站统计脚本的域名限制保留在宿主博客中，不随独立模板导出。
 
@@ -78,7 +78,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 窗台上的日月钟按访客设备的本地时间转动，悬停显示时分。地图下的木牌显示已运行天数，点开查看精确到秒的运行时长、文章数、访问量、访客数与备案链接。建站时间沿用原站的北京时间 2021 年 10 月 17 日 11:45:14。访问统计沿用正式域名的 Vercount 脚本，本机预览和单文件版不请求计数服务。
 
-书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.md#网络唱片机)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
+书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.zh-CN.md#网络唱片机music)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
 
 运行 `npm run craft:starter -- ../astro-craft` 导出独立的 AstroCraft 主题，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或统计脚本。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。
 

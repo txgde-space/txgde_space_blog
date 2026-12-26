@@ -1,0 +1,69 @@
+# AstroCraft
+
+基于 Astro 开发的《我的世界》像素风静态博客主题。
+
+🌏 [English](../README.md) / **简体中文**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="snow-night.png">
+  <img src="valley-day.png" alt="AstroCraft Preview" width="100%">
+</picture>
+
+## ✨ 功能特性
+
+- 基于 Astro 构建，无需后端与数据库
+- 可交互的 Canvas 像素书房首页
+- 独立文章页面、纯文字归档（`/posts/`）与 RSS 订阅（`/rss.xml`）
+- 日间 / 夜间模式切换，内置 4 套动态视差窗景
+- 按分类、标签、年份整理的藏书架与 `/` 快捷键搜索
+- 友链地图、项目展示框（支持同步 GitHub 仓库）与在线歌单唱片机
+- 自动提取 Markdown 文章目录，本地记录阅读进度与浏览足迹
+- 窗景与组件目录自动发现，支持导出单文件离线 HTML
+
+## 🚀 快速开始
+
+1. [使用此模板](https://github.com/txgde-space/astro-craft/generate)创建新仓库，或直接克隆到本地（需 **Node.js 24**）：
+   ```sh
+   git clone https://github.com/txgde-space/astro-craft.git
+   cd astro-craft
+   npm ci
+   npm run dev
+   ```
+2. 编辑根目录的 [`craft.config.ts`](../craft.config.ts) 自定义站点信息、友链与场景开关（完整说明见[配置指南](configuration.zh-CN.md)，请勿在配置中填入私钥或密码）。
+3. 在 `src/content/posts/` 下新建或编辑 Markdown 文章。
+4. 部署前修改 `craft.config.ts` 中的 `site.url`，使用 `npm run check` 构建并将 `dist` 目录发布到 Vercel、Cloudflare Pages、Netlify 等静态托管平台。
+
+## 📝 文章 Frontmatter
+
+```yaml
+---
+title: 我的第一篇博客
+date: '2026-04-08'
+description: 新博客的第一篇文章。
+categories: [随笔]
+tags: [Astro, 博客]
+draft: false
+slug: first-post # 可选，省略时默认使用文件名作为路径
+---
+```
+
+## ⚡ 指令
+
+在项目根目录执行以下命令：
+
+| 指令 | 说明 |
+| :--- | :--- |
+| `npm ci` | 安装依赖 |
+| `npm run dev` | 启动本地开发服务器（`http://localhost:4321/`） |
+| `npm run check` | 运行类型检查并构建生产静态站点至 `./dist/` |
+| `npm run preview` | 在本地预览构建结果 |
+| `npm run craft:audit` | 检查已识别的窗景、组件状态及失效配置引用 |
+| `npm run craft:pack` | 构建后打包生成单文件离线版 `./dist/AstroCraft.html` |
+
+## ✏️ 开发与致谢
+
+详细的组件配置、自定义窗景与二次开发规范请查看 [配置指南](configuration.zh-CN.md) 与 [AGENTS.md](../AGENTS.md)。
+
+感谢 [Astro](https://astro.build/)、[Fuwari](https://github.com/saicaca/fuwari)、[AstroPaper](https://github.com/satnaing/astro-paper) 与 [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus)。
+
+<sub>AstroCraft 为非官方独立创作主题，与 Mojang 或 Microsoft 无关。</sub>

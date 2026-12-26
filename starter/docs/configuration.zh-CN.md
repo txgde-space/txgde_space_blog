@@ -1,0 +1,328 @@
+# AstroCraft 配置与扩展指南
+
+🌏 [English](configuration.md) / **简体中文**
+
+AstroCraft 用 Astro 生成纯静态页面，不需要数据库或后端。首页是可交互的像素书房，每篇文章同时生成独立页面（`/posts/<slug>/`），并带有纯文字目录（`/posts/`）和 RSS（`/rss.xml`）。默认部署在域名根路径（`/`）。
+
+## 本地开发与构建
+
+需要 **Node.js 24.x**，在项目根目录运行：
+
+```sh
+npm ci
+npm run dev
+```
+
+正式上线前一般改这几处：
+
+1. 打开 `craft.config.ts`，把 `site.url` 改成线上完整根域名，换掉示例站名、个人资料和外链。
+2. 删掉或替换 `src/content/posts/` 下的几篇示例文章。
+3. 跑一遍 `npm run check` 检查类型并生成 `dist/`，可以用 `npm run preview` 在本地预览。
+
+## 全局配置
+
+配置文件由 `src/craft/theme.ts` 里的 `defineCraftConfig` 校验，必填项只有 `site.title` 和 `site.url`。最精简的配置长这样：
+
+```ts
+import type { CraftConfig } from './src/craft/config.ts';
+
+export default {
+  site: { title: '山间藏书室', url: 'https://example.org' },
+  navigation: { rss: '/rss.xml' },
+  scene: { pins: ['book'], lighting: 'auto' },
+  features: { music: false, map: false },
+} satisfies CraftConfig;
+```
+
+### 顶层字段一览
+
+| 字段 | 作用 |
+| :--- | :--- |
+| `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（默认 `'zh-CN'`，内置界面文案为简体中文）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
+| `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，显示在「关于我」（指南针面板）里。 |
+| `navigation` | `rss` 填订阅地址；`links` 可以往「关于我」里追加额外的导航链接。 |
+| `posts` | 分页与数量限制：`perPage` 每页篇数（1–30，默认 `6`）；`shelfSize` 书架每层最多摆几本书（1–8，默认 `8`，完整书目不受此限制）；`historyLimit` 本地最多保留多少条阅读记录（1–500，默认 `30`）。 |
+| `features` | 按组件 ID 开关对应物件（如 `{ cat: false }`）。其中 `music`、`notice`、`projects` 需要填了对应数据才会出现，其余默认开启。关掉书房里的入口不会删除文章页，直接访问网址依然能看。 |
+| `components` | 按组件 ID 微调位置偏移 `offset: [dx, dy]`、同层遮挡顺序 `order`，或传入组件自己的 `settings`。 |
+| `scene` | 控制窗景、昼夜光照、标牌和底部栏，详见下文 [场景与交互](#场景与交互)。 |
+| `letter` | 桌面信封对应的站内文章路径：`{ url: '/posts/<slug>/', label?: string }`。 |
+| `projects` | 右墙项目展示架，可手填列表，也可在构建时自动拉取 GitHub 公开仓库。 |
+| `friends` | 友链列表，每项为 `{ name, link, avatar?, description? }`。地图以作者头像为中心向外连线，没填头像时回退到站点图标或名字首字。 |
+| `music` | 桌面唱片机配置，填好 `api` 歌单地址后出现。`volume` 范围 `0`–`1`（默认 `0.4`），`loop` 控制列表循环（默认 `true`）。 |
+| `siteInfo` | 友链地图下方的站点木牌，可填建站时间 `since`、备案链接 `records` 和统计服务 `counter`。不配此项就不挂木牌。 |
+
+### 场景与交互
+
+`scene` 里的常用选项：
+
+- `lighting`：可选 `'day'`、`'night'` 或 `'auto'`。`'auto'` 在首次打开时跟随系统深浅色，读者手动点过右上角的灯之后，以读者的选择为准。切到夜晚会点亮灯笼和蜡烛，阅读面板也会跟着变成深色。
+- `loading` 与 `parallax`：`loading: false` 可跳过开场的“世界生成”加载画面；`parallax`（默认 `true`）控制鼠标移动时的画面视差。
+- `pins`、`toolbar` 与 `labels`：`pins` 和 `toolbar` 接收组件 ID 数组，显式写出时会覆盖默认的标牌和右上角按钮顺序。`labels` 用来改界面上的文字（例如 `labels: { book: '目录' }`；`labels.map` 会同时改掉地图标牌、悬停提示和面板标题，默认是 `Steves & Alexs`）。
+- `linkBar` 与 `hotbar`：底部默认是一排外链图标（`linkBar`）；如果显式配了 `scene.hotbar`（组件 ID 数组），就会换回旧版的道具快捷栏并开启数字键切换。
+
+书房里的交互细节：
+
+- 点桌上的摊开书本会翻到最近更新目录；点「藏书架」看整架书，点每层的小木牌或底下抽屉分别聚焦分类、热门标签和年份归档；点单本书脊才会抽出那本书，点右下角按钮能展开完整书目和全部标签。
+- 点桌面放大镜或按 `/` 打开搜索（设 `features.search: false` 会连快捷键一起关掉）。阅读面板左边会根据 Markdown 的 `h1`–`h6` 自动生成章节目录，没有小标题时正文会自动铺满；底部支持上一篇/下一篇翻阅，鼠标移上去能预览标题。
+- 读文章或看地图时镜头会拉近，关掉面板、点「全景」或按 `Esc` 退回全景。友链地图支持拖拽平移，双指捏合或按住 `Ctrl` 滚轮可以缩放，点「全图」复位。如果系统开了“减少动态效果”，翻书和镜头推拉会直接跳过动画。
+- 昼夜偏好、文章读到哪一屏、看过的文章足迹都存在本地浏览器的 `localStorage` 里，足迹可以在窗台日月钟里清空。
+
+## 组件列表与位置微调
+
+### 内置组件 ID
+
+| 组件 ID | 对应的书房物件 | 组件 ID | 对应的书房物件 |
+| :--- | :--- | :--- | :--- |
+| `shelf` | 左边书架（分类、标签、年份） | `archive` | 书架底下的归档抽屉 |
+| `book` | 桌上摊开的书（最近文章） | `map` | 右墙友链地图 |
+| `projects` | 地图上方的项目展示架 | `letter` | 桌面信封（打开指定文章） |
+| `compass` | 桌面指南针（关于我、社交链接、RSS） | `clock` | 窗台日月钟（本地时间与阅读足迹） |
+| `search` | 桌面放大镜与 `/` 搜索快捷键 | `music` | 桌面唱片机（需配 `music.api`） |
+| `notice` | 地图下方木牌（需配 `siteInfo`） | `lamp` / `full` | 右上角昼夜切换与全屏按钮 |
+
+场景里的装饰和背景也都是独立组件，可以用 `features.<id>: false` 单独关掉：
+
+- 装饰物：`cat`（窗台猫）、`pot`（花盆）、`vines`（横梁藤蔓）、`lantern`（吊灯）、`wall-light`（地图壁灯）、`candles`（蜡烛）、`ink`（墨水羽毛笔）、`dust`（浮尘）、`crystal`（紫水晶簇）。
+- 背景与底栏：`table`（书桌，关掉桌子不会连带藏起桌上的东西）、`wall`（木墙）、`links`（底部链接栏）。
+
+### 挪动位置与组件参数
+
+在项目根目录跑 `npm run craft:audit`，能列出当前识别到的所有窗景和组件、启用状态、能不能挪位置，以及配置里有没有拼错或已删除的组件名。
+
+```ts
+// 写在 craft.config.ts 的导出对象里
+features: { cat: false, dust: false },
+components: {
+  pot: { offset: [6, 0], order: 15, settings: { day: '你好，旅行者！' } },
+},
+scene: {
+  window: 'random',
+  toolbar: ['lamp', 'full'],
+  labels: { pot: '蓝花' },
+},
+```
+
+- `offset: [dx, dy]` 是在 `640 × 360` 参考画布上向右、向下挪动的像素数，点击热区会跟着一起走。跟镜头特写绑死的组件（`shelf`、`archive`、`book`、`letter`、`map`、`wall`、`table`）带 `fixed: true`，不能直接用 `offset` 挪位置。
+- `order` 决定同一图层（`layer`）里谁画在前面，数字越大越靠前。
+- `settings` 传给组件自己用，具体支持哪些字段由对应组件校验。
+
+## 写文章与 Frontmatter
+
+在 `src/content/posts/` 下新建 `.md` 文件就行，放子目录里也能读到。默认网址是 `/posts/<文件名>/`，也可以写唯一的 `slug` 覆盖。日期建议用 ISO 8601 格式（带具体时间的话建议写上时区）。
+
+```markdown
+---
+title: 把静态博客打包成单个 HTML 文件
+date: '2026-05-04'
+categories: [技术]
+tags: [Astro, 前端]
+description: 记录一下离线单文件打包的处理思路。
+draft: false
+---
+
+正文从这里开始写。
+```
+
+为了方便从别的博客主题迁过来，Frontmatter 兼容几种常见字段名：
+
+- 日期：`date`、`published`、`pubDate` 或 `pubDatetime`
+- 分类：`categories`（字符串或数组）或 `category`
+- 标签：`tags`（字符串或数组）
+- 摘要：`description`、`summary` 或 `excerpt`
+- 草稿：`draft: true` 的文章不会打进正式构建结果
+
+## 各模块详细设置
+
+### 窗景（`scene.window`）
+
+每次打开页面选一次窗景，开场加载页和书房共用这次结果；切昼夜、翻书或改窗口大小都不会重置窗景。
+
+| 写法 | 效果 |
+| :--- | :--- |
+| `window: 'random'` | 默认写法，从所有窗景里随机挑一个 |
+| `window: 'snow'` | 固定雪景，同时关掉点窗户换景 |
+| `window: ['cherry', 'coast', 'valley']` | 只在这几个里面随机，点窗户按数组顺序轮换 |
+
+可选窗景不止一个时，点一下窗户就能换景；刷新页面会用 `sessionStorage` 避开刚才那张景（浏览器禁掉会话存储时退回纯随机）。如果传了空数组、重复项或不存在的名字，构建时会直接报错。
+
+内置 4 套窗景都在 `src/craft/scenery/` 下：
+
+| 窗景 ID | 名字 | 画面内容 |
+| :--- | :--- | :--- |
+| `valley` | 风车湖谷 | 转动的风车、湖面帆船、夜晚的萤火虫 |
+| `cherry` | 樱花溪谷 | 落樱、溪上拱桥、远处的塔楼 |
+| `snow` | 雪松木屋 | 飘雪、屋顶炊烟、夜晚的极光 |
+| `coast` | 海岬灯塔 | 海鸥、海面波光、夜晚扫过海面的灯塔光束 |
+
+### 信封（`letter`）
+
+桌上的信封用来固定打开某篇站内文章（常用来放友链说明或关于页）：
+
+```ts
+letter: { url: '/posts/friend-guide/', label: '友链说明' },
+```
+
+- `url` 必须是已发布文章的站内路径（`/posts/<slug>/`），写错或目标文章不存在会在构建时报错。
+- `label` 不填时默认用那篇文章的 `title`。
+- 删掉 `letter` 或设 `features.letter: false` 就能收起信封。
+
+### 项目展示架（`projects`）
+
+右墙上的展示架一次最多并排摆 3 个项目，既可以**手填列表**，也可以**在构建时拉取 GitHub 公开仓库**。只要配了 `items`，就会直接按手动列表走，不再请求 GitHub。
+
+**手填列表：**
+
+```ts
+projects: {
+  items: [
+    { name: 'AstroCraft', label: '博客主题', url: '/posts/', icon: 'book', description: '项目文档与更新记录' },
+    { name: 'Web Tools', label: '小工具', url: 'https://example.org/tools/', icon: 'circuit' },
+  ],
+},
+```
+
+**构建时同步 GitHub 仓库：**
+
+```ts
+projects: {
+  github: 'your-account',
+  limit: 8,
+  interval: 6,
+  fallback: [
+    { name: 'notes', label: '学习笔记', url: 'https://github.com/your-account/notes', icon: 'book' },
+  ],
+},
+```
+
+- `label` 显示在框下的小木牌上，地方窄，建议控制在 4 个字以内；鼠标悬停或键盘聚焦时会浮出完整的 `name` 和 `description`。
+- 项目超过 3 个时两边会出现切换箭头，默认每 `interval` 秒（默认 `6`，设 `0` 关掉自动轮播）往后滑一格；鼠标移上去、键盘聚焦或系统开启减少动态效果时会停住。GitHub 模式默认拉最近推送的 100 个公开仓库，筛掉 Fork 和已归档仓库后取前 `limit` 个（默认 `8`）。
+- GitHub 模式下如果配了 `fallback`，网址对得上的仓库会沿用里面写好的 `label` 和 `icon`；万一构建时连不上 GitHub API，也会直接拿 `fallback` 兜底。
+- `icon` 可选值：`book`、`prism`、`circuit`、`clock`、`block`、`compass`、`beacon`、`ore`、`portal`（不填按位置自动分配）。
+- 删掉 `projects` 或设 `items: []` 会收起整个展示架。
+
+### 日月钟与站点木牌（`siteInfo`）
+
+窗台上的日月钟跟着访客设备的本地时间走，悬停显示几点几分，点开是阅读足迹。右墙地图底下的木牌由 `siteInfo` 控制，墙上直接显示建站天数，点开能看到精确到秒的运行时长、文章总数和备案链接：
+
+```ts
+siteInfo: {
+  since: '2026-01-01T00:00:00+08:00',
+  records: [
+    { name: '替换为自己的备案号', url: 'https://beian.miit.gov.cn/' },
+  ],
+},
+```
+
+- `since` 需要带时区的 ISO 8601 时间字符串。
+- 如果站点接了 Vercount 统计，可以在 `siteInfo` 里加上 `counter: 'vercount'`（面板里留好了 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个位置），再从 `src/pages/index.astro` 的 `<Room>` 组件通过 `tracking` 插槽引入你自己的统计脚本。模板默认不带任何第三方统计代码。
+
+### 底部链接栏（`scene.linkBar`）
+
+底部栏默认把 `profile.links`（去掉标了 `inBar: false` 的项）和 `navigation.rss` 拼在一起展示。想自己排顺序或换图标，可以在 `scene` 里直接写 `linkBar`（写空数组 `[]` 就隐藏）：
+
+```ts
+scene: {
+  linkBar: [
+    { name: 'GitHub', url: 'https://github.com/example', icon: 'ore' },
+    { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
+    { name: '邮件', url: 'mailto:hello@example.org', icon: 'letter' },
+  ],
+}
+```
+
+可用图标：`portal`、`ore`、`beacon`、`letter`、`book`、`block`。
+
+### 网络唱片机（`music`）
+
+默认不显示唱片机。填一个浏览器能直接请求的 JSON 歌单地址后，桌角才会摆出唱片机。第一次点开时发 `GET` 请求拉歌单，点选曲目或按播放键才出声；关掉面板后歌会继续在后台放。
+
+```ts
+music: {
+  api: 'https://example.org/api/playlist',
+  volume: 0.35,
+  loop: true,
+},
+```
+
+接口可以直接返回数组，或者包在 `tracks`、`songs`、`data`、`data.tracks` 里；单首曲目默认读 `title`（或 `name`）、`src`（或 `url`）以及可选的 `artist`：
+
+```json
+{
+  "tracks": [
+    { "title": "Lake Breeze", "artist": "Composer", "src": "https://example.org/audio/lake.mp3" }
+  ]
+}
+```
+
+如果接口返回的字段名不一样，可以用点号路径做映射：
+
+```ts
+music: {
+  api: '/api/playlist',
+  fields: { list: 'data.songs', title: 'name', artist: 'artist.name', src: 'url' },
+}
+```
+
+有两点留意一下：
+
+- 跨域接口要配好 CORS 头允许前端读取；请求不会带 Cookie 等凭据，有鉴权密钥的话请放在你自己的服务端代理上。
+- 音频地址需要是浏览器能直接解码的 HTTP(S) 链接，并注意音频本身的版权使用范围。
+
+## 静态资源与单文件离线打包
+
+- 本地图片、图标统一放进 `public/`，配置里用 `/` 开头的站内路径引用（比如 `public/avatar.png` 写 `/avatar.png`），也支持填完整的 `http(s)://` 网址；联系方式额外支持 `mailto:`。
+- 跑完 `npm run check` 构建后，执行 `npm run craft:pack`（或 `node tools/craft-pack.mjs ./AstroCraft.html` 指定路径）可以把书房、所有已发布文章正文、CSS、字体和站内图片全部内联成单个 HTML 文件，方便本地存档或离线演示。
+- 外部图床图片、RSS 和在线歌单音频不会打进单文件；另外直接双击用 `file://` 打开本地 HTML 时，部分校验 `Origin` 的外部接口可能会拒绝请求。
+
+## 扩展开发
+
+窗景和组件都在开发与构建阶段靠 Vite 的 `import.meta.glob` 自动发现，加新目录不用改注册表。扩展目录里的代码会直接参与构建并在浏览器端执行，拷入别人写的包之前请先过一遍源码。
+
+### 加一个可点击的新组件
+
+1. 在 `src/craft/components/` 下新建目录（小写字母开头，可含数字和连字符），比如 `src/craft/components/guestbook/index.ts`：
+
+```ts
+import type { CraftComponent } from '../../component';
+
+export default {
+  label: '留言簿',
+  layer: 'desk',
+  order: 80,
+  pin: 6,
+  draw({ c, night, hit }) {
+    c.fillStyle = night ? '#97653c' : '#e9b85f';
+    c.fillRect(425, 306, 32, 18);
+    hit(425, 306, 32, 18);
+  },
+} satisfies CraftComponent;
+```
+
+2. 同目录下新建 `Panel.astro` 写弹窗内容（比如 `<p>欢迎留言。</p>`），外框和关闭按钮由书房自动套上，点画布上的热区就会弹出这个面板。
+3. 如果要做一直挂在画面上的 UI，同目录建 `Overlay.astro`。这两个 Astro 文件都能从 `Astro.props` 拿到 `id`、`settings`、`theme` 和 `entries`。更细的生命周期与校验约定见 [AGENTS.md](../AGENTS.md)。
+
+### 画一套新窗景
+
+窗景都在 `src/craft/scenery/<id>/index.ts`。最省事的做法是复制一份现成目录（比如把 `snow/` 拷成 `desert/`），默认导出符合 `WindowScene` 的对象即可：
+
+- 包含中文名 `title`、按昼夜分别缓存的 3 层静态绘制函数 `sky`、`distant`、`near`（参数为 Canvas 上下文和 `night` 布尔值），以及每帧调用的 `animate(c, t, night)`（`t` 单位为秒，系统开启减少动态效果时固定传 `0`）。
+- 书房参考画布大小是 `640 × 360`，窗框镂空区域在 `x: 190–453`、`y: 37–222`（远景和近景缓存画布高 `300`）。画背景时往窗框四周多画一圈，免得鼠标视差晃动时露出底色，主景摆在窗框中间。
+- 删掉某个窗景目录后，记得检查 `craft.config.ts` 的 `scene.window` 里有没有残留它的名字。
+
+### 内部源码速查
+
+如果想直接改书房本身的细节，可以去 `src/craft/` 找对应文件：
+
+- 桌书排版与右页像素符文：`desk-book.ts`、`runes.ts`
+- 镜头推拉、地图拖拽缩放、放大镜：`opening.ts`、`map-view.ts`、`magnifier.ts`
+- 夜间配色、木墙木牌、藤蔓壁灯晶簇、像素图标：`night.css`、`timber.ts`、`decor.ts`、`icons.ts`
+
+## 接入现有的 Astro 博客
+
+如果想把这间书房作为一个独立页面塞进已有的 Astro 站点里，可以直接复用 `src/craft/Room.astro`：
+
+1. 给 `<Room>` 传入解析后的 `theme`、按时间从新到旧排好的 `entries`，以及可选的 `friends`（统计代码可以通过 `tracking` 插槽塞进去）。
+2. 用 `normalizePost(frontmatter, url, minutes)` 把现有文章数据转成书房需要的格式。书房里点开文章时会请求同源的文章 URL，抓取页面里的 `.reading .prose` 节点当正文，所以独立文章页模板里要保留这个选择器结构。
+3. 友链数据可以用 `normalizeFriends(data)` 转换，平铺数组或带 `list` 的分组数组都收，自动兼容 `title/name`、`url/link`、`logo/avatar` 和 `desc/description/bio` 字段（类型定义见 `src/craft/config.ts` 与 `src/craft/catalog.ts`）。
+
+> 站点配置分组与作者资料结构参考了 [Fuwari](https://github.com/saicaca/fuwari/blob/main/src/config.ts)，分页与功能开关参考了 [AstroPaper](https://github.com/satnaing/astro-paper/blob/main/astro-paper.config.ts)。
