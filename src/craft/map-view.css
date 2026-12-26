@@ -29,15 +29,11 @@ dialog[data-view='friends'] .paper {
     animation: ink-in 230ms ease-out both;
   }
 }
-#atlas,
 .ports {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-}
-#atlas {
-  image-rendering: pixelated;
 }
 .ports {
   container-type: size;
@@ -262,7 +258,7 @@ dialog[data-view='friends'] .paper {
   user-select: none;
   cursor: grab;
   isolation: isolate;
-  background: #315799;
+  background: transparent;
 }
 #friends.dragging,
 #friends.dragging * {
@@ -278,9 +274,6 @@ dialog[data-view='friends'] .paper {
     inset 0 0 0 5px #f1cb87,
     inset 0 0 0 6px #815333;
   z-index: 1;
-}
-#atlas {
-  inset: auto;
 }
 .ports {
   overflow: hidden;

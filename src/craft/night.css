@@ -41,7 +41,7 @@
     0 8px #130e1cd9,
     0 24px 75px #0e081dac;
 }
-.night dialog:not([data-view='friends'])::backdrop {
+.night dialog:not(.arrived):not([data-view='friends'])::backdrop {
   background: #0f0d22a6;
 }
 .night dialog:not([data-view='friends']) .paper {
@@ -135,9 +135,6 @@
 }
 .night dialog :focus-visible {
   outline-color: var(--highlight);
-}
-.night #atlas {
-  filter: brightness(0.77) saturate(0.89);
 }
 .night .chart-nav :is(button, a.exchange) {
   background: #31202a;

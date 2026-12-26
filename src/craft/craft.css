@@ -291,7 +291,7 @@ dialog::backdrop {
   background: #170a1b94;
   backdrop-filter: blur(4px);
 }
-dialog[open] {
+dialog[open]:not(.arrived) {
   animation: open 0.25s ease-out;
 }
 @keyframes open {
@@ -914,7 +914,7 @@ article :not(pre) > code {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] {
+  dialog[open]:not(.arrived) {
     animation: none;
   }
 }
@@ -1149,8 +1149,10 @@ audio {
 .room.approaching #world {
   cursor: default !important;
 }
-dialog.arrived[open] {
-  animation: none;
+/* The room and its darkening layer stay on the camera's final frame. */
+dialog.arrived::backdrop {
+  background: transparent;
+  backdrop-filter: none;
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog.arrived .leaf > :not(.book-mark) {

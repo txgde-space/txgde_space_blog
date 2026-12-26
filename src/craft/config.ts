@@ -10,7 +10,11 @@ export const tools = {
   music: ['唱片', '打开唱片机，播放网络歌单'],
 } as const;
 export type Tool = keyof typeof tools;
-type Link = { name: string; url: string };
+type Link = {
+  name: string;
+  url: string;
+  icon?: 'portal' | 'ore' | 'beacon' | 'letter' | 'book' | 'block';
+};
 export type Track = { title: string; src: string; artist?: string };
 export type Friend = { name: string; link: string; avatar?: string; description?: string };
 export type CraftConfig = {
@@ -24,6 +28,7 @@ export type CraftConfig = {
     parallax?: boolean;
     pins?: Tool[];
     hotbar?: Tool[];
+    linkBar?: Link[];
     labels?: Partial<Record<Tool, string>>;
   };
   music?: {
@@ -64,7 +69,26 @@ export function defineCraftConfig(input: CraftConfig) {
     navigation?.rss,
   ])
     if (url) safeURL(url);
-  for (const item of [...(profile?.links ?? []), ...(navigation?.links ?? [])]) safeURL(item.url, true);
+  for (const item of [
+    ...(profile?.links ?? []),
+    ...(navigation?.links ?? []),
+    ...(scene?.linkBar ?? []),
+  ])
+    safeURL(item.url, true);
+  const defaultLinks: Link[] = [
+    ...(profile?.links ?? []),
+    ...(navigation?.rss ? [{ name: 'RSS', url: navigation.rss, icon: 'beacon' } as const] : []),
+  ];
+  const linkBar = (scene?.linkBar ?? defaultLinks).map((link) => ({
+    ...link,
+    icon:
+      link.icon ??
+      (link.url.startsWith('mailto:')
+        ? 'letter'
+        : /^https?:\/\/github\.com\//i.test(link.url)
+          ? 'ore'
+          : 'portal'),
+  }));
   const api = music?.api?.trim();
   if (api) safeURL(api);
   const actions = Object.keys(tools) as Tool[];
@@ -82,7 +106,8 @@ export function defineCraftConfig(input: CraftConfig) {
     navigation: navigation ?? {},
     friends: input.friends ?? [],
     enabled,
-    hotbar: select(scene?.hotbar ?? actions),
+    hotbar: select(scene?.hotbar ?? []),
+    linkBar: scene?.hotbar !== undefined ? [] : linkBar,
     pins: select(scene?.pins ?? ['shelf', 'map', 'book']).map((item) => ({
       ...item,
       label:

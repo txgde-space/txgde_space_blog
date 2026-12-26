@@ -29,7 +29,6 @@ export default defineCraftConfig({
   scene: {
     lighting: 'day',
     parallax: true,
-    hotbar: ['shelf', 'archive', 'book', 'map', 'compass', 'clock', 'letter', 'music'],
     pins: ['shelf', 'map', 'book'],
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。

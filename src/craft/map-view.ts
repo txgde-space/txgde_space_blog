@@ -4,9 +4,8 @@ type Point = [number, number];
 type Size = { width: number; height: number; vertical: boolean };
 
 // One camera for the terrain and all markers. Keep labels at a readable screen size.
-export function attachChart(panel: HTMLElement, flags: HTMLElement[]) {
+export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (view: MapView) => void) {
   const root = panel.querySelector<HTMLElement>('#friends')!;
-  const atlas = root.querySelector<HTMLCanvasElement>('#atlas')!;
   const home = root.querySelector<HTMLElement>('.home-base')!;
   const plus = root.querySelector<HTMLButtonElement>('.zoom-in')!;
   const minus = root.querySelector<HTMLButtonElement>('.zoom-out')!;
@@ -24,9 +23,7 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[]) {
     view = next;
     const { x, y, zoom } = view;
     const pos = (u: number, v: number) => (0.5 + (u - v) * zoom) * 100 + '%';
-    atlas.style.width = atlas.style.height = zoom * 100 + '%';
-    atlas.style.left = pos(0, x);
-    atlas.style.top = pos(0, y);
+    paint(view);
     const place = (node: HTMLElement, [u, v]: Point) => {
       node.style.left = pos(u, x);
       node.style.top = pos(v, y);
@@ -43,15 +40,12 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[]) {
     dragged = false;
     root.classList.remove('dragging');
   }
-  function open(size: Size, surface: HTMLCanvasElement) {
+  function open(size: Size) {
     release();
     vertical = size.vertical;
     panel.style.setProperty('--chart-width', size.width + 'px');
     panel.style.setProperty('--chart-height', size.height + 'px');
     points = anchors(flags.length, vertical);
-    atlas.width = surface.width;
-    atlas.height = surface.height;
-    atlas.getContext('2d')!.drawImage(surface, 0, 0);
     show(fitMap(points, vertical));
   }
   const zoomAt = (factor: number, p = center) => show(changeView(view, factor, p, p));

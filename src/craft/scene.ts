@@ -1,3 +1,4 @@
+import { canopy, crystal, wallLight } from './decor.ts';
 import { drawMagnifier, lensBounds } from './magnifier.ts';
 import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
@@ -429,21 +430,6 @@ function nameplate(c: Ctx, title: string, row: number) {
   c.fillText(title, 91.5, y, 46);
   c.restore();
 }
-function foliage(c: Ctx, x: number, y: number, len: number, seed: number) {
-  const rand = rng(seed);
-  let dx = 0;
-  for (let i = 0; i < len; i += 5) {
-    const d = rand() > 0.5 ? 1 : -1;
-    rect(c, x + dx, y + i, 2, 7, '#314028');
-    dx += d;
-    const px = x + dx + (d === 1 ? 0 : -7),
-      py = y + i;
-    rect(c, px, py, 9, 6, '#23332a');
-    rect(c, px + 1, py, 7, 8, '#324520');
-    rect(c, px + 1, py, 6, 5, rand() > 0.4 ? '#55712e' : '#739137');
-    rect(c, px + 2, py, 4, 2, '#9bb345');
-  }
-}
 function lantern(c: Ctx, x: number, y: number, lit: boolean) {
   for (let i = -6; i < y - 16; i += 8) {
     rect(c, x - 3, i, 6, 8, dark);
@@ -574,7 +560,7 @@ function chestFace(c: Ctx, x: number, y: number) {
 function quadPoint(a: XY, b: XY, t: number): XY {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
-function book(c: Ctx, x: number, y: number, k: number, face = 0) {
+function book(c: Ctx, x: number, y: number, k: number, face = 0, shade = 0) {
   const front = y + 37 + 14 * face,
     back = y - 32 - 27 * face;
   const a = 90,
@@ -655,6 +641,7 @@ function book(c: Ctx, x: number, y: number, k: number, face = 0) {
         patch(u + 0.3, v, 0.22 + rand() * 0.12, 0.027, '#95552d');
       }
     }
+    if (shade) patch(0, 0, 1, 1, 'rgba(31,20,31,' + shade + ')');
   }
   poly(
     c,
@@ -1183,27 +1170,37 @@ export class Library {
     layer(1.19);
     names.forEach((name, i) => nameplate(c, name, i));
     for (const draw of lettering) draw();
-    layer(1.38);
-    for (const [x, y, h] of [
-      [6, 7, 96],
-      [22, 16, 42],
-      [154, 4, 36],
-      [166, 10, 57],
-      [179, 14, 32],
-      [432, 13, 61],
-      [446, 9, 85],
-      [464, 11, 53],
-      [622, 9, 58],
-      [635, 7, 112],
-    ]) {
-      foliage(c, x, y, h, x + 65);
+    layer(1.07);
+    const lampX = wallMap.x + wallMap.w / 2;
+    const lampY = wallMap.y + wallMap.h + 37;
+    if (night) {
+      light(c, lampX, lampY - 20, 110, '#ff9d2c72');
+      // Preserve the ink on the chart while catching the lamp on its wooden frame.
+      c.save();
+      c.globalAlpha = 0.52;
+      chartSurface(c, terrain, wallMap.x + 4, wallMap.y + 4, wallMap.w - 8, wallMap.h - 8);
+      c.restore();
     }
+    wallLight(c, lampX, lampY, night);
+    light(c, lampX, lampY, night ? 59 : 32, night ? '#ffc23599' : '#ffdf7744');
+    layer(1.28);
+    sprite(
+      'canopy' + night,
+      720,
+      205,
+      (p) => {
+        p.translate(30, 70);
+        canopy(p, night);
+      },
+      -30,
+      -70,
+    );
     layer(1.52);
     lantern(c, 207, 103, night);
     if (night) {
       light(c, 204, 109, 118, '#ffa31e77');
       layer(1.23);
-      light(c, 547, 231, 40, '#ffb54472');
+      light(c, 553, 209, 67, '#ffb54452');
     }
     layer(1.68);
     sprite(
@@ -1239,8 +1236,7 @@ export class Library {
       const { x, y, w, h } = lensBounds;
       table.hit('search', x, y, w, h);
     }
-    if (opening?.source !== 'desk' || (opening.progress === 1 && !opening.returning))
-      book(c, 316, 270, 3 * mx);
+    if (opening?.source !== 'desk') book(c, 316, 270, 3 * mx);
     if (has('book')) table.hit('book', 219, 235, 188, 83);
     if (has('music')) {
       c.save();
@@ -1249,6 +1245,9 @@ export class Library {
       c.restore();
       table.hit('music', 34, 247, 60, 46);
       table.hit('music', 68, 290, 88, 49);
+    } else {
+      if (night) light(c, 117, 284, 46, '#a172ed48');
+      crystal(c, night);
     }
     if (has('letter')) {
       letter(c);
@@ -1276,21 +1275,7 @@ export class Library {
       height * 0.5,
       Math.hypot(width, height) * 0.58,
     );
-    if (night) {
-      rect(c, 0, 0, width, height, '#13163822');
-      light(c, originX + (203 - mx * 30.8) * s, originY + (265 - my * 17.6) * s, 115 * s, '#ffaf412c');
-    }
-    edge.addColorStop(0, '#16091b00');
-    edge.addColorStop(0.63, '#17091c22');
-    edge.addColorStop(1, '#0a0614ce');
-    c.fillStyle = edge;
-    c.fillRect(0, 0, width, height);
-    if (opening?.source === 'map') {
-      liftChart(c, terrain, opening, s, [
-        originX + (wallMap.x + wallMap.w / 2 - mx * 0.07 * 35) * s,
-        originY + (wallMap.y + wallMap.h / 2 - my * 0.07 * 20) * s,
-      ]);
-    } else if (opening && (opening.progress < 1 || opening.returning))
+    if (opening && opening.source !== 'map')
       drawOpening(
         c,
         opening,
@@ -1301,7 +1286,28 @@ export class Library {
           const { w, h } = this.spines[i];
           gild(c, w, h, this.bindings[i].label);
         },
-        (face) => book(c, 0, 0, 3 * mx, face),
+        (face, shade) => book(c, 0, 0, 3 * mx, face, shade),
       );
+    c.save();
+    if (opening && opening.source !== 'map') {
+      const exposure = Math.min(1, Math.max(0, (opening.progress - 0.18) / 0.52));
+      c.globalAlpha = 1 - exposure * exposure * (3 - 2 * exposure);
+    }
+    if (night) {
+      rect(c, 0, 0, width, height, '#13163822');
+      light(c, originX + (203 - mx * 30.8) * s, originY + (265 - my * 17.6) * s, 115 * s, '#ffaf412c');
+    }
+    edge.addColorStop(0, '#16091b00');
+    edge.addColorStop(0.63, '#17091c22');
+    edge.addColorStop(1, '#0a0614ce');
+    c.fillStyle = edge;
+    c.fillRect(0, 0, width, height);
+    c.restore();
+    if (opening?.source === 'map') {
+      liftChart(c, terrain, opening, s, [
+        originX + (wallMap.x + wallMap.w / 2 - mx * 0.07 * 35) * s,
+        originY + (wallMap.y + wallMap.h / 2 - my * 0.07 * 20) * s,
+      ]);
+    }
   }
 }

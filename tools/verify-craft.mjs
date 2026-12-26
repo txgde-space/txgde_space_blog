@@ -194,12 +194,37 @@ for (const [w, h] of [
     }
   }
 }
+function brightness(canvas) {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4)
+    sum += data[i] * 0.21 + data[i + 1] * 0.72 + data[i + 2] * 0.07;
+  return sum / (width * height);
+}
 for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const { document, Event } = parseHTML(source);
   const $ = (s) => document.querySelector(s);
   const canvas = $('#world');
-  const mapBuffer = createCanvas(218, 128);
-  $('#atlas').getContext = () => mapBuffer.getContext('2d');
+  assert.equal(document.querySelectorAll('canvas').length, 1);
+  assert.ok(!$('.slot'));
+  const linkItems = [...document.querySelectorAll('.link-item')];
+  assert.deepEqual(
+    linkItems.map((a) => a.textContent.trim()),
+    theme.linkBar.map((link) => link.name),
+  );
+  assert.ok(
+    linkItems.some((a) => a.textContent.trim() === 'GitHub') &&
+      linkItems.some((a) => a.textContent.trim() === 'RSS'),
+  );
+  for (const [i, link] of theme.linkBar.entries()) {
+    const a = linkItems[i];
+    assert.equal(
+      new URL(a.getAttribute('href'), theme.site.url).href,
+      new URL(link.url, theme.site.url).href,
+    );
+    assert.ok(a.querySelector('svg') && !a.hasAttribute('data-act'));
+  }
   const buffer = createCanvas(1280, 720);
   const create = document.createElement.bind(document);
   document.createElement = (tag) => (tag === 'canvas' ? createCanvas(1, 1) : create(tag));
@@ -210,6 +235,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const storage = new Map();
   const dlg = $('dialog');
   dlg.showModal = () => {
+    if ($('.room').classList.contains('approaching')) assert.ok(dlg.classList.contains('arrived'));
     dlg.open = true;
   };
   dlg.close = () => {
@@ -276,6 +302,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       el.hidden ? 'offscreen' : el.style.transform,
     );
   const initialPose = shelfPose();
+  async function useProp(id) {
+    const hit = room.hits.find((h) => h.id === id);
+    assert.ok(hit);
+    const ev = { clientX: hit.x + hit.w / 2, clientY: hit.y + hit.h / 2, pointerId: 1, button: 0 };
+    canvas.onpointerdown(ev);
+    canvas.onpointerup(ev);
+    await flush();
+  }
   let now = 100;
   function checkOverview() {
     frame((now += 48));
@@ -327,7 +361,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     await click('.close');
     checkOverview();
   }
-  await click('.slot[data-act=book]');
+  await useProp('book');
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
   await click('.item');
   const allPosts = entries.map((_, i) => i);
@@ -405,7 +439,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     entries.flatMap((p, i) => (p.tags.includes('ns-3') ? [i] : [])).slice(0, theme.options.perPage),
   );
   await click('.close');
-  await click('[data-act=search]');
+  checkOverview();
+  await useProp('search');
   $('input').value = 'broadcastMAC';
   $('input').oninput();
   assert.equal(items().length, 1);
@@ -417,7 +452,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.back');
   assert.equal(items().length, 1);
   await click('.close');
-  await click('.slot[data-act=map]');
+  checkOverview();
+  await useProp('map');
   assert.equal(dlg.dataset.view, 'friends');
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
@@ -431,30 +467,34 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.equal(p.querySelector('.legend span').textContent, friends[i].description);
   }
   const chart = $('#friends');
-  const terrain = $('#atlas');
-  const initialWidth = parseFloat(terrain.style.width);
-  assert.ok(initialWidth > 100);
+  const spread = () =>
+    Math.abs(parseFloat(ports[0].style.left) - parseFloat($('.home-base').style.left));
+  const initialWidth = spread();
+  assert.ok(initialWidth > 0);
+  const ground = buffer.toBuffer('image/png');
   chart.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 });
   const wheel = new Event('wheel', { cancelable: true });
   Object.assign(wheel, { ctrlKey: true, deltaMode: 0, deltaY: -100, clientX: 320, clientY: 360 });
   chart.dispatchEvent(wheel);
-  assert.ok(wheel.defaultPrevented && parseFloat(terrain.style.width) > initialWidth);
+  assert.ok(wheel.defaultPrevented && spread() > initialWidth);
+  assert.ok(!ground.equals(buffer.toBuffer('image/png')));
   await click('.fit-map');
-  assert.equal(parseFloat(terrain.style.width), initialWidth);
+  assert.equal(spread(), initialWidth);
   const touch = (pointerId, clientX) => ({ pointerId, clientX, clientY: 300, button: 0, target: chart });
   chart.onpointerdown(touch(1, 400));
   chart.onpointerdown(touch(2, 600));
   chart.onpointermove(touch(2, 800));
-  assert.ok(Math.abs(parseFloat(terrain.style.width) - 2 * initialWidth) < 0.01);
+  assert.ok(Math.abs(spread() - 2 * initialWidth) < 0.01);
   chart.onpointerup(touch(2, 800));
-  const beforeDrag = terrain.style.left;
+  const beforeDrag = ports[0].style.left;
   chart.onpointermove(touch(1, 350));
-  assert.notEqual(terrain.style.left, beforeDrag);
+  assert.notEqual(ports[0].style.left, beforeDrag);
   chart.onpointerup(touch(1, 350));
+  assert.ok(!ground.equals(buffer.toBuffer('image/png')));
   await click('.fit-map');
-  assert.equal(parseFloat(terrain.style.width), initialWidth);
+  assert.equal(spread(), initialWidth);
   await click('.zoom-out');
-  assert.ok(parseFloat(terrain.style.width) < initialWidth);
+  assert.ok(spread() < initialWidth);
   await click('.zoom-in');
   await click('.fit-map');
   assert.equal($('.home-base b').textContent, theme.site.title);
@@ -464,22 +504,24 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(dlg.open, false);
   checkOverview();
   for (const target of ['.close', 'dialog']) {
-    await click('.slot[data-act=map]');
+    checkOverview();
+    await useProp('map');
     assert.notDeepEqual(shelfPose(), initialPose);
     await click(target);
     checkOverview();
   }
-  await click('.slot[data-act=compass]');
+  await useProp('compass');
   assert.ok($('article .prose'));
   const randomTitle = $('.headline').textContent;
   await click('.close');
-  await click('.slot[data-act=clock]');
+  checkOverview();
+  await useProp('clock');
   assert.equal($('.item b').textContent, randomTitle);
   await click('.clear-history');
   assert.equal(items().length, 0);
   assert.equal(storage.get('craft:recent'), '[]');
   await click('.close');
-  await click('.slot[data-act=letter]');
+  await useProp('letter');
   assert.ok($('#letter a[href$="rss.xml"]'));
   assert.equal($('#letter h2').textContent, theme.profile.name);
   await click('.close');
@@ -488,17 +530,20 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   if (!sceneOptions.music.api) assert.ok(!$('[data-act=music]'));
   checkOverview();
   reduced = false;
-  await click('.slot[data-act=book]');
-  frame(2000);
+  await useProp('book');
+  frame(2100);
   frame(2450);
   assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   frame(3010);
   assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
-  await click('.slot[data-act=book]');
+  await useProp('book');
   frame(3200);
   frame(3850);
+  frame(4100);
+  const lastBook = brightness(buffer);
   frame(4200);
+  assert.ok(Math.abs(lastBook - brightness(buffer)) < 1);
   assert.ok(dlg.open && dlg.classList.contains('arrived'));
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
   const deskView = shelfPose();
@@ -532,7 +577,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(7330);
   frame(7620);
   assert.ok(!dlg.open);
+  frame(7830);
+  const lastSpine = brightness(buffer);
   frame(7900);
+  assert.ok(Math.abs(lastSpine - brightness(buffer)) < 1);
   assert.ok(dlg.open);
   assert.equal($('.chapter-heading h2').textContent, library.bindings[0].label);
   await click('.item');
@@ -553,7 +601,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.close');
   frame(10200);
   frame(11100);
-  await click('.slot[data-act=map]');
+  await useProp('map');
   frame(11530);
   frame(11810);
   assert.ok(!dlg.open);
@@ -563,7 +611,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(12530);
   assert.ok(!dlg.open);
   assert.ok(!lifting.equals(buffer.toBuffer('image/png')));
+  frame(12670);
+  const lastMap = brightness(buffer);
   frame(12730);
+  assert.ok(Math.abs(lastMap - brightness(buffer)) < 1);
   assert.equal(dlg.dataset.view, 'friends');
   assert.ok(dlg.open);
   assert.ok(parseFloat(dlg.style.getPropertyValue('--chart-width')) > 900);

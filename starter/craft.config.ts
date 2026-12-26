@@ -20,7 +20,6 @@ export default defineCraftConfig({
   scene: {
     lighting: 'auto',
     parallax: true,
-    hotbar: ['shelf', 'archive', 'book', 'map', 'compass', 'clock', 'letter', 'music'],
     pins: ['shelf', 'book', 'map'],
     labels: { book: '新帖' },
   },

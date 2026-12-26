@@ -1,5 +1,13 @@
 import { connectOutline } from './outline';
-import { cameraFor, chartSize, closeFlight, flightFrame, type Flight, type Opening } from './opening';
+import {
+  paintChartView,
+  cameraFor,
+  chartSize,
+  closeFlight,
+  flightFrame,
+  type Flight,
+  type Opening,
+} from './opening';
 import type { Theme, Tool } from './config';
 import { attachPlayer } from './player';
 import { Library, initial, type Hit, type Target } from './scene';
@@ -130,7 +138,7 @@ function open(section: string, title: string) {
   state.hover = -1;
   state.pull = 0;
   target = undefined;
-  panel.classList.remove('arrived');
+  panel.classList.toggle('arrived', !!anchored);
   for (const el of sections) el.hidden = el.id !== section;
   back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
@@ -258,10 +266,14 @@ get('.clear-history').onclick = () => {
 get('.prev-page').onclick = () => turnPage(-1);
 get('.next-page').onclick = () => turnPage(1);
 const flags = all('.port');
-const chart = attachChart(panel, flags);
+const chart = attachChart(panel, flags, (view) => {
+  if (anchored?.source !== 'map') return;
+  anchored.view = view;
+  paintChartView(c, room.terrain(), view, ratio, state.night);
+});
 function drawAtlas() {
   const size = chartSize(canvas.clientWidth, canvas.clientHeight);
-  chart.open(size, room.terrain());
+  chart.open(size);
 }
 get('.home-base').onclick = () => panel.close();
 for (const flag of [...flags, get('.home-base')]) {
@@ -415,13 +427,12 @@ function holdCamera(opening: Opening) {
   badges();
 }
 function arrive(trip: Flight) {
-  stopFlight();
   holdCamera({ ...trip, progress: 1, ratio });
   if (trip.source === 'map') {
-    open('friends', '友人地图');
     drawAtlas();
+    open('friends', '友人地图');
   } else list(trip.mode, false, trip.selection);
-  panel.classList.add('arrived');
+  stopFlight();
 }
 function stopFlight() {
   flight = undefined;
@@ -589,7 +600,6 @@ function size() {
   if (flight?.source === 'map') flight.view = chart.fit(room.verticalMap);
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();
-    if (anchored) anchored.view = chart.current();
   }
   if (anchored) holdCamera({ ...anchored, ratio });
   else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);

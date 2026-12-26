@@ -112,14 +112,46 @@ export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale:
   const zoom = blend(1, target.zoom, t);
   const bound = 0.5 / zoom;
   const centerAt = (v: number) => Math.min(1 - bound, Math.max(bound, blend(0.5, v, t)));
-  chartSurface(c, terrain, x, y, w, h, { x: centerAt(target.x), y: centerAt(target.y), zoom });
-  if (m.night) {
+  c.save();
+  c.globalAlpha = ease(t, 0, 0.09);
+  paintChartView(
+    c,
+    terrain,
+    { x: centerAt(target.x), y: centerAt(target.y), zoom },
+    m.ratio,
+    !!m.night,
+    [x, y, w, h],
+  );
+  c.restore();
+}
+
+// The last frame and all interactive pan/zoom updates use the same canvas and tint.
+export function paintChartView(
+  c: Ctx,
+  terrain: HTMLCanvasElement,
+  view: MapView,
+  ratio: number,
+  night: boolean,
+  rect?: [number, number, number, number],
+) {
+  const { width, height } = c.canvas;
+  const size = chartSize(width / ratio, height / ratio);
+  const [x, y, w, h] = rect ?? [
+    (width - size.width * ratio) / 2,
+    (height - size.height * ratio) / 2,
+    size.width * ratio,
+    size.height * ratio,
+  ];
+  c.save();
+  chartSurface(c, terrain, x, y, w, h, view);
+  if (night) {
     c.fillStyle = '#10132940';
     c.fillRect(x, y, w, h);
   }
-  c.strokeStyle = m.night ? '#b78552' : '#ffdf98';
-  c.lineWidth = 3 * m.ratio;
+  c.strokeStyle = night ? '#b78552' : '#ffdf98';
+  c.lineWidth = 3 * ratio;
   c.strokeRect(x, y, w, h);
+  c.restore();
 }
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
@@ -291,7 +323,7 @@ export function drawOpening(
   scale: number,
   project: Project,
   paintSpine: (id: number) => void,
-  deskBook: (f: number) => void,
+  deskBook: (f: number, shade: number) => void,
 ) {
   const t = m.progress,
     desk = m.source === 'desk',
@@ -358,7 +390,7 @@ export function drawOpening(
   if (desk && flatten < 1) {
     c.save();
     c.scale(bw / 180, bh / 110);
-    deskBook(flatten);
+    deskBook(flatten, m.night ? 0.78 * ease(t, 0.035, 0.53) : 0);
     c.restore();
   }
   if (!desk || flatten > 0.66) {

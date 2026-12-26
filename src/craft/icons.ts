@@ -21,6 +21,58 @@ const ink: Record<string, string> = {
   z: '#916543',
 };
 const shapes: Record<string, string[]> = {
+  portal: [
+    '..kkkkkkkkkkkk..',
+    '..kdvddvddvvdk..',
+    '..kvdkkkkkkdvk..',
+    '..kdkuuuucckdk..',
+    '..kdkuccddckvk..',
+    '..kvkucduuckdk..',
+    '..kdkucducukdk..',
+    '..kdkucdccukvk..',
+    '..kvkucddcukdk..',
+    '..kdkuucccukdk..',
+    '..kdkccuuuukvk..',
+    '..kvkkkkkkkkdk..',
+    '.kkddvddvddvdkk.',
+    'kddcddddcdddcddk',
+    'kkkkkkkkkkkkkkkk',
+  ],
+  ore: [
+    '......kkkk......',
+    '....kkvvppkk....',
+    '..kkppvvdvppkk..',
+    'kkvvvdpppvdvvvkk',
+    'kvvppvvvvvvvvvdk',
+    'kdvvvddddddvdddk',
+    'kvkaakddkaakddvk',
+    'kdkaakdvkaakvddk',
+    'kvkakkddkakddvvk',
+    'kdkakddkakddvddk',
+    'kvkakkakkkvdddvk',
+    'kdkaakkkvdddvddk',
+    '.kkaakddvdvvddk.',
+    '...kkvdvvddkk...',
+    '.....kkvdkk.....',
+    '.......kk.......',
+  ],
+  beacon: [
+    '.......yy.......',
+    '.k..k..ww..k..k.',
+    'km.kg..yy..gk.mk',
+    'kg.kyo.ww.oyk.gk',
+    'ky.ky..yy..yk.yk',
+    '.ky.kk.aa.kk.yk.',
+    '..k..k.ww.k..k..',
+    '.....kkkkkk.....',
+    '....kywwyygk....',
+    '....kwawyygk....',
+    '....kyygggok....',
+    '...kkgggookkk...',
+    '..kdkkkkkkkkdk..',
+    '.kddvddvvddvddk.',
+    'kkkkkkkkkkkkkkkk',
+  ],
   compass: [
     '.....kkkkkk.....',
     '...kkgyyyygkk...',
@@ -254,7 +306,7 @@ const shapes: Record<string, string[]> = {
 };
 export function icon(key: string) {
   const paths: Record<string, string> = {};
-  shapes[key].forEach((line, y) =>
+  (shapes[key] ?? shapes.block).forEach((line, y) =>
     [...line].forEach((value, x) => {
       if (ink[value]) paths[value] = (paths[value] || '') + 'M' + x + ' ' + y + 'h1v1h-1Z';
     }),

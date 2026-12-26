@@ -15,14 +15,15 @@ npm run dev
 
 ## 站点配置
 
-站点配置由 `defineCraftConfig` 校验。必填项只有 `site.title` 与 `site.url`。例如下面是最小的双入口书房。
+站点配置由 `defineCraftConfig` 校验。必填项只有 `site.title` 与 `site.url`。例如下面是带 RSS 订阅入口的书房。
 
 ```ts
 import { defineCraftConfig } from './src/craft/config.ts';
 
 export default defineCraftConfig({
   site: { title: '山间藏书室', url: 'https://example.org' },
-  scene: { hotbar: ['book', 'shelf'], pins: ['book'], lighting: 'auto' },
+  navigation: { rss: '/rss.xml' },
+  scene: { pins: ['book'], lighting: 'auto' },
   features: { music: false, map: false },
 });
 ```
@@ -34,7 +35,7 @@ export default defineCraftConfig({
 | `navigation` | `home` 是右上角的外部主页入口，`rss` 是订阅地址，`exchange` 是友链申请地址。可用 `links` 给站长来信增加项目、留言板等自定义链接。 |
 | `posts` | `perPage` 每页 1–30 篇，默认 6。每层最多展示 `shelfSize` 本，范围 1–8。完整索引保留所有标签。`historyLimit` 保留最近 1–500 篇，默认 30。 |
 | `features` | 用下表中的道具 ID 开关对应入口。除唱片机需要接口外，其余入口默认开启。已有场景装饰可能保留。关闭归档等入口不会删除文章或限制访问。 |
-| `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。`parallax` 控制鼠标视差。`hotbar` 与 `pins` 分别排列底部道具和场景标牌。用 `labels: { book: '目录' }` 改显示文字。 |
+| `scene` | `lighting` 为 day、night 或 auto，auto 跟随首次打开时的系统配色。读者的选择优先。`parallax` 控制鼠标视差。`linkBar` 控制底部链接，`pins` 控制场景标牌。用 `labels: { book: '目录' }` 改显示文字。 |
 | `friends` | 每项为 `{ name, link, avatar?, description? }`。以作者头像为中心，向每个好友地标单独连线。未设置头像时回退到站点图标或首字。所有地标都在同一张可缩放的地图上。 |
 | `music` | 配置 `api` 后显示唱片机。`volume` 范围 0–1，`loop` 控制歌单循环。`features.music: false` 可强制隐藏。 |
 
@@ -54,7 +55,22 @@ export default defineCraftConfig({
 
 书房阅读界面左侧按 Markdown 的一级至六级标题生成目录，点标题可跳转到右侧正文的相应章节，滚动时目录会高亮当前章节。窄屏点「目录」展开，选中章节后自动收起。没有小标题时正文占满阅读区。「上一篇」和「下一篇」按当前列表顺序翻阅，悬停或用键盘聚焦可预览标题。
 
-数字 1–9 按实际快捷栏顺序分配。标牌与快捷栏可分别留空。问号打开全部已启用的道具，按 / 搜索，Esc 关闭。读者的足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在座钟中清空。
+显式设置 `scene.hotbar` 可恢复旧版道具栏和数字快捷键，取代链接栏。问号打开全部已启用的道具，按 / 搜索，Esc 关闭。读者的足迹、阅读位置和昼夜设置保存在本机浏览器。足迹可以在座钟中清空。
+
+## 底部链接物品栏
+
+默认使用 `profile.links` 和 `navigation.rss`，只显示已配置的链接。要自定义次序和外观，在 `scene` 中设置 `linkBar`，去掉旧版的 `hotbar`。空数组会隐藏链接栏。
+
+```ts
+linkBar: [
+  { name: '主页', url: 'https://example.org/', icon: 'portal' },
+  { name: 'GitHub', url: 'https://github.com/example', icon: 'ore' },
+  { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
+  { name: '邮件', url: 'mailto:hello@example.org', icon: 'letter' },
+],
+```
+
+也可选用 `block` 和 `book`。链接物品栏由 `src/craft/LinkBelt.astro` 渲染，像素图标在 `icons.ts`，横梁藤蔓、地图壁灯和桌面晶簇在 `decor.ts`。
 
 ## 写文章
 
@@ -77,7 +93,7 @@ draft: false
 
 ## 网络唱片机
 
-默认没有音乐接口。填写可由浏览器直接访问的 JSON 歌单地址后，唱片机才会出现在桌面、快捷栏与帮助中。清空或删除 `api` 可关闭。首次打开时发送 GET 请求，只有读者主动选择歌曲或点击播放后才开始播放。关闭面板可以继续听歌，重新打开时会保留播放进度。
+默认没有音乐接口。填写可由浏览器直接访问的 JSON 歌单地址后，唱片机才会出现在桌面和帮助中。清空或删除 `api` 可关闭。首次打开时发送 GET 请求，只有读者主动选择歌曲或点击播放后才开始播放。关闭面板可以继续听歌，重新打开时会保留播放进度。
 
 ```ts
 music: {

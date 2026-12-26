@@ -8,6 +8,7 @@ import type { Entry } from './catalog';
 import { normalizeFriends } from './content';
 import { shelves as shelfNames } from './catalog';
 import { icon } from './icons';
+import LinkBelt from './LinkBelt.astro';
 interface Props {
   theme: Theme;
   entries: Entry[];
@@ -38,7 +39,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <main class="room" aria-label="方块书房">
       <canvas
         id="world"
-        aria-label="移动指针观察书房，选择书架上的书，或者用底部快捷栏浏览文章。"
+        aria-label="移动指针观察书房，点书架浏览分类，点桌上的书查看最新文章。"
       ></canvas>
       <header>
         <button class="logo" data-act="help" title="书房玩法" aria-label={site.title + ' 书房玩法'}>
@@ -102,6 +103,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       </div>
       <div class="tooltip" role="status" hidden></div>
       <div class="toast" role="status" hidden></div>
+      <LinkBelt links={theme.linkBar} />
       <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
         <nav aria-label="书房快捷栏">
           {hotbar.map(({ id: key, label }, i) => (
@@ -196,7 +198,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </nav>
         </section>
         <section id="friends" hidden>
-          <canvas id="atlas" aria-hidden="true"></canvas>
           {!friends.length && <span class="unmapped">这里还没有地标</span>}
           <div class="ports">
             <button class="home-base" title="回到书房" aria-label="回到书房">
@@ -307,7 +308,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           {menu.map(({ id: key, label, hint }) => (
             <button class="tip-row" data-act={key}>
               <Fragment set:html={icon(key)} />
-              <kbd>{hotbar.findIndex((x) => x.id === key) + 1 || ''}</kbd>
+              {hotbar.length > 0 && <kbd>{hotbar.findIndex((x) => x.id === key) + 1 || ''}</kbd>}
               <b>{label}</b>
               <span>{hint}</span>
             </button>
