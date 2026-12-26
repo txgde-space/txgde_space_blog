@@ -8,6 +8,7 @@ import { runnerImport } from 'vite';
 const {
   module: {
     theme,
+    tiltTracker,
     parsePlaylist,
     attachPlayer,
     catalog,
@@ -73,6 +74,19 @@ const site = { title: 'Lake', url: 'https://example.org' };
     previews.size,
     ids.filter((id) => ['cherry', 'snow', 'valley', 'coast'].includes(id)).length * 2,
   );
+}
+// Portrait entry followed by a physical turn, with and without OS rotation lock.
+for (const native of [false, true]) {
+  const tilt = tiltTracker();
+  const angle = native ? 90 : 0;
+  const neutral = { x: 0, y: 0 };
+  assert.deepEqual(tilt(58, 0, 0, true, 10), neutral);
+  assert.deepEqual(tilt(14, -54, angle, !native, 300), neutral);
+  assert.deepEqual(tilt(0, -58, angle, !native, 420), neutral);
+  assert.ok(tilt(10, -58, angle, !native, 460).x > 0.3);
+  assert.ok(tilt(-10, -58, angle, !native, 520).x < -0.3);
+  assert.ok(Math.abs(tilt(0, -68, angle, !native, 630).y) > 0.3);
+  assert.deepEqual(tilt(58, 0, 0, true, 1000), neutral);
 }
 // A missing or stalled web font must not keep the shell invisible.
 assert.equal(defineCraftConfig({ site }).options.mobileLandscape, true);

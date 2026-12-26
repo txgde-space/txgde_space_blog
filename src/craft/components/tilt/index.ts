@@ -7,7 +7,7 @@ const switches = new WeakMap<State, (tell: Tell) => void>();
 
 // Project gravity onto the display, including the CSS quarter-turn on locked phones.
 // Using the gravity vector avoids jumps when beta wraps or gamma crosses 90 degrees.
-export function projection(beta: number, gamma: number, angle: number) {
+function projection(beta: number, gamma: number, angle: number) {
   const radians = Math.PI / 180;
   const b = beta * radians,
     g = gamma * radians,
@@ -15,11 +15,56 @@ export function projection(beta: number, gamma: number, angle: number) {
   const x = -Math.sin(g) * Math.cos(b),
     y = Math.sin(b),
     z = Math.cos(b) * Math.cos(g);
-  return { x: x * Math.cos(a) + y * Math.sin(a), y: Math.atan2(y * Math.cos(a) - x * Math.sin(a), z) };
+  // In portrait lock there is no resize or screen angle event. Only identify a
+  // new physical edge when gravity points clearly at it, away from the diagonals.
+  const major = Math.max(Math.abs(x), Math.abs(y));
+  const minor = Math.min(Math.abs(x), Math.abs(y));
+  const edge =
+    major < 0.25 || minor > major * 0.32
+      ? 0
+      : Math.abs(x) > Math.abs(y)
+        ? Math.sign(x)
+        : 2 * Math.sign(y);
+  return {
+    x: x * Math.cos(a) + y * Math.sin(a),
+    y: Math.atan2(y * Math.cos(a) - x * Math.sin(a), z),
+    edge,
+    minor,
+  };
 }
 function response(delta: number) {
   const change = Math.sin(delta);
   return Math.sign(change) * Math.min(0.65, Math.max(0, Math.abs(change) - 0.014) * 2.6);
+}
+
+// The same total angle can mean a rotated portrait viewport or native
+// landscape. Rebase separately for changes to either coordinate system.
+export function tiltTracker() {
+  let reference: ReturnType<typeof projection> | undefined;
+  let previousAngle: number, previousLayout: boolean;
+  let edge = 0,
+    settleUntil = 0;
+  return (beta: number, gamma: number, angle: number, rotated: boolean, now: number) => {
+    const p = projection(beta, gamma, angle + (rotated ? 90 : 0));
+    const turned = p.edge !== 0 && p.edge !== edge && edge !== 0;
+    if (p.edge) edge = p.edge;
+    if (!reference || angle !== previousAngle || rotated !== previousLayout || turned) {
+      reference = p;
+      previousAngle = angle;
+      previousLayout = rotated;
+      settleUntil = turned ? now + 260 : 0;
+    }
+    // Follow the last few degrees of a physical turn, then keep a fixed neutral
+    // position so a small deliberate tilt stays visible even if held still.
+    if (now < settleUntil) {
+      reference = p;
+      if (p.minor < 0.045) settleUntil = 0;
+    }
+    // If the first reading came from a flat phone, there was no edge to
+    // compare. Recover when both the neutral pose and current pose are far apart.
+    if (Math.abs(p.x - reference.x) > 0.5 || Math.abs(Math.sin(p.y - reference.y)) > 0.5) reference = p;
+    return { x: response(p.x - reference.x), y: response(p.y - reference.y) };
+  };
 }
 
 export default {
@@ -41,28 +86,27 @@ export default {
       window.isSecureContext &&
       (matchMedia('(any-pointer: coarse)').matches || window.navigator.maxTouchPoints > 0)
     );
-    let reference: ReturnType<typeof projection> | undefined;
-    let angle: number | undefined;
+    let track = tiltTracker();
     let granted = supported && !sensor.requestPermission;
     let enabled = settings.defaultOn !== false;
     try {
       const saved = localStorage.getItem('craft:tilt');
       if (saved === 'on' || saved === 'off') enabled = saved === 'on';
     } catch {}
-    function read({ beta, gamma }: DeviceOrientationEvent) {
+    function read({ beta, gamma, timeStamp }: DeviceOrientationEvent) {
       if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
       // An already authorized browser may deliver events without another prompt.
       if (!granted) {
         granted = true;
         for (const button of buttons) button.setAttribute('aria-pressed', 'true');
       }
-      const next =
-        (window.screen.orientation?.angle ?? window.orientation ?? 0) +
-        (document.body.hasAttribute('data-rotated') ? 90 : 0);
-      const p = projection(beta, gamma, next);
-      if (angle !== next || !reference) reference = p;
-      angle = next;
-      state.tilt = { x: response(p.x - reference.x), y: response(p.y - reference.y) };
+      state.tilt = track(
+        beta,
+        gamma,
+        window.screen.orientation?.angle ?? window.orientation ?? 0,
+        document.body.hasAttribute('data-rotated'),
+        timeStamp,
+      );
     }
     function sync() {
       const visible = supported && !motion.matches;
@@ -71,7 +115,7 @@ export default {
         button.hidden = !visible;
         button.setAttribute('aria-pressed', String(active));
       }
-      reference = undefined;
+      track = tiltTracker();
       state.tilt = undefined;
       if (!supported) return;
       if (visible && enabled && !document.hidden) window.addEventListener('deviceorientation', read);

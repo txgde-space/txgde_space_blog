@@ -1,3 +1,4 @@
+export { tiltTracker } from '../src/craft/components/tilt/index.ts';
 export { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 export { catalog } from '../src/craft/catalog.ts';
 export { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
