@@ -967,9 +967,12 @@ export class Library {
         this.cache.delete('clock');
         this.clockMinute = minute;
       }
-      rect(c, 276, 221, 34, 3, '#210f2470');
-      sprite('clock', 40, 40, (p) => drawClock(p, minute), 272, 184);
-      sill.hit('clock', 271, 184, 42, 40);
+      const diameter = 50;
+      const left = 272,
+        top = 224 - diameter;
+      rect(c, left + 5, 221, diameter - 8, 3, '#210f2470');
+      sprite('clock', 40, 40, (p) => drawClock(p, minute), left, top, 40 / diameter);
+      sill.hit('clock', left - 1, top, diameter + 2, diameter);
     }
     cat(c, 388, 222, t, pet);
     sill.hit('cat', 361, 166, 69, 58);
