@@ -1,6 +1,7 @@
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 export type Target = 'shelf' | 'map' | 'chest' | 'book' | 'lamp' | 'cat' | 'archive' | 'pot' | 'quill';
+export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
 type Ctx = CanvasRenderingContext2D;
 type XY = [number, number];
@@ -14,6 +15,7 @@ export type State = {
   pet: number;
   hover: number;
   pull: number;
+  named: boolean;
   zoom: number;
   cx: number;
   cy: number;
@@ -27,6 +29,7 @@ export const initial = (): State => ({
   pet: 0,
   hover: -1,
   pull: 0,
+  named: true,
   zoom: 1,
   cx: 320,
   cy: 180,
@@ -421,7 +424,7 @@ function shelfBase(c: Ctx) {
     rect(c, x + 31, 247, 13, 1, gold[4]);
   }
 }
-function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
+function spine(c: Ctx, w: number, h: number, index: number, tone: number, named: boolean) {
   const p = palette[tone];
   const rand = rng(index + 421);
   rect(c, 0, 0, w, h, p[0]);
@@ -437,6 +440,14 @@ function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
       2,
       rand() > 0.5 ? '#ffffff1c' : '#2e131832',
     );
+  if (named) {
+    rect(c, 2, 5, w - 5, h - 10, '#10071961');
+    for (const y of [2, h - 4]) {
+      rect(c, 1, y, w - 3, 2, gold[2]);
+      rect(c, 2, y, w - 5, 1, gold[4]);
+    }
+    return;
+  }
   for (const y of [4, h - 7]) {
     rect(c, 0, y, w - 1, 3, p[0]);
     rect(c, 1, y, w - 3, 2, gold[2]);
@@ -466,6 +477,42 @@ function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
   }
   rect(c, 3, h - 14, w - 7, 1, p[3]);
   rect(c, 0, h - 3, w, 3, '#13091e55');
+}
+// Draw lettering at the device resolution, after scaling the pixel art.
+const labelFont = '"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif';
+function gild(c: Ctx, w: number, h: number, label: string) {
+  c.save();
+  c.translate((w - 1) / 2, h / 2);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  const latin = /^[ -~]+$/.test(label);
+  const chars = Array.from(label);
+  const size = Math.min(w - 4, latin ? 8 : 7.6, latin ? 10 : (h - 11) / chars.length - 0.45);
+  c.font = 'bold ' + size + 'px ' + labelFont;
+  if (latin) c.rotate(Math.PI / 2);
+  const print = (text: string, y: number) => {
+    c.fillStyle = '#1b0c17';
+    c.fillText(text, 0, y + 0.7, h - 11);
+    c.fillStyle = '#fff2bc';
+    c.fillText(text, 0, y, h - 11);
+  };
+  if (latin) print(label, 0);
+  else chars.forEach((char, i) => print(char, (i - (chars.length - 1) / 2) * (size + 0.45)));
+  c.restore();
+}
+function nameplate(c: Ctx, title: string, row: number) {
+  const y = 112 + 61 * row;
+  rect(c, 61, y - 6, 61, 12, '#311922');
+  rect(c, 62, y - 5, 59, 10, '#cc8a45');
+  rect(c, 63, y - 4, 57, 8, '#5a2a20');
+  for (const x of [65, 116]) rect(c, x, y - 1, 2, 2, '#ffcc6c');
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = '#ffde8f';
+  c.font = 'bold 6.6px ' + labelFont;
+  c.fillText(title, 91.5, y, 46);
+  c.restore();
 }
 function foliage(c: Ctx, x: number, y: number, len: number, seed: number) {
   const rand = rng(seed);
@@ -787,7 +834,16 @@ export class Library {
   count: number;
   colors: number[];
   private cache = new Map<string, HTMLCanvasElement>();
-  constructor(make: Factory, colors: number[]) {
+  bindings: Binding[];
+  rows: number[][];
+  constructor(make: Factory, colors: number[], bindings: Binding[] = []) {
+    this.bindings = bindings;
+    this.rows = [0, 1, 2].map((row) =>
+      bindings
+        .map((_, i) => i)
+        .filter((i) => bindings[i].row === row)
+        .sort((a, b) => bindings[a].order - bindings[b].order),
+    );
     this.make = make;
     this.count = colors.length;
     this.colors = colors;
@@ -795,7 +851,7 @@ export class Library {
   pick(x: number, y: number) {
     return this.hits.findLast((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id;
   }
-  draw(c: Ctx, state: State, width: number, height: number) {
+  draw(c: Ctx, state: State, width: number, height: number, names: string[] = []) {
     const { mx, my, pan, night, t, hover, pull, pet, zoom, cx, cy } = state;
     this.hits = [];
     const scale = Math.max(width / 758, height / 435, Math.min(width / 640, height / 360));
@@ -893,16 +949,18 @@ export class Library {
     shelf.hit('shelf', 6, 41, 171, 198);
     shelf.hit('archive', 7, 239, 169, 26);
     const per = Math.max(1, Math.ceil(this.count / 3));
+    const named = state.named && this.bindings.length === this.count;
+    const lettering: Array<() => void> = [];
     const drawSpine = (i: number, amount: number) => {
-      const row = Math.floor(i / per),
-        col = i % per,
-        step = 138 / per;
+      const row = named ? this.bindings[i].row : Math.floor(i / per);
+      const col = named ? this.rows[row].indexOf(i) : i % per;
+      const step = 138 / (named ? this.rows[row].length : per);
       const rand = rng(46891 + i * 147);
-      const h = 32 + Math.floor(rand() * 16);
+      const h = named ? 43 + Math.floor(rand() * 6) : 32 + Math.floor(rand() * 16);
       const w = Math.floor(step),
         x = 23 + Math.floor(col * step),
         y = 107 + row * 61 - h;
-      const f = 1 + amount * 0.068;
+      const f = 1 + amount * (named ? 0.018 : 0.068);
       const dx = (x - vanX) * (f - 1),
         dy = (y - vanY) * (f - 1);
       if (amount > 0) {
@@ -914,7 +972,22 @@ export class Library {
       c.save();
       c.translate(x + dx, y + dy);
       c.scale(f, f);
-      sprite('spine' + i, w, h, (p) => spine(p, w, h, i, this.colors[i]));
+      const tone = named
+        ? ([
+            [0, 0, 0, 5, 2, 2, 5, 5, 0],
+            [3, 5, 5, 5, 5, 3, 2, 4],
+            [1, 1, 4, 1, 4, 1, 1, 3, 1],
+          ][row][col] ?? this.colors[i])
+        : this.colors[i];
+      sprite((named ? 'label' : 'spine') + i, w, h, (p) => spine(p, w, h, i, tone, named));
+      if (named)
+        lettering.push(() => {
+          c.save();
+          c.translate(x + dx, y + dy);
+          c.scale(f, f);
+          gild(c, w, h, this.bindings[i].label);
+          c.restore();
+        });
       if (amount > 0.02) {
         rect(c, 0, 0, w, h, '#ffed7a29');
         c.strokeStyle = '#ffe297';
@@ -975,6 +1048,11 @@ export class Library {
     } else {
       light(c, 324, 189, 220, '#ffbd4e29');
       poly(c, '#ffdf7410', [352, 37], [395, 37], [218, 247], [99, 247]);
+    }
+    if (named) {
+      layer(1.19);
+      names.forEach((name, i) => nameplate(c, name, i));
+      for (const draw of lettering) draw();
     }
     layer(1.38);
     for (const [x, y, h] of [

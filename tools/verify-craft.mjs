@@ -7,9 +7,13 @@ import assert from 'node:assert/strict';
 const read = (file) => fs.readFileSync(file, 'utf8');
 const html = read('dist/craft/index.html');
 const entries = JSON.parse(parseHTML(html).document.querySelector('#books').textContent);
+const names = Array.from(parseHTML(html).document.querySelectorAll('.shelf-signs button'), (el) =>
+  el.textContent.trim(),
+);
 const room = new Library(
   createCanvas,
   entries.map(() => 1),
+  entries.map((p) => p.binding),
 );
 for (const [w, h] of [
   [1280, 720],
@@ -17,22 +21,24 @@ for (const [w, h] of [
   [390, 844],
 ]) {
   const canvas = createCanvas(w, h);
-  for (const night of [false, true]) {
-    room.draw(
-      canvas.getContext('2d'),
-      { ...initial(), night, mx: night ? 0.5 : -0.6, t: 2, pan: w === 390 ? -220 : 0 },
-      w,
-      h,
-    );
-    const spines = room.hits.filter((x) => typeof x.id === 'number');
-    assert.equal(spines.length, entries.length);
-    for (const hit of spines) {
-      const x = hit.x + hit.w / 2,
-        y = hit.y + hit.h / 2;
-      assert.equal(room.pick(x, y), hit.id);
-      assert.ok(x > 0 && x < w && y > 0 && y < h);
+  for (const named of [false, true])
+    for (const night of [false, true]) {
+      room.draw(
+        canvas.getContext('2d'),
+        { ...initial(), named, night, mx: night ? 0.5 : -0.6, t: 2, pan: w === 390 ? -220 : 0 },
+        w,
+        h,
+        names,
+      );
+      const spines = room.hits.filter((x) => typeof x.id === 'number');
+      assert.equal(spines.length, entries.length);
+      for (const hit of spines) {
+        const x = hit.x + hit.w / 2,
+          y = hit.y + hit.h / 2;
+        assert.equal(room.pick(x, y), hit.id);
+        assert.ok(x > 0 && x < w && y > 0 && y < h);
+      }
     }
-  }
 }
 for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const { document, Event } = parseHTML(source);
@@ -78,6 +84,50 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     $(selector).click();
     await flush();
   };
+  assert.equal($('.tool.bindings').getAttribute('aria-pressed'), 'true');
+  assert.equal(names.length, 3);
+  const listed = new Set();
+  for (const [row, name] of names.entries()) {
+    await click('[data-act=row' + row + ']');
+    assert.match($('#panel-title').textContent, new RegExp(name));
+    const rows = [...document.querySelectorAll('.one-row .item')];
+    assert.deepEqual(
+      rows.map((b) => Number(b.dataset.read)),
+      room.rows[row],
+    );
+    for (const btn of rows) {
+      const index = Number(btn.dataset.read);
+      const p = entries[index];
+      assert.equal(btn.querySelector('.spine-ref').textContent, p.binding.label);
+      assert.equal(btn.querySelector('b').textContent, p.title);
+      assert.ok(!listed.has(index));
+      listed.add(index);
+    }
+    await click('.one-row .item');
+    assert.equal($('.headline').textContent, entries[room.rows[row][0]].title);
+    await click('.back');
+    assert.equal(document.querySelectorAll('.one-row .item').length, rows.length);
+    await click('.close');
+  }
+  assert.equal(listed.size, entries.length);
+  await click('.tool.bindings');
+  frame(300);
+  assert.ok($('.shelf-signs button').hidden);
+  assert.equal(storage.get('craft:bindings'), '0');
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 't' }));
+  frame(400);
+  assert.ok(!$('.shelf-signs button').hidden);
+  assert.equal(storage.get('craft:bindings'), '1');
+  room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
+  for (const hit of room.hits.filter((h) => typeof h.id === 'number')) {
+    const event = { clientX: hit.x + hit.w / 2, clientY: hit.y + hit.h / 2, button: 0, pointerId: 1 };
+    canvas.onpointerdown(event);
+    canvas.onpointerup(event);
+    await flush();
+    assert.equal($('.headline').textContent, entries[hit.id].title);
+    assert.ok($('article .prose'));
+    await click('.close');
+  }
   await click('.slot[data-act=shelf]');
   assert.equal(document.querySelectorAll('.item').length, entries.length);
   await click('[data-cat=CTF]');
@@ -104,7 +154,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.close');
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(200);
+  frame(500);
   const p = { clientX: 58, clientY: 174, button: 0, pointerId: 2 };
   canvas.onpointerdown(p);
   canvas.onpointerup(p);

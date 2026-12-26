@@ -4,17 +4,33 @@ import '../craft/craft.css';
 import { posts, topCategories } from '../lib/blog';
 import { parse } from 'yaml';
 import data from '../../source/_data/links.yml?raw';
+import spines from '../../source/_data/spines.yml?raw';
 import { icon } from '../craft/icons';
-const entries = posts.map(({ title, display, day, description, url, minutes, categories, tags }) => ({
-  title,
-  display,
-  day,
-  description,
-  url,
-  minutes,
-  cat: categories[0],
-  tags,
-}));
+const sections: Record<string, Record<string, string>> = parse(spines);
+const shelfNames = Object.keys(sections);
+const bindings = new Map<string, { row: number; order: number; label: string }>();
+Object.values(sections).forEach((section, row) => {
+  Object.entries(section).forEach(([file, label], order) => bindings.set(file, { row, order, label }));
+});
+const entries = posts.map(
+  ({ path, title, display, day, description, url, minutes, categories, tags }) => ({
+    title,
+    display,
+    day,
+    description,
+    url,
+    minutes,
+    cat: categories[0],
+    binding: bindings.get(path.split('/').pop()!) ?? {
+      row: categories[0] === 'CTF' ? 2 : tags.includes('ns-3') ? 0 : 1,
+      order: -1,
+      label: Array.from(display.replace(/[^一-鿿a-z0-9]/gi, ''))
+        .slice(0, 4)
+        .join(''),
+    },
+    tags,
+  }),
+);
 const friends: { name: string; description: string; link: string; avatar: string }[] = parse(
   data,
 ).flatMap((g: { list: unknown[] }) => g.list);
@@ -61,6 +77,15 @@ const anchors = [
           </span>
         </button>
         <nav aria-label="书房工具">
+          <button
+            class="tool bindings"
+            data-act="bindings"
+            aria-label="显示书脊标题"
+            aria-pressed="true"
+            title="切换书名与纹饰 · T"
+          >
+            书名
+          </button>
           <button class="tool" data-act="search" title="搜索文章  /" aria-label="搜索文章">
             <Fragment set:html={icon('search')} />
           </button>
@@ -86,6 +111,13 @@ const anchors = [
           <button class="pin" data-act={key}>
             <i></i>
             {label}
+          </button>
+        ))}
+      </div>
+      <div class="shelf-signs">
+        {shelfNames.map((name, i) => (
+          <button data-act={'row' + i} aria-label={'查看' + name + '完整书目'}>
+            {name}
           </button>
         ))}
       </div>
@@ -177,7 +209,10 @@ const anchors = [
           </a>
         </section>
         <section id="tips" hidden>
-          <p>移动鼠标观察书房。触屏上可以左右拖动视角。滚动鼠标滚轮，拉近或拉远书架。</p>
+          <p>
+            点击每层木牌查看完整书目，按 T
+            切换书脊标题和纹饰。移动鼠标观察书房。触屏上可以左右拖动视角。滚动鼠标滚轮，拉近或拉远书架。
+          </p>
           {slots.map(([key, label], i) => (
             <button class="tip-row" data-act={key}>
               <Fragment set:html={icon(key)} />

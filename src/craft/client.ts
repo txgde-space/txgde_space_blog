@@ -1,5 +1,6 @@
-import { Library, initial, type Hit, type Target } from './scene';
+import { Library, initial, type Binding, type Hit, type Target } from './scene';
 type Entry = {
+  binding: Binding;
   title: string;
   display: string;
   day: string;
@@ -32,12 +33,19 @@ const colors = books.map((post, i) =>
 const ink = ['#17728c', '#b13931', '#498038', '#845591', '#d37432', '#434e90'];
 const canvas = get<HTMLCanvasElement>('#world');
 const c = canvas.getContext('2d', { alpha: false })!;
-const room = new Library((w, h) => {
-  const a = document.createElement('canvas');
-  a.width = w;
-  a.height = h;
-  return a;
-}, colors);
+const room = new Library(
+  (w, h) => {
+    const a = document.createElement('canvas');
+    a.width = w;
+    a.height = h;
+    return a;
+  },
+  colors,
+  books.map((p) => p.binding),
+);
+const signs = all('.shelf-signs button');
+const names = signs.map((sign) => sign.textContent!.trim());
+const toggle = get('.tool.bindings');
 const state = initial();
 if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -83,6 +91,8 @@ let saved = new Set<string>();
 try {
   saved = new Set(JSON.parse(readKey('saved') || '[]'));
 } catch {}
+state.named = readKey('bindings') !== '0';
+toggle.setAttribute('aria-pressed', String(state.named));
 state.night = readKey('night') === '1';
 nightButton.setAttribute('aria-pressed', String(state.night));
 let messageTimer = 0;
@@ -136,12 +146,18 @@ function renderList() {
   let year = '';
   for (const btn of all('.cats button'))
     btn.setAttribute('aria-pressed', String(btn.dataset.cat === cat));
-  for (const [i, p] of books.entries()) {
+  const group = screen.startsWith('row') ? room.rows[Number(screen.slice(3))] : undefined;
+  const order = group ?? books.map((_, i) => i);
+  for (const i of order) {
+    const p = books[i];
     if (screen === 'chest' && !saved.has(p.url)) continue;
     if (cat && p.cat !== cat) continue;
     if (
       query &&
-      ![p.title, p.display, p.cat, p.description, ...p.tags].join(' ').toLowerCase().includes(query)
+      ![p.title, p.display, p.binding.label, p.cat, p.description, ...p.tags]
+        .join(' ')
+        .toLowerCase()
+        .includes(query)
     )
       continue;
     if (screen === 'archive' && p.day.slice(0, 4) !== year) {
@@ -152,7 +168,14 @@ function renderList() {
     btn.className = 'item';
     btn.dataset.read = String(i);
     btn.style.setProperty('--tint', ink[colors[i]]);
-    btn.append(make('i'), make('b', p.display), make('small', p.day + (saved.has(p.url) ? ' ★' : '')));
+    const short = make('span', p.binding.label);
+    short.className = 'spine-ref';
+    btn.append(make('i'));
+    if (group) btn.append(short);
+    btn.append(
+      make('b', group ? p.title : p.display),
+      make('small', p.day + (saved.has(p.url) ? ' ★' : '')),
+    );
     titles.append(btn);
   }
   if (!titles.childElementCount) {
@@ -187,8 +210,10 @@ function list(mode: string, resume = false) {
       string
     >
   )[mode];
-  filters.hidden = mode === 'chest' || mode === 'archive';
-  open('listing', title);
+  const rowMode = mode.startsWith('row');
+  filters.hidden = mode === 'chest' || mode === 'archive' || rowMode;
+  titles.classList.toggle('one-row', rowMode);
+  open('listing', rowMode ? names[Number(mode.slice(3))] + ' · 完整书目' : title);
   renderList();
   titles.scrollTop = categoryScroll;
   if (mode === 'search') input.focus();
@@ -307,6 +332,13 @@ function act(id: Hit['id'] | string) {
     read(id, false);
     return;
   }
+  if (id === 'bindings') {
+    state.named = !state.named;
+    writeKey('bindings', state.named ? '1' : '0');
+    toggle.setAttribute('aria-pressed', String(state.named));
+    hoverAt(undefined, 0, 0);
+    return;
+  }
   if (id === 'pot') {
     tell(state.night ? '小花睡着了。' : '小花正在晒太阳。');
     return;
@@ -360,6 +392,7 @@ function reset() {
 document.addEventListener('keydown', (e) => {
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if ('12345'.includes(e.key)) slots[Number(e.key) - 1]?.click();
+  else if (e.key.toLowerCase() === 't') act('bindings');
   else if (e.key === '/') {
     e.preventDefault();
     act('search');
@@ -417,7 +450,7 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
     if (typeof id === 'number') {
       const p = books[id];
       tooltip.replaceChildren(
-        make('b', p.display),
+        make('b', state.named ? p.title : p.display),
         make('small', p.day + ' · ' + p.cat + ' · ' + p.minutes + ' 分钟'),
       );
     } else if (id) tooltip.textContent = labels[id];
@@ -502,6 +535,19 @@ canvas.addEventListener(
   { passive: false },
 );
 function badges() {
+  const shelf = room.hits.find((h) => h.id === 'shelf')!;
+  const unit = shelf.w / 171 / ratio;
+  signs.forEach((sign, row) => {
+    const x = shelf.x / ratio + (91.5 - 6) * unit;
+    const y = shelf.y / ratio + (112 + row * 61 - 41) * unit;
+    sign.hidden = !state.named || x < 0 || x > innerWidth || y < 0 || y > innerHeight;
+    if (!sign.hidden) {
+      sign.style.width = 61 * unit + 'px';
+      sign.style.height = Math.max(24, 12 * unit) + 'px';
+      sign.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+    }
+  });
+
   for (const pin of pins) {
     const key = pin.dataset.act;
     const hit = room.hits.find((h) => h.id === key)!;
@@ -539,7 +585,7 @@ function frame(now: number) {
       state.pull = 0;
     }
   } else state.pull += (1 - state.pull) * ease * 1.25;
-  room.draw(c, state, canvas.width, canvas.height);
+  room.draw(c, state, canvas.width, canvas.height, names);
   badges();
 }
 requestAnimationFrame(frame);

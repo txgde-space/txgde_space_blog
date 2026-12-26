@@ -716,3 +716,57 @@ dialog.focus article {
   font-size: 18px;
   padding-inline: clamp(5px, 4vw, 60px);
 }
+.tool.bindings {
+  aspect-ratio: 1.44;
+  width: clamp(54px, 4.7vw, 71px);
+  font-size: 14px;
+  font-weight: bold;
+}
+.tool.bindings[aria-pressed='true'] {
+  color: #ffdc84;
+  box-shadow:
+    inset 0 0 0 2px #ffce7a,
+    inset 0 5px #582924,
+    0 3px #21121aab;
+}
+.shelf-signs button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 0;
+}
+.shelf-signs button:hover {
+  box-shadow: inset 0 0 0 2px #ffde8f;
+}
+.one-row .item {
+  grid-template-columns: 14px 6.4em minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.spine-ref {
+  font-size: 14px;
+  font-weight: bold;
+  color: #87401c;
+}
+@media (max-width: 740px) {
+  .tool.bindings {
+    width: 42px;
+    aspect-ratio: 1.235;
+    font-size: 12px;
+  }
+  .one-row .item {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    gap: 4px 10px;
+  }
+  .one-row .item small {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .one-row .item b {
+    grid-row: 2;
+  }
+}
+@media (max-width: 350px) {
+  .logo svg {
+    display: none;
+  }
+}
