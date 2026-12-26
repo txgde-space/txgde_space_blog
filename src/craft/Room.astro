@@ -203,12 +203,13 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </button>
         </div>
         <section id="listing">
-          <div class="leaf index-leaf">
+          <div class="index-shade" aria-hidden="true"></div>
+          <div class="leaf index-leaf" id="book-index" role="navigation" aria-labelledby="index-label">
             <div class="book-mark" aria-hidden="true"></div>
-            <h2 data-i18n>藏书索引</h2>
-            <button class="show-index" data-i18n>
-              返回书目 →
-            </button>
+            <div class="index-heading">
+              <h2 id="index-label" data-i18n>藏书索引</h2>
+              <button class="hide-index" data-i18n>返回书目 →</button>
+            </div>
             <div class="tabs">
               {['分类', '标签', '年份'].map((name, i) => (
                 <button data-i18n data-index={i}>
@@ -223,7 +224,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </div>
           <div class="leaf list-leaf">
             <div class="chapter-heading">
-              <button class="show-index" data-i18n>
+              <button class="show-index" aria-controls="book-index" aria-expanded="false" data-i18n>
                 索引
               </button>
               <h2></h2>

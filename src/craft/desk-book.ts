@@ -1,5 +1,5 @@
 import { inscription } from './runes.ts';
-import { bookSize, pageTurns, type Opening } from './opening.ts';
+import { bookSize, compactBook, pageTurns, type Opening } from './opening.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Point = [number, number];
@@ -14,7 +14,7 @@ function smooth(n: number, from: number, to: number) {
 export function deskPose(w: number, h: number, scale: number, x: number, y: number, m?: Opening) {
   const t = m?.progress ?? 0;
   const ratio = m?.ratio ?? 1;
-  const mobile = w / ratio <= 740;
+  const mobile = compactBook(w / ratio, h / ratio);
   const { targetW, targetH } = bookSize(w, h, ratio);
   const rise = smooth(t, 0.27, 1);
   const flat = smooth(t, 0.22, 0.63);

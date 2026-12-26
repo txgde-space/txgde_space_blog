@@ -350,11 +350,14 @@ for (const [w, h, ratio] of [
   [1280, 720, 1],
   [780, 1688, 2],
   [740, 500, 1],
+  [844, 390, 1],
+  [960, 640, 1],
+  [1024, 440, 1],
   [1660, 1080, 1.5],
 ]) {
   const pose = deskPose(w, h, 1, 316, 270, { progress: 1, ratio });
   assert.equal(pose.ink, 1);
-  const start = w / ratio <= 740 ? pose.hinge : pose.hinge - pose.left;
+  const start = w / ratio <= 960 || h / ratio <= 480 ? pose.hinge : pose.hinge - pose.left;
   assert.ok(Math.abs(start + pose.hinge + pose.right - w) < 0.01);
   assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
 }
@@ -917,12 +920,27 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal($('.headline').textContent, entries[previous[1]].title);
   await click('.back');
   assert.deepEqual(items(), previous);
+  layoutWidth = 844;
+  resize.forEach((fn) => fn());
+  assert.ok(dlg.classList.contains('compact-book'));
+  await click('.show-index');
+  assert.equal($('.show-index').getAttribute('aria-expanded'), 'true');
+  assert.ok($('.list-leaf').inert && !$('.index-leaf').inert);
+  dlg.dispatchEvent(new Event('cancel', { cancelable: true }));
+  assert.ok(dlg.open && !dlg.classList.contains('index-open'));
+  await click('.show-index');
+  await click('.index-shade');
+  assert.ok(!dlg.classList.contains('index-open'));
   await click('.show-index');
   assert.ok(dlg.classList.contains('index-open'));
   await click('[data-index="1"]');
   byGroup('ns-3').click();
   await flush();
   assert.ok(!dlg.classList.contains('index-open'));
+  assert.ok(!$('.list-leaf').inert && $('.index-leaf').inert);
+  layoutWidth = 1280;
+  resize.forEach((fn) => fn());
+  assert.ok(!dlg.classList.contains('compact-book') && !$('.index-leaf').inert);
   assert.deepEqual(
     items(),
     entries.flatMap((p, i) => (p.tags.includes('ns-3') ? [i] : [])).slice(0, theme.options.perPage),

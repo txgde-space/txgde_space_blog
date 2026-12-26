@@ -1,3 +1,4 @@
+import { attachBookIndex } from './book-index';
 import { attachPinch } from './room-gesture';
 import { bindLanguage, inEnglish, postCount, t } from './i18n';
 import { pickWindow, scenery, type SceneryId } from './scenery/index';
@@ -111,6 +112,7 @@ const tooltip = get('.tooltip'),
   reader = get('#reading article'),
   input = get<HTMLInputElement>('.filters input');
 const outline = connectOutline(panel, reader);
+const bookIndex = attachBookIndex(panel);
 const back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
 const slots = all('.slot'),
@@ -326,14 +328,13 @@ function list(mode: string, resume = false, selection = -1, preview = false) {
   filters.hidden = mode !== 'search';
   if (preview) showSection('listing');
   else open('listing', t('目录'));
-  panel.classList.toggle('index-open', !resume && mode.startsWith('row') && selection === -1);
+  bookIndex.setOpen(!resume && mode.startsWith('row') && selection === -1);
   renderList();
   titles.scrollTop = categoryScroll;
   if (selected >= 0)
     chapters.querySelector<HTMLElement>('[aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest' });
   if (mode === 'search') input.focus();
 }
-for (const button of all('.show-index')) button.onclick = () => panel.classList.toggle('index-open');
 get('.clear-history').onclick = () => {
   recent = [];
   writeKey('recent', '[]');
@@ -468,6 +469,7 @@ back.onclick = () => {
 };
 panel.addEventListener('close', () => {
   if (panel.open) return;
+  bookIndex.setOpen(false, false);
   saveScroll();
   if (anchored && !reduced.matches) {
     // The base camera is independent of the animation, including any user zoom or pan.
@@ -736,7 +738,7 @@ document.addEventListener('click', (e) => {
     chooseIndex(Number(el.dataset.index));
     renderList();
   } else if (el.dataset.group !== undefined) {
-    panel.classList.remove('index-open');
+    bookIndex.setOpen(false);
     selected = Number(el.dataset.group);
     pageIndex = 0;
     screen = 'shelf';
@@ -760,7 +762,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') stopFlight();
     return;
   }
-  if (panel.open && panel.dataset.view === 'music') return;
+  if (panel.open && (panel.dataset.view === 'music' || bookIndex.isOpen())) return;
   if (panel.open && panel.dataset.view === 'listing' && document.activeElement !== input) {
     if (e.key === 'ArrowRight') turnPage(1);
     if (e.key === 'ArrowLeft') turnPage(-1);
@@ -812,6 +814,7 @@ function size() {
     h = canvas.clientHeight;
   if (!w || !h) return;
   initialPaint = !!loading;
+  bookIndex.resize(w, h);
   layoutWidth = w;
   layoutHeight = h;
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);

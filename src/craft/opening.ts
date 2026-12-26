@@ -1,6 +1,9 @@
 import { wholeMap, type MapView } from './atlas.ts';
 import type { State } from './scene.ts';
 
+// Keep the animated leaf and the interactive book on the same side of the breakpoint.
+export const compactBook = (width: number, height: number) => width <= 960 || height <= 480;
+
 // Outer dimensions of the listing dialog, including its frame (craft.css).
 export function bookSize(w: number, h: number, ratio: number) {
   return {
@@ -372,7 +375,7 @@ export function drawOpening(
   const size = bookSize(w, h, m.ratio);
   const pageW = size.targetW - 18 * m.ratio;
   const pageH = size.targetH - 28 * m.ratio;
-  const mobile = w / m.ratio <= 740;
+  const mobile = compactBook(w / m.ratio, h / m.ratio);
   const settle = ease(t, 0.73, 1);
   const split = blend(0.5, mobile ? 0.5 : 0.36, settle);
   const cover = ease(t, 0.61, 0.9);
