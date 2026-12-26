@@ -44,6 +44,7 @@ try {
   // No host imports, registration list or config edits.
   let room = build();
   assert.ok(room.options.windows.includes('demo-sky'));
+  assert.ok(room.find('.logo svg'));
   room.find('.pin[data-act=shelf]').click();
   room.frame();
   assert.ok(!room.panel.open && !room.find('.shelf-index').hidden);

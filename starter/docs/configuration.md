@@ -30,7 +30,7 @@ export default {
 
 | 配置 | 作用 |
 | --- | --- |
-| `site` | `title` 同时用于窗口标题与书房招牌。可设 `description`、`lang`、`favicon`。lang 设置页面语言标记，界面文案为简体中文。 |
+| `site` | `title` 同时用于窗口标题与书房招牌。可设 `description`、`lang`、`favicon`。将 `showTitleIcon` 设为 `false` 可单独隐藏书房站名前的方块图标，默认显示。lang 设置页面语言标记，界面文案为简体中文。 |
 | `projects` | 地图上方的展示架每次显示最多三个项目，可手选或从 GitHub 获取。 |
 | `siteInfo` | 在地图下显示木牌，可配置建站时间、访问统计与备案链接。删除此项可隐藏木牌。 |
 | `profile` | `name`、`avatar`、`bio` 与 `links: [{ name, url }]` 显示在「关于我」中。 |

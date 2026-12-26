@@ -40,6 +40,8 @@ const {
 } = await runnerImport('./tools/craft-test-api.ts', { configFile: false });
 const site = { title: 'Lake', url: 'https://example.org' };
 {
+  assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
+  assert.throws(() => defineCraftConfig({ site: { ...site, showTitleIcon: 'false' } }), /showTitleIcon/);
   const pool = (window) => defineCraftConfig({ site, scene: { window } }).options.windows;
   assert.deepEqual(pool('random'), Object.keys(scenery));
   const ids = pool('random');
@@ -468,6 +470,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     ['lamp', 'full'],
   );
   assert.ok(!$('#tips, [data-act=help], button.logo, .logo[data-act], header a'));
+  assert.equal(!!$('.logo svg'), theme.site.showTitleIcon);
+  assert.equal($('.logo span').textContent.trim(), theme.site.title);
   const pins = [...document.querySelectorAll('.pin')];
   const pinsHidden = () => pins.every((el) => el.hidden);
   assert.ok(pins.length > 0);

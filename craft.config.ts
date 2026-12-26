@@ -33,6 +33,7 @@ export default {
     description: summary,
     lang: 'zh-CN',
     favicon: avatar,
+    showTitleIcon: false,
   },
   projects: {
     github: 'txgde-space',

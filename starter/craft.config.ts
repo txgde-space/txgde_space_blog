@@ -7,6 +7,7 @@ export default {
     description: '一间湖畔书房，收藏笔记和旅行见闻。',
     lang: 'zh-CN',
     favicon: '/leaf.svg',
+    showTitleIcon: true,
   },
   // 示例建站时间。部署前替换为自己的时间或删除 siteInfo。
   siteInfo: { since: '2026-01-01T00:00:00+08:00' },

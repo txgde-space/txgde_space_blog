@@ -117,7 +117,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       ></canvas>
       <header>
         <div class="logo">
-          <Fragment set:html={icon('block')} />
+          {site.showTitleIcon && <Fragment set:html={icon('block')} />}
           <span>
             {words.join(' ')} <em>{accent}</em>
           </span>
