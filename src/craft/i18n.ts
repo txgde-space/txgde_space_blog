@@ -1,6 +1,10 @@
 // Source copy is the fallback. Only explicitly marked UI elements are translated.
 const english: Record<string, string> = {
   EN: '中',
+  倾斜视差: 'Tilt parallax',
+  倾斜视差已开启: 'Tilt parallax on',
+  倾斜视差已关闭: 'Tilt parallax off',
+  '未获得设备方向权限，仍可用双指缩放。': 'Motion access unavailable. Pinch to zoom instead.',
   切换到英文: 'Switch to Chinese',
   '书房需要启用 JavaScript。': 'JavaScript is required to enter the study.',
   正在生成世界: 'Generating world',

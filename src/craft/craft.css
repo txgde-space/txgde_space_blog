@@ -121,6 +121,13 @@ noscript {
   height: 100%;
   overflow: hidden;
 }
+.room {
+  touch-action: none;
+}
+.tool[data-act='tilt'][aria-pressed='true'] {
+  background: #235157;
+  box-shadow: inset 0 0 0 2px #69c3bc, inset 0 4px #b8ead5, 0 3px #190a12a8;
+}
 #world {
   display: block;
   image-rendering: pixelated;
@@ -266,7 +273,8 @@ header nav {
   border: 2px solid #2a1614;
 }
 .pin.beside::after {
-  left: -7px;
+  left: auto;
+  right: -7px;
   bottom: calc(50% - 6px);
 }
 .belt {

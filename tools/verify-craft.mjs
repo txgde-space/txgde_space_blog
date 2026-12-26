@@ -42,6 +42,9 @@ const site = { title: 'Lake', url: 'https://example.org' };
 {
   assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
   assert.throws(() => defineCraftConfig({ site: { ...site, showTitleIcon: 'false' } }), /showTitleIcon/);
+  assert.ok(defineCraftConfig({ site }).enabled.includes('tilt'));
+  assert.ok(!defineCraftConfig({ site, scene: { parallax: false } }).enabled.includes('tilt'));
+  assert.ok(!defineCraftConfig({ site, features: { tilt: false } }).enabled.includes('tilt'));
   const pool = (window) => defineCraftConfig({ site, scene: { window } }).options.windows;
   assert.deepEqual(pool('random'), Object.keys(scenery));
   const ids = pool('random');
@@ -473,7 +476,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(!$('.slot'));
   assert.deepEqual(
     [...document.querySelectorAll('header nav > *')].map((el) => el.dataset.act),
-    ['lamp', 'full', 'language'],
+    ['lamp', 'full', 'language', 'tilt'],
   );
   assert.ok(!$('#tips, [data-act=help], button.logo, .logo[data-act], header a'));
   assert.equal(!!$('.logo svg'), theme.site.showTitleIcon);
@@ -513,6 +516,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   let timeOffset = 1300;
   const frame = (t) => raf(t + timeOffset);
   const storage = new Map();
+  let permission = 'denied',
+    asked = 0,
+    direction;
   const previousView = sceneOptions.windows[0];
   const session = new Map([['craft:window:/', previousView]]);
   const dlg = $('dialog');
@@ -532,7 +538,20 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     document,
     CustomEvent: document.defaultView.CustomEvent,
     window: {
+      isSecureContext: true,
+      navigator: { maxTouchPoints: 1 },
+      screen: { orientation: { angle: 0 } },
+      DeviceOrientationEvent: {
+        requestPermission: async () => {
+          asked++;
+          return permission;
+        },
+      },
+      removeEventListener(event) {
+        if (event === 'deviceorientation') direction = undefined;
+      },
       addEventListener(event, handler) {
+        if (event === 'deviceorientation') direction = handler;
         if (event === 'resize') resize.push(handler);
       },
       setTimeout,
@@ -1225,9 +1244,60 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
   frame(20200);
   assert.ok(!dlg.open && !pinsHidden());
+  // A denied permission must leave touch navigation intact. No prompt on load.
+  if (source === html) {
+    const tilt = $('header [data-act=tilt]');
+    assert.ok(!tilt.hidden && !direction && !asked);
+    await click('header [data-act=tilt]');
+    assert.equal(asked, 1);
+    assert.ok(!direction && tilt.getAttribute('aria-pressed') === 'false');
+    permission = 'granted';
+    await click('header [data-act=tilt]');
+    assert.ok(direction && tilt.getAttribute('aria-pressed') === 'true');
+    direction({ beta: 20, gamma: 0 });
+    frame(20300);
+    const rest = shelfPose();
+    direction({ beta: 20, gamma: 13 });
+    frame(20400);
+    assert.notDeepEqual(shelfPose(), rest);
+    await click('header [data-act=tilt]');
+    assert.ok(!direction && storage.get('craft:tilt') === 'off');
+  }
+  reduced = true;
+  frame(20500);
+  await click('.pin[data-act=shelf]');
+  frame(20600);
+  const sign = $('.shelf-signs button');
+  const originalWidth = parseFloat(sign.style.width);
+  const pointer = (phase, pointerId, clientX, clientY) =>
+    shell.dispatchEvent(
+      Object.assign(new Event('pointer' + phase), { pointerId, clientX, clientY, pointerType: 'touch' }),
+    );
+  pointer('down', 1, 540, 360);
+  pointer('down', 2, 740, 360);
+  pointer('move', 1, 490, 360);
+  pointer('move', 2, 790, 360);
+  frame(20700);
+  assert.ok(Math.abs(parseFloat(sign.style.width) / originalWidth - 1.5) < 0.001);
+  const zoomed = shelfPose();
+  pointer('move', 1, 530, 380);
+  pointer('move', 2, 830, 380);
+  pointer('up', 2, 830, 380);
+  pointer('up', 1, 530, 380);
+  frame(20800);
+  assert.ok(!dlg.open && !$('.pin[data-act=shelf]').hidden);
+  const panned = shelfPose();
+  assert.notDeepEqual(zoomed, panned);
+  await click('.shelf-index');
+  await click('.close');
+  frame(20900);
+  assert.deepEqual(shelfPose(), panned);
+  await click('.overview');
+  frame(21000);
+  assert.deepEqual(shelfPose(), initialPose);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, shelf and row focus, portrait book selection, full index, window selection and switching, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, shelf and row focus, portrait book selection, full index, window selection and switching, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project focus and full list, tilt permission, room pinch and saved focus, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

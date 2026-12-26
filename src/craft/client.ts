@@ -1,3 +1,4 @@
+import { attachPinch } from './room-gesture';
 import { bindLanguage, inEnglish, postCount, t } from './i18n';
 import { pickWindow, scenery, type SceneryId } from './scenery/index';
 import { landscapeOnPhone, roomPoint } from './viewport';
@@ -517,7 +518,7 @@ const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
 type Camera = (unit: number, width: number, height: number) => { zoom: number; cx: number; cy: number };
-let focus: { id: string; camera: Camera; row?: number | 'all' } | undefined;
+let focus: { id: string; camera?: Camera; row?: number | 'all' } | undefined;
 const shelfIndex = document.querySelector<HTMLButtonElement>('.shelf-index');
 const panelButtons = all('.room [data-focus-panel]');
 if (shelfIndex)
@@ -538,10 +539,12 @@ function leaveFocus() {
 }
 function frameFocus() {
   if (!focus || !canvas.width || !canvas.height) return;
-  const view = focus.camera(scale(), canvas.width, canvas.height);
-  z = view.zoom;
-  focusX = view.cx;
-  focusY = view.cy;
+  if (focus.camera) {
+    const view = focus.camera(scale(), canvas.width, canvas.height);
+    z = view.zoom;
+    focusX = view.cx;
+    focusY = view.cy;
+  }
   const row = focus.row;
   if (shelfIndex && row !== undefined)
     shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
@@ -891,7 +894,7 @@ canvas.onpointermove = (e) => {
     hoverAt(undefined, 0, 0);
     return;
   }
-  if (options.parallax && !focus) {
+  if (options.parallax && !focus && e.pointerType !== 'touch') {
     destX = (p.x / layoutWidth) * 2 - 1;
     destY = (p.y / layoutHeight) * 2 - 1;
   }
@@ -919,33 +922,39 @@ canvas.onpointerleave = () => {
   hoverAt(undefined, 0, 0);
   destX = destY = 0;
 };
+// Preserve the point beneath the fingers as their midpoint moves, in logical room coordinates.
+type Point = { x: number; y: number };
+function zoomRoom(from: Point, to: Point, factor: number) {
+  if (loading || panel.open || flight) return;
+  const old = z;
+  z = clamp(z * factor, 1, Math.max(old, 4));
+  if (z === 1) return reset();
+  if (focus) focus.camera = undefined;
+  const delta = (a: number, b: number, center: number) =>
+    ((a * ratio - center) / old - (b * ratio - center) / z) / scale();
+  const lx = limit();
+  const ly = Math.max(0, 180 - canvas.height / (2 * scale() * z), Math.abs(focusY - 180));
+  focusX = clamp(focusX + destPan + delta(from.x, to.x, canvas.width / 2), 320 - lx, 320 + lx);
+  focusY = clamp(focusY + delta(from.y, to.y, canvas.height / 2), 180 - ly, 180 + ly);
+  destPan = 0;
+  hoverAt(undefined, 0, 0);
+}
+const touching = attachPinch(
+  roomUI,
+  point,
+  () => {
+    pointer.id = -1;
+    pointer.drag = false;
+  },
+  (from, to) => zoomRoom(from, to, to.distance / from.distance),
+);
 canvas.addEventListener(
   'wheel',
   (e) => {
     if (panel.open || flight) return;
     e.preventDefault();
     const p = point(e);
-    leaveFocus();
-    anchored = undefined;
-    const old = z;
-    z = clamp(z * Math.exp(-e.deltaY * 0.001), 1, 2.35);
-    if (z === 1) {
-      reset();
-      return;
-    }
-    focusX = clamp(
-      focusX + destPan + ((p.x * ratio - canvas.width / 2) * (1 / old - 1 / z)) / scale(),
-      320 - limit(),
-      320 + limit(),
-    );
-    const ly = Math.max(0, 180 - canvas.height / (2 * scale() * z), Math.abs(focusY - 180));
-    focusY = clamp(
-      focusY + ((p.y * ratio - canvas.height / 2) * (1 / old - 1 / z)) / scale(),
-      180 - ly,
-      180 + ly,
-    );
-    destPan = 0;
-    hoverAt(undefined, 0, 0);
+    zoomRoom(p, p, Math.exp(-e.deltaY * 0.001));
   },
   { passive: false },
 );
@@ -1006,14 +1015,14 @@ function badges() {
     const anchor = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'projects' ? 2 : -4);
     // A row close-up can crop the top rail. Keep its label reachable as a shortcut to the whole shelf.
     const rail = key === 'shelf' || key === 'projects';
-    const right = (hit.x + hit.w) / ratio;
-    const beside = active && key === 'shelf' && y < 0 && right + 144 < layoutWidth;
+    const edge = hit.x / ratio;
+    const beside = active && key === 'shelf' && y < 0 && edge > 144 && edge < layoutWidth;
     pin.classList.toggle('beside', beside);
-    const left = beside ? right + 70 : active ? clamp(x, 62, layoutWidth - 62) : x;
+    const left = beside ? edge - 70 : active ? clamp(x, 62, layoutWidth - 62) : x;
     const top = beside
       ? layoutHeight * 0.28
       : active
-        ? Math.max(layoutWidth < 560 ? 68 : 32, anchor)
+        ? clamp(anchor, layoutWidth < 560 ? 68 : 32, layoutHeight - 78)
         : rail && layoutHeight <= 520 && anchor >= 12
           ? Math.max(55, anchor)
           : anchor;
@@ -1062,8 +1071,13 @@ function frame(now: number) {
   const ease = slow ? 1 : 1 - Math.exp(-dt * 7);
   const move = (value: number, goal: number) =>
     Math.abs(value - goal) < 0.001 ? goal : value + (goal - value) * ease;
-  state.mx += ((slow ? 0 : destX) - state.mx) * ease;
-  state.my += ((slow ? 0 : destY) - state.my) * ease;
+  // Hold tilt still while the reader is touching the scene. Focused props move less.
+  if (!touching() || slow) {
+    const tilt = state.tilt;
+    const weight = focus ? 0.32 : 1;
+    state.mx += ((slow ? 0 : tilt ? tilt.x * weight : destX) - state.mx) * ease;
+    state.my += ((slow ? 0 : tilt ? tilt.y * weight : destY) - state.my) * ease;
+  }
   state.pan = move(state.pan, destPan);
   state.zoom = move(state.zoom, z);
   state.cx = move(state.cx, focusX);

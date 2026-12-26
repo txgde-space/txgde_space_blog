@@ -112,6 +112,7 @@ try {
       'projects',
       'letter',
       'language',
+      'tilt',
       'music',
       'shelf',
       'cat',

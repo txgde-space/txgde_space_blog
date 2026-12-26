@@ -34,7 +34,7 @@ export default {
     // 可固定为 'valley' | 'cherry' | 'snow' | 'coast'，或传入数组限定随机范围
     window: 'random',
     lighting: 'auto',
-    parallax: true,
+    parallax: true, // 鼠标与手机倾斜视差。仅关闭手机倾斜可用 features: { tilt: false }
     mobileLandscape: true, // 手机竖持时将书房横向显示，设为 false 跟随设备方向
     // pins: ['shelf', 'book', 'map', 'projects'],
     // labels: { book: '新帖' }, // 自定义标签会保留原文

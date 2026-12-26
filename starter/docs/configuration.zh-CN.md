@@ -58,6 +58,8 @@ export default {
 - `lighting`：可选 `'day'`、`'night'` 或 `'auto'`。`'auto'` 在首次打开时跟随系统深浅色，读者手动点过右上角的灯之后，以读者的选择为准。切到夜晚会点亮灯笼和蜡烛，阅读面板也会跟着变成深色。
 - **界面语言**。在 `site.lang` 设置默认语言，简体中文用 `'zh-CN'`（默认），英文用 `'en'`。点击右上角的 **EN** 或 **中** 即时切换。书房、归档和独立文章页共用浏览器本地存储中的 `craft:language`。禁用存储时，当前书房仍可切换。设置 `features.language: false` 可固定使用站点默认语言。如果自定义了 `scene.toolbar`，需要加入 `'language'` 才会显示按钮。
 - 语言切换会更新书架标牌、搜索、翻页和阅读时长等界面文字。文章、标签、分类名、项目名、友链描述、自定义链接与 `scene.labels` 保留原文。扩展组件时，给需要翻译的界面元素加 `data-i18n`，动态文案调用 `src/craft/i18n.ts` 里的 `t()`。
+- 在书房里双指捏合或张开，镜头围绕两指中点缩放。两指一起移动可以调整构图，合书时镜头回到原来的位置。地图打开后有独立的缩放和平移操作。
+- **倾斜视差**在支持设备方向的触屏设备上可用，建议使用 HTTPS。浏览器需要授权时，按平时阅读的角度握好手机，点右上角的手机图标申请权限。无需授权时默认开启。首次采样的角度作为基准，方向数据只在本机处理，页面隐藏时停止监听。设 `features.tilt: false` 可单独关闭手机视差。关闭 `scene.parallax` 或开启系统减少动态效果也会停用倾斜视差，双指缩放仍然可用。
 - `mobileLandscape` 默认为 `true`。竖屏触控设备宽度不超过 600 CSS 像素时，加载画面、书房、弹窗和触控坐标一起旋转，即使关闭自动旋转也能横屏使用。屏幕已横放时不会再旋转。设为 `false` 可跟随窗口方向。独立文章页仍按窗口宽度排版。
 - `loading` 与 `parallax`：`loading: false` 可跳过开场的“世界生成”加载画面；`parallax`（默认 `true`）控制鼠标移动时的画面视差。 开场动画在当天选中的窗景上从中心逐块生成地形，百分比按已完成的区块计算。系统开启减少动态效果时自动跳过动画。
 - `pins`、`toolbar` 与 `labels`：`pins` 和 `toolbar` 接收组件 ID 数组，显式写出时会覆盖默认的标牌和右上角按钮顺序。`labels` 用来改界面上的文字（例如 `labels: { book: '目录' }`；`labels.map` 会同时改掉地图标牌、悬停提示和面板标题，默认是 `Steves & Alexs`）。
@@ -83,7 +85,7 @@ export default {
 | `compass` | 桌面指南针（关于我、社交链接、RSS） | `clock` | 窗台日月钟（本地时间与阅读足迹） |
 | `search` | 桌面放大镜与 `/` 搜索快捷键 | `music` | 桌面唱片机（需配 `music.api`） |
 | `notice` | 地图下方木牌（需配 `siteInfo`） | `lamp` / `full` | 右上角昼夜切换与全屏按钮 |
-| `language` | 中英文切换按钮 | | |
+| `language` | 中英文切换按钮 | `tilt` | 手机倾斜视差 |
 
 场景里的装饰和背景也都是独立组件，可以用 `features.<id>: false` 单独关掉：
 
@@ -102,7 +104,7 @@ components: {
 },
 scene: {
   window: 'random',
-  toolbar: ['lamp', 'full', 'language'],
+  toolbar: ['lamp', 'full', 'language', 'tilt'],
   labels: { pot: '蓝花' },
 },
 ```

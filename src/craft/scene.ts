@@ -17,6 +17,7 @@ type Ctx = CanvasRenderingContext2D;
 type Factory = (width: number, height: number) => HTMLCanvasElement;
 export type State = {
   started?: number;
+  tilt?: { x: number; y: number };
   mx: number;
   my: number;
   pan: number;

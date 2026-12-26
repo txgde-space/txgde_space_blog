@@ -58,6 +58,8 @@ Common `scene` options:
 - `lighting`: `'day'`, `'night'`, or `'auto'`. `'auto'` follows the OS color scheme on first visit; once a visitor clicks the lamp button, their choice is saved and takes priority. Night mode lights up lanterns and candles and switches the reader panel to a dark palette.
 - **Language**. Use `site.lang: 'en'` for English or `'zh-CN'` for Simplified Chinese (default). Select **EN** or **中** in the top right to switch instantly. The room, post archive and standalone reader share the `craft:language` preference in local storage. If storage is blocked, the room still switches for the current visit. Set `features.language` to `false` to use only the configured default. If you supply `scene.toolbar`, include `'language'` to show the button.
 - The switch changes interface text, including the shelf signs, search, page controls and reading time. Posts, tags, category names, project names, friend descriptions, custom links and `scene.labels` keep their original text. To localize a component, mark its own UI copy with `data-i18n` and use `t()` for dynamic text in `src/craft/i18n.ts`.
+- Pinch in the room to zoom around the midpoint of your fingers. Move both fingers together to frame the view. The map has separate zoom controls. Closing a book restores your framing.
+- **Tilt parallax** uses device orientation on supported touchscreens over HTTPS. Hold the device comfortably while enabling the phone icon in the top right. When permission is required, tap the icon to request it. Other supported devices start automatically. The first reading sets the neutral angle. Orientation readings stay in the browser and are paused while the page is hidden. Set `features.tilt` to `false` to keep only pointer parallax. Turning off `scene.parallax` or enabling reduced motion disables tilt. Pinch zoom still works.
 - `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the room, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
 - `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax. The opening animation fills a pixel grid from the center over the selected landscape. The percentage tracks the completed tiles. Reduced motion skips this animation.
 - `pins`, `toolbar` & `labels`: Pass an array of component IDs to `pins` or `toolbar` to override which floating labels or top-right buttons appear and in what order. Use `labels` to rename UI text by ID (e.g., `labels: { book: 'Index' }`; `labels.map` changes the friend map pin, tooltip, and panel heading, defaulting to `'Steves & Alexs'`).
@@ -83,7 +85,7 @@ How interactions work in the room:
 | `compass` | Desk compass (about, social links, RSS) | `clock` | Windowsill sun-moon clock & history |
 | `search` | Desk magnifier & `/` shortcut | `music` | Desk jukebox (needs `music.api`) |
 | `notice` | Wall site info board (needs `siteInfo`) | `lamp` / `full` | Top-right day/night & fullscreen buttons |
-| `language` | Language switcher | | |
+| `language` | Language switcher | `tilt` | Tilt parallax on touchscreens |
 
 Decorations and background pieces are separate components too, so any of them can be hidden with `features.<id>: false`:
 
@@ -102,7 +104,7 @@ components: {
 },
 scene: {
   window: 'random',
-  toolbar: ['lamp', 'full', 'language'],
+  toolbar: ['lamp', 'full', 'language', 'tilt'],
   labels: { pot: 'Orchid' },
 },
 ```
