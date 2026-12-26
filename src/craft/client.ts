@@ -1,3 +1,4 @@
+import { bookTurns } from './page-turn';
 import { attachBookIndex } from './book-index';
 import { attachPinch } from './room-gesture';
 import { bindLanguage, inEnglish, postCount, t } from './i18n';
@@ -113,6 +114,7 @@ const tooltip = get('.tooltip'),
   input = get<HTMLInputElement>('.filters input');
 const outline = connectOutline(panel, reader);
 const bookIndex = attachBookIndex(panel);
+const turns = bookTurns(reduced);
 const back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
 const slots = all('.slot'),
@@ -304,17 +306,11 @@ function turnPage(delta: number) {
   const next = pageIndex + delta;
   if (next < 0 || next * perPage >= matching.length) return;
   pageIndex = next;
-  renderList();
-  if (!reduced.matches)
-    titles.animate?.(
-      [
-        { opacity: 0.2, transform: 'translateX(' + delta * 9 + 'px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 190 },
-    );
+  turns.turn(titles, delta, renderList);
 }
 function list(mode: string, resume = false, selection = -1, preview = false) {
+  turns.cancel();
+  reader.removeAttribute('aria-busy');
   screen = mode;
   book = -1;
   loadId++;
@@ -401,27 +397,32 @@ function linkArticle(selector: string, target: number | undefined) {
   const title = books[target].title;
   button.dataset.preview = title;
   button.setAttribute('aria-label', button.textContent!.trim() + ' ' + title);
-  button.onclick = () => read(target);
+  button.onclick = () => read(target, selector === '.next-post' ? 1 : -1);
 }
-async function read(i: number) {
+async function read(i: number, direction = 0) {
   if (!books[i]) return;
-  saveScroll();
-  book = i;
   const p = books[i],
     id = ++loadId;
-  open('reading', p.categories[0] || t('文章'));
-  const pos = matching.indexOf(i);
-  pageIndex = Math.floor(pos / perPage);
-  linkArticle('.prev-post', matching[pos - 1]);
-  linkArticle('.next-post', matching[pos + 1]);
-  get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
+  turns.cancel();
+  if (direction) reader.setAttribute('aria-busy', 'true');
+  // Let the current page remain readable while an adjacent post is in flight.
   const title = make('h2', p.title);
   title.className = 'headline';
   const meta = make('div', p.day + '　·　' + p.minutes + ' ' + t('分钟阅读'));
   meta.className = 'byline';
   const status = make('p', p.description);
-  reader.replaceChildren(title, meta, status);
-  reader.scrollTop = 0;
+  function showPost() {
+    book = i;
+    open('reading', p.categories[0] || t('文章'));
+    const pos = matching.indexOf(i);
+    pageIndex = Math.floor(pos / perPage);
+    linkArticle('.prev-post', matching[pos - 1]);
+    linkArticle('.next-post', matching[pos + 1]);
+    get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
+    reader.replaceChildren(title, meta, status);
+    reader.scrollTop = 0;
+  }
+  if (!direction) showPost();
   try {
     if (!contents.has(i)) {
       const res = pages ? new Response(pages[i]) : await fetch(p.url);
@@ -443,17 +444,8 @@ async function read(i: number) {
         canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || p.url,
       });
     }
-    if (id !== loadId || !panel.open) return;
-    remember(p.url);
-    const { body, canonical } = contents.get(i)!;
-    status.replaceWith(body.cloneNode(true));
-    if (!pages)
-      meta.dispatchEvent(new CustomEvent('craft:read', { bubbles: true, detail: { url: canonical } }));
-    outline.build();
-    reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
-    reader.focus({ preventScroll: true });
   } catch {
-    if (id !== loadId) return;
+    if (id !== loadId || !panel.open) return;
     status.textContent = t('暂时没能加载正文。');
     if (!pages) {
       const link = make('a', t('打开原文'));
@@ -461,6 +453,23 @@ async function read(i: number) {
       status.append(link);
     }
   }
+  if (id !== loadId || !panel.open) return;
+  reader.removeAttribute('aria-busy');
+  if (direction) saveScroll();
+  turns.turn(reader, direction, () => {
+    if (direction) showPost();
+    const content = contents.get(i);
+    if (!content) return;
+    remember(p.url);
+    status.replaceWith(content.body.cloneNode(true));
+    if (!pages)
+      meta.dispatchEvent(
+        new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical } }),
+      );
+    outline.build();
+    reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
+    reader.focus({ preventScroll: true });
+  });
 }
 get('.close').onclick = () => panel.close();
 back.onclick = () => {
@@ -469,6 +478,8 @@ back.onclick = () => {
 };
 panel.addEventListener('close', () => {
   if (panel.open) return;
+  turns.cancel();
+  reader.removeAttribute('aria-busy');
   bookIndex.setOpen(false, false);
   saveScroll();
   if (anchored && !reduced.matches) {
@@ -803,6 +814,7 @@ function limit() {
 let rotated = false;
 const touchScreen = matchMedia('(any-pointer: coarse)');
 function size() {
+  turns.cancel();
   rotated = landscapeOnPhone(
     options.mobileLandscape,
     innerWidth,

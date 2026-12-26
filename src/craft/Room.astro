@@ -1,6 +1,7 @@
 ---
 import '@fontsource/jersey-10/latin-400.css';
 import './craft.css';
+import PageArrow from './PageArrow.astro';
 import './map-view.css';
 import './night.css';
 import type { Theme, Friend } from './config';
@@ -207,8 +208,12 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           <div class="leaf index-leaf" id="book-index" role="navigation" aria-labelledby="index-label">
             <div class="book-mark" aria-hidden="true"></div>
             <div class="index-heading">
-              <h2 id="index-label" data-i18n>藏书索引</h2>
-              <button class="hide-index" data-i18n>返回书目 →</button>
+              <h2 id="index-label" data-i18n>
+                藏书索引
+              </h2>
+              <button class="hide-index" data-i18n>
+                返回书目 →
+              </button>
             </div>
             <div class="tabs">
               {['分类', '标签', '年份'].map((name, i) => (
@@ -242,33 +247,37 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
                 data-i18n
               />
             </div>
-            <div class="titles"></div>
+            <div class="turn-stack">
+              <div class="titles"></div>
+            </div>
             <nav class="pagination" aria-label="文章目录翻页" data-i18n>
               <button class="prev-page" aria-label="上一页" data-i18n>
-                ◀
+                <PageArrow />
               </button>
               <span aria-live="polite"></span>
               <button class="next-page" aria-label="下一页" data-i18n>
-                ▶
+                <PageArrow />
               </button>
             </nav>
           </div>
         </section>
         <section id="reading" hidden>
-          <div class="reading-spread">
-            <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
-              <h2 data-i18n>文章目录</h2>
-              <div class="chapter-links"></div>
-            </nav>
-            <article tabindex="0" aria-label="文章正文" data-i18n></article>
+          <div class="turn-stack">
+            <div class="reading-spread">
+              <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
+                <h2 data-i18n>文章目录</h2>
+                <div class="chapter-links"></div>
+              </nav>
+              <article tabindex="0" aria-label="文章正文" data-i18n></article>
+            </div>
           </div>
           <nav class="turn" aria-label="相邻文章" data-i18n>
             <button class="prev-post" data-i18n>
-              ← 上一篇
+              <PageArrow /> 上一篇
             </button>
             <span aria-live="polite"></span>
             <button class="next-post" data-i18n>
-              下一篇 →
+              下一篇 <PageArrow />
             </button>
           </nav>
         </section>

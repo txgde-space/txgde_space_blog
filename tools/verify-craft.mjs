@@ -620,7 +620,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(storage.get('craft:language'), 'en');
   assert.equal($('.shelf-signs button').textContent.trim(), 'Categories');
   assert.equal($('.pin[data-act=book]').textContent.trim(), 'Latest posts');
-  assert.equal($('.next-post').textContent.trim(), 'Next →');
+  assert.equal($('.next-post').textContent.trim(), 'Next');
+  for (const arrow of ['.prev-page', '.next-page', '.prev-post', '.next-post'])
+    assert.ok($(arrow + ' svg.page-arrow'));
   assert.equal($('.filters input').getAttribute('placeholder'), 'Search titles, tags or summaries…');
   assert.equal($('.fit-map').textContent.trim(), 'Fit');
   assert.equal($('#books').textContent, original);

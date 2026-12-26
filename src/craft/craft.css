@@ -730,7 +730,6 @@ article {
   font-size: 14px;
   color: #7b4024;
 }
-.pagination button,
 .chart-nav button {
   font-size: 22px;
   min-width: 46px;
@@ -738,28 +737,12 @@ article {
   text-shadow: 1px 2px #dfa55c;
   color: #873b1e;
 }
-.pagination button:disabled,
 .chart-nav button:disabled {
   cursor: default;
   opacity: 0.3;
 }
-.pagination button:hover:enabled,
 .chart-nav button:hover:enabled {
   color: #c4421c;
-}
-.turn button {
-  font-weight: 650;
-  padding: 6px 10px;
-  font-size: 14px;
-  line-height: 1.5;
-  border: 1px solid #bb844c;
-  background: #ffecc3;
-  box-shadow: 0 2px #b87e3e;
-}
-.turn button:hover:enabled {
-  color: #fff2b3;
-  background: #6d3725;
-  border-color: #552c21;
 }
 .index-shade,
 .hide-index {
@@ -932,9 +915,102 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
   padding: 6px clamp(14px, 2.4cqw, 36px) 8px;
   border-top: 1px solid #c78b4e;
 }
+/* Paper pivots about the spine. Clip the outer edge inside the book frame. */
+.turn-stack {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+.turn-stack > .titles {
+  min-width: 0;
+}
+.turned-paper,
+.turn-sheet,
+.turn-under {
+  --leaf-edge: #c58139;
+  background: linear-gradient(90deg, #ac602a22, transparent 5%, transparent 96%, #b2702322), var(--paper);
+  pointer-events: none;
+  transform-origin: left center;
+  position: relative;
+}
+.night :is(.turned-paper,.turn-sheet,.turn-under) {
+  --leaf-edge: #a66d46;
+}
+.turn-stack > .turned-paper {
+  position: absolute;
+  overflow: hidden;
+}
+.turn-sheet {
+  z-index: 1;
+  backface-visibility: hidden;
+}
+.turn-under {
+  z-index: 0;
+}
+#reading article[aria-busy=true] {
+  cursor: progress;
+}
+.page-arrow {
+  display: block;
+  width: 35px;
+  height: auto;
+  flex: none;
+  filter: drop-shadow(0 2px #55260f55);
+}
+:is(.prev-post, .prev-page) .page-arrow {
+  transform: scaleX(-1);
+}
+.pagination button,
 .turn button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 3px 8px;
+  border: 2px solid #713616;
+  background: #f3c785;
+  box-shadow: inset 0 2px #fff0c0, inset 0 -3px #ca8747, 0 2px #5e2b1c;
+  color: #5a2819;
+  font-weight: bold;
+  font-size: 14px;
   position: relative;
   white-space: nowrap;
+}
+.pagination button {
+  height: 36px;
+  min-width: 58px;
+}
+:is(.pagination,.turn) button:is(:hover,:focus-visible):enabled {
+  color: #582210;
+  background: #ffda8a;
+  box-shadow: inset 0 2px #fffae3, inset 0 -3px #df993a, 0 2px #512413;
+}
+:is(.pagination,.turn) button:enabled:active {
+  translate: 0 2px;
+  box-shadow: inset 0 2px #985122;
+}
+:is(.pagination,.turn) button:disabled {
+  opacity: 0.48;
+  cursor: default;
+  filter: saturate(.45);
+}
+@container craft (max-height: 520px) {
+  .pagination {
+    padding-block: 3px;
+  }
+  .turn button,
+  .pagination button {
+    min-height: 32px;
+    height: 32px;
+    padding: 2px 7px;
+    font-size: 13px;
+  }
+  .page-arrow { width: 29px; }
 }
 .turn button[data-preview]:is(:hover, :focus-visible)::after {
   content: attr(data-preview);
@@ -959,10 +1035,6 @@ body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
 .turn .next-post[data-preview]:is(:hover, :focus-visible)::after {
   left: auto;
   right: 0;
-}
-.turn button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 article {
   line-height: 1.95;
@@ -1054,10 +1126,6 @@ article :not(pre) > code {
   }
   .binding h1 {
     font-size: 19px;
-  }
-  .turn button {
-    font-size: 13px;
-    padding: 5px 7px;
   }
   .item {
     gap: 4px 11px;
@@ -1323,7 +1391,7 @@ dialog.arrived::backdrop {
   backdrop-filter: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog.arrived:not(.desk) .leaf > :not(.book-mark) {
+  dialog.arrived:not(.desk) .leaf > :not(.book-mark, .turned-paper, .turn-sheet, .turn-under) {
     animation: ink-in 175ms ease-out both;
   }
   @keyframes ink-in {
@@ -1377,7 +1445,7 @@ dialog.arrived::backdrop {
   display: flex;
   min-height: 0;
   position: relative;
-  background: linear-gradient(90deg, #ffedc040, #fff3d175 96%, transparent);
+  background: linear-gradient(90deg, #ffedc040, #fff3d175 96%, transparent), var(--paper);
 }
 .chapter-nav {
   width: clamp(220px, 23%, 310px);
