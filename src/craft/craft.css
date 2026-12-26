@@ -775,7 +775,13 @@ article {
   min-height: 0;
   overflow: clip;
   isolation: isolate;
+}
+/* Browsers resolve touch gestures up to the closest scrolling container. */
+.compact-book :is(#listing, .titles, .chapters) {
   touch-action: pan-y;
+}
+body[data-rotated] .compact-book :is(#listing, .titles, .chapters) {
+  touch-action: pan-x;
 }
 .compact-book .leaf {
   padding: 12px 16px 6px;

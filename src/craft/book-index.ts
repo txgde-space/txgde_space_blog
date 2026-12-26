@@ -66,7 +66,7 @@ export function attachBookIndex(panel: HTMLDialogElement) {
     const dx = p.x - origin.x,
       dy = p.y - origin.y;
     origin = undefined;
-    if (Math.abs(dx) < Math.max(38, Math.abs(dy) * 1.6) || dx > 0 === isOpen()) return;
+    if (Math.abs(dx) < Math.max(38, Math.abs(dy) * 1.6) || (dx > 0) === isOpen()) return;
     setOpen(dx > 0);
     // Suppress a synthetic tap on the row the swipe started over.
     const cancel = (event: MouseEvent) => {
