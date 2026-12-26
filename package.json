@@ -9,15 +9,17 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
-    "check": "astro check && node --test test/*.test.cjs && npm run build && node tools/verify.mjs && node tools/verify-interactions.mjs",
+    "check": "astro check && node --test test/*.test.cjs && npm run build && node tools/verify.mjs && node tools/verify-interactions.mjs && node tools/verify-craft.mjs",
     "preview": "astro preview",
-    "audit:images": "node tools/audit-images.cjs"
+    "audit:images": "node tools/audit-images.cjs",
+    "craft:pack": "node tools/craft-pack.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/rss": "4.0.20",
     "@fontsource-variable/jetbrains-mono": "6.0.0",
     "@fontsource-variable/space-grotesk": "6.0.0",
+    "@fontsource/jersey-10": "6.0.0",
     "@lucide/astro": "1.96.0",
     "astro": "7.5.3",
     "cheerio": "1.2.0",
@@ -26,6 +28,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.0.3",
     "linkedom": "0.18.15",
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2"

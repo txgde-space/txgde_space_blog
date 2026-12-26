@@ -44,3 +44,11 @@ cover: 4
 `npm run check` 执行类型检查、统计脚本测试、静态构建、中文索引、站内链接及资源检查、26 个原始永久链接测试、分页、RSS 与友链核对，再用内存 DOM 测试菜单、主题和搜索。浏览器里的搜索可用 Ctrl+K 或 ⌘K 打开。
 
 Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。迁移时可先预览独立分支，确认项目设置没有旧的 Hexo 构建覆盖项。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
+
+## Thous's Craft · 互动书房
+
+预览路径为 [本机书房](http://127.0.0.1:4321/craft/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/craft.astro`。书架和地图使用博客的文章与友链数据。
+
+鼠标悬停看书名，点击书脊读文章，滚轮缩放。手机上左右拖动。数字键 1 到 5 打开书架、归档、新帖、友链和收藏。按 / 搜书，Esc 关闭面板或重置视角。灯笼切换昼夜。收藏、阅读位置和昼夜选择保存在本机浏览器，不会跨域同步。
+
+运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thous-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thous-Craft.html` 测试两种版本的按钮与阅读流程。

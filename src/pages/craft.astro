@@ -1,0 +1,214 @@
+---
+import '@fontsource/jersey-10/latin-400.css';
+import '../craft/craft.css';
+import { posts, topCategories } from '../lib/blog';
+import { parse } from 'yaml';
+import data from '../../source/_data/links.yml?raw';
+import { icon } from '../craft/icons';
+const entries = posts.map(({ title, display, day, description, url, minutes, categories, tags }) => ({
+  title,
+  display,
+  day,
+  description,
+  url,
+  minutes,
+  cat: categories[0],
+  tags,
+}));
+const friends: { name: string; description: string; link: string; avatar: string }[] = parse(
+  data,
+).flatMap((g: { list: unknown[] }) => g.list);
+const slots = [
+  ['shelf', '书架'],
+  ['archive', '归档'],
+  ['book', '新帖'],
+  ['map', '友链'],
+  ['chest', '收藏'],
+];
+const anchors = [
+  ['shelf', '藏书架'],
+  ['map', '友人地图'],
+  ['chest', '收藏箱'],
+  ['book', '最新文章'],
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#231823" />
+    <title>Thous's Craft · 方块书房</title>
+    <meta
+      name="description"
+      content="在方块书房里翻开 Thou 的技术笔记，按分类找书、收进宝箱，或从地图去朋友家串门。"
+    />
+    <link rel="canonical" href={new URL('/craft/', Astro.site)} />
+    <link rel="icon" href="/cat.svg" />
+  </head>
+  <body>
+    <main class="room" aria-label="方块书房">
+      <canvas
+        id="world"
+        aria-label="移动指针观察书房，选择书架上的书，或者用底部快捷栏浏览文章。"
+      ></canvas>
+      <header>
+        <button class="logo" data-act="help" title="书房玩法" aria-label="Thous's Craft 书房玩法">
+          <Fragment set:html={icon('block')} />
+          <span>
+            Thous's <em>Craft</em>
+          </span>
+        </button>
+        <nav aria-label="书房工具">
+          <button class="tool" data-act="search" title="搜索文章  /" aria-label="搜索文章">
+            <Fragment set:html={icon('search')} />
+          </button>
+          <button
+            class="tool"
+            data-act="lamp"
+            title="切换昼夜"
+            aria-label="切换昼夜"
+            aria-pressed="false"
+          >
+            <Fragment set:html={icon('moon') + icon('sun')} />
+          </button>
+          <button class="tool fullscreen" data-act="full" title="全屏" aria-label="全屏">
+            <Fragment set:html={icon('full')} />
+          </button>
+          <a class="tool" href="/" aria-label="普通博客" title="返回普通博客">
+            <Fragment set:html={icon('exit')} />
+          </a>
+        </nav>
+      </header>
+      <div class="pins">
+        {anchors.map(([key, label]) => (
+          <button class="pin" data-act={key}>
+            <i></i>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div class="tooltip" role="status" hidden></div>
+      <div class="toast" role="status" hidden></div>
+      <div class="belt">
+        <nav aria-label="书房快捷栏">
+          {slots.map(([key, label], i) => (
+            <button class="slot" data-act={key} title={label + ' · ' + (i + 1)} aria-label={label}>
+              <small>{i + 1}</small>
+              <Fragment set:html={icon(key)} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+      <button class="tool help" data-act="help" title="玩法说明" aria-label="玩法说明">
+        ?
+      </button>
+      <noscript>
+        书房需要启用 JavaScript。<a href="/">返回普通博客</a>
+      </noscript>
+    </main>
+    <dialog aria-labelledby="panel-title" id="panel">
+      <div class="paper">
+        <div class="binding">
+          <button class="back" aria-label="返回列表" hidden>
+            ←
+          </button>
+          <h1 id="panel-title"></h1>
+          <button class="close" aria-label="合上书本" title="关闭 · Esc">
+            ×
+          </button>
+        </div>
+        <section id="listing">
+          <div class="filters">
+            <input
+              type="search"
+              aria-label="搜索标题、标签或简介"
+              placeholder="搜索书名、标签或简介…"
+              autocomplete="off"
+            />
+            <div class="cats">
+              <button data-cat="">全部 {posts.length}</button>
+              {topCategories.map(([cat, items]) => (
+                <button data-cat={cat}>
+                  {cat} {items.length}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div class="titles"></div>
+        </section>
+        <section id="reading" hidden>
+          <div class="read-tools">
+            <button class="save"></button>
+            <a class="original" href="/archives/">
+              专注阅读 ↗
+            </a>
+          </div>
+          <article tabindex="0"></article>
+          <div class="turn">
+            <button class="older">← 上一篇</button>
+            <span></span>
+            <button class="newer">下一篇 →</button>
+          </div>
+        </section>
+        <section id="friends" hidden>
+          <div class="islands">
+            {friends.map((f) => (
+              <a target="_blank" rel="noopener noreferrer" href={f.link}>
+                <img
+                  src={f.avatar}
+                  width="64"
+                  height="64"
+                  alt=""
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                />
+                <div>
+                  <b>{f.name} ↗</b>
+                  <p>{f.description}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+          <a href="/friends/" class="exchange">
+            交换友链 →
+          </a>
+        </section>
+        <section id="tips" hidden>
+          <p>移动鼠标观察书房。触屏上可以左右拖动视角。滚动鼠标滚轮，拉近或拉远书架。</p>
+          {slots.map(([key, label], i) => (
+            <button class="tip-row" data-act={key}>
+              <Fragment set:html={icon(key)} />
+              <kbd>{i + 1}</kbd>
+              <b>{label}</b>
+              <span>
+                {
+                  [
+                    '按分类找书，或直接点书脊',
+                    '按年份浏览旧文章',
+                    '翻开桌上的新文章',
+                    '去地图上的朋友家',
+                    '查看收藏在本机的文章',
+                  ][i]
+                }
+              </span>
+            </button>
+          ))}
+          <p>按 / 搜索，Esc 关闭。点灯笼切换昼夜，也可以摸摸窗边的猫。</p>
+        </section>
+      </div>
+    </dialog>
+    <script
+      type="application/json"
+      is:inline
+      id="books"
+      set:html={JSON.stringify(entries).replaceAll('<', '\\u003c')}
+    ></script>
+    <script>
+      import '../craft/client';
+    </script>
+    <script is:inline src="/js/site-counter.js" defer></script>
+  </body>
+</html>
