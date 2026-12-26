@@ -1,7 +1,7 @@
 import { defineCraftConfig } from './src/craft/config.ts';
 
 export const avatar = '/images/avatar-pixel.png';
-export const summary = '直接给我代码';
+export const summary = '不要给我说原理，直接给我代码';
 
 export default defineCraftConfig({
   site: {

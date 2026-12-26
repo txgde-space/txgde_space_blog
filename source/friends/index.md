@@ -18,4 +18,4 @@ description: 如何在 Steves & Alexs 地图上留下你的站点。
 - 名称：Thou's Craft
 - 网址：[blog.txgde.space](https://blog.txgde.space/)
 - 头像：[获取头像](https://blog.txgde.space/images/avatar-pixel.png)
-- 简介：直接给我代码
+- 简介：不要给我说原理，直接给我代码
