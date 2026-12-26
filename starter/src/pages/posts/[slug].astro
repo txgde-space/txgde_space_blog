@@ -14,6 +14,7 @@ const { entry, Content, headings } = posts[Astro.props.index];
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{entry.title} · {theme.site.title}</title>
     <meta name="description" content={entry.description || theme.site.description} />
+    {theme.site.favicon && <link rel="icon" href={theme.site.favicon} />}
     <link rel="canonical" href={new URL(entry.url, theme.site.url)} />
   </head>
   <body class="reading">

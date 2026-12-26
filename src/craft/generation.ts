@@ -1,4 +1,4 @@
-import { paintPanorama } from './scene.ts';
+import { paintPanorama, type SceneryId } from './scenery/index.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -99,7 +99,7 @@ export function drawGeneration(c: Ctx, panorama: HTMLCanvasElement, progress: nu
   c.restore();
 }
 
-export function prepareWorld(room: HTMLElement, night: boolean) {
+export function prepareWorld(room: HTMLElement, night: boolean, id: SceneryId) {
   const document = room.ownerDocument;
   const cover = document.querySelector<HTMLElement>('#generation');
   const surface = cover?.querySelector('canvas');
@@ -123,7 +123,7 @@ export function prepareWorld(room: HTMLElement, night: boolean) {
         backdrop = document.createElement('canvas');
         backdrop.width = 336;
         backdrop.height = 189;
-        paintPanorama(backdrop.getContext('2d')!, night);
+        paintPanorama(backdrop.getContext('2d')!, night, id);
         cover.querySelector('span')?.remove();
       }
       if (surface.width !== world.width) surface.width = world.width;

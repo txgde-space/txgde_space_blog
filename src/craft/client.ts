@@ -1,3 +1,4 @@
+import { pickWindow, scenery, type SceneryId } from './scenery/index';
 import { prepareWorld } from './generation';
 import { RackScroll } from './carousel';
 import { uptime } from './time';
@@ -41,6 +42,21 @@ const room = new Library(
   options.enabled,
   all('.port').length,
 );
+const windows = options.windows;
+room.switchable = windows.length > 1;
+const windowKey = 'craft:window:' + location.pathname;
+function selectWindow(id: SceneryId) {
+  room.view = id;
+  canvas.dataset.scenery = id;
+  try {
+    sessionStorage.setItem(windowKey, id);
+  } catch {}
+}
+let previousWindow: string | null = null;
+try {
+  previousWindow = sessionStorage.getItem(windowKey);
+} catch {}
+selectWindow(pickWindow(windows, previousWindow));
 const projectLinks = all('.project-rack a');
 room.projects = projectLinks.map((a) => ({ label: a.dataset.label!, icon: a.dataset.icon! }));
 const signs = all('.shelf-signs button');
@@ -109,12 +125,14 @@ const labels: Record<Target, string> = {
   letter: get('#letter')?.dataset.label ?? '信封',
   clock: '阅读足迹',
   map: options.mapLabel,
+  window: '切换窗景',
   cat: '摸摸猫',
   pot: '窗台的小花',
   book: '最新文章',
   shelf: '分类书架',
   archive: '文章归档',
   search: '搜索文章',
+  ...options.labels,
 };
 const readKey = (key: string) => {
   try {
@@ -202,7 +220,7 @@ function chooseIndex(row: number) {
   indexRow = row;
   tabs.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === row)));
   chapters.replaceChildren();
-  const options = [{ label: '最新文章', items: feed }, ...library.all[row]];
+  const options = [{ label: labels.book, items: feed }, ...library.all[row]];
   for (const [i, g] of options.entries()) {
     const btn = make('button');
     btn.dataset.group = String(i - 1);
@@ -216,8 +234,7 @@ function renderList() {
   const group = library.all[indexRow][selected];
   const title =
     group?.label ??
-    ({ clock: '阅读足迹', search: '搜索文章', archive: '文章归档' } as Record<string, string>)[screen] ??
-    '最新文章';
+    (screen === 'clock' || screen === 'search' || screen === 'archive' ? labels[screen] : labels.book);
   const isChapters = screen === 'clock' || screen === 'search' || screen === 'archive';
   for (const el of all('.chapters button'))
     el.setAttribute('aria-pressed', String(!isChapters && Number(el.dataset.group) === selected));
@@ -480,7 +497,7 @@ let destX = 0,
   target: Hit['id'] | undefined;
 let flight: Flight | undefined;
 const roomUI = get('.room');
-let loading: ReturnType<typeof prepareWorld> | undefined = prepareWorld(roomUI, state.night);
+let loading: ReturnType<typeof prepareWorld> | undefined = prepareWorld(roomUI, state.night, room.view);
 const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
@@ -514,7 +531,7 @@ function arrive(trip: Flight) {
     open('friends', trip.title);
   } else if (trip.source === 'desk' && panel.classList.contains('desk')) {
     panel.inert = false;
-    open('listing', '最新文章');
+    open('listing', labels.book);
   } else list(trip.mode, false, trip.selection);
   stopFlight();
 }
@@ -579,6 +596,11 @@ function act(id: Hit['id'] | string) {
     fly('letter', 0, labels.letter);
     return;
   }
+  if (id === 'window') {
+    selectWindow(windows[(windows.indexOf(room.view) + 1) % windows.length]);
+    tell(scenery[room.view].title);
+    return;
+  }
   if (id === 'pot') {
     tell(state.night ? '小花睡着了。' : '小花正在晒太阳。');
     return;
@@ -600,7 +622,11 @@ function act(id: Hit['id'] | string) {
   }
   if (id === 'book' || id === 'archive' || id === 'shelf' || id.startsWith('row')) {
     const row = id === 'archive' ? 2 : id.startsWith('row') ? Number(id.slice(3)) : 0;
-    fly(id, row, id === 'book' ? '最新文章' : id === 'shelf' ? '藏书索引' : names[row]);
+    fly(
+      id,
+      row,
+      id === 'book' ? labels.book : id === 'shelf' ? (options.labels.shelf ?? '藏书索引') : names[row],
+    );
     return;
   }
   if (id === 'map') fly('map', 0, labels.map);

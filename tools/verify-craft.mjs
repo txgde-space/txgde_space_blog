@@ -3,6 +3,7 @@ import { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 import { createCanvas } from '@napi-rs/canvas';
 import { catalog } from '../src/craft/catalog.ts';
 import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+import { scenery, paintPanorama, pickWindow } from '../src/craft/scenery/index.ts';
 import { prepareWorld } from '../src/craft/generation.ts';
 import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
@@ -19,13 +20,33 @@ import theme from '../craft.config.ts';
 import { defineCraftConfig } from '../src/craft/config.ts';
 import { letterDocument, normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
+{
+  const pool = (window) => defineCraftConfig({ site, scene: { window } }).options.windows;
+  assert.deepEqual(pool('random'), Object.keys(scenery));
+  assert.equal(pickWindow(pool('snow'), 'snow'), 'snow');
+  assert.equal(pickWindow(pool(['cherry', 'coast']), 'cherry'), 'coast');
+  for (const invalid of [[], 'missing', ['snow', 'snow'], ['snow', 'random']])
+    assert.throws(() => pool(invalid), /scene.window/);
+  const previews = new Set();
+  for (const id of pool('random')) {
+    assert.notEqual(pickWindow(pool('random'), id), id);
+    const pano = createCanvas(336, 189);
+    paintPanorama(pano.getContext('2d'), false, id);
+    const daylight = brightness(pano);
+    previews.add(pano.toBuffer('image/png').toString('base64'));
+    paintPanorama(pano.getContext('2d'), true, id);
+    assert.ok(brightness(pano) < daylight);
+    previews.add(pano.toBuffer('image/png').toString('base64'));
+  }
+  assert.equal(previews.size, Object.keys(scenery).length * 2);
+}
 // A missing or stalled web font must not keep the shell invisible.
 assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, false);
 {
   const { document } = parseHTML('<main inert></main>');
   const room = document.querySelector('main');
   document.fonts = { load: () => new Promise(() => {}) };
-  const boot = prepareWorld(room, false);
+  const boot = prepareWorld(room, false, 'valley');
   assert.equal(boot(100, {}, false), false);
   assert.equal(boot(1700, {}, false), true);
   assert.ok(!room.hasAttribute('inert'));
@@ -275,6 +296,7 @@ for (const night of [true, false]) {
 }
 const sceneOptions = theme.options;
 const room = new Library(createCanvas, library.bindings, sceneOptions.enabled);
+room.switchable = sceneOptions.windows.length > 1;
 room.projects = theme.projects.fallback;
 const page = createCanvas(640, 360);
 const ctx = page.getContext('2d');
@@ -318,6 +340,7 @@ playerRoom.draw(
   names,
 );
 assert.ok(playerRoom.hits.some((h) => h.id === 'music'));
+assert.ok(!playerRoom.hits.some((h) => h.id === 'window'));
 assert.deepEqual(playerRoom.projectSlots, []);
 assert.deepEqual(playerRoom.projectArrows, []);
 playerRoom.projects = theme.projects.fallback.slice(0, 3);
@@ -367,7 +390,16 @@ for (const [w, h] of [
       sceneOptions.enabled.includes('music'),
     );
     assert.ok(!room.hits.some((h) => h.id === 'lamp' || h.id === 'quill'));
-    for (const id of ['letter', 'compass', 'clock', 'pot', 'search', 'notice']) {
+    for (const id of [
+      'letter',
+      'compass',
+      'clock',
+      'pot',
+      'cat',
+      'search',
+      'notice',
+      ...(room.switchable ? ['window'] : []),
+    ]) {
       const h = room.hits.find((h) => h.id === id);
       assert.equal(room.pick(h.x + h.w / 2, h.y + h.h / 2), id);
     }
@@ -439,6 +471,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   let raf;
   const frame = (t) => raf(t + 1300);
   const storage = new Map();
+  const previousView = sceneOptions.windows[0];
+  const session = new Map([['craft:window:/craft/', previousView]]);
   const dlg = $('dialog');
   dlg.showModal = () => {
     if ($('.room').classList.contains('approaching')) assert.ok(dlg.classList.contains('arrived'));
@@ -462,6 +496,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     innerWidth: 1280,
     innerHeight: 720,
     devicePixelRatio: 1,
+    sessionStorage: { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v) },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) },
     matchMedia: () => ({
       get matches() {
@@ -570,6 +605,22 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     frame((now += 48));
     assert.ok($('.overview').hidden);
     assert.deepEqual(shelfPose(), initialPose);
+  }
+  const firstView = canvas.dataset.scenery;
+  assert.ok(sceneOptions.windows.includes(firstView));
+  if (room.switchable) {
+    assert.notEqual(firstView, previousView);
+    const seen = new Set();
+    for (let i = 0; i < sceneOptions.windows.length; i++) {
+      await useProp('window');
+      const id = canvas.dataset.scenery;
+      assert.equal(session.get('craft:window:/craft/'), id);
+      assert.equal($('.toast').textContent, scenery[id].title);
+      seen.add(id);
+    }
+    assert.equal(seen.size, sceneOptions.windows.length);
+    assert.equal(canvas.dataset.scenery, firstView);
+    assert.ok(!dlg.open);
   }
   const projectPin = $('.pin[data-act=projects]');
   assert.ok(!projectPin.hidden);
@@ -959,6 +1010,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
+  assert.equal(canvas.dataset.scenery, firstView);
   assert.equal(storage.get('craft:night'), '1');
   assert.ok(document.documentElement.classList.contains('night'));
   reduced = false;
@@ -1006,6 +1058,6 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, window selection and switching, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

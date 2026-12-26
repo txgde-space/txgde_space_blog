@@ -1,3 +1,5 @@
+import { light, rect, rng, pixelLine, poly, type XY } from './pixels.ts';
+import { scenery, type SceneryId } from './scenery/index.ts';
 import { envelope, envelopeBounds } from './envelope.ts';
 import { drawFrame, drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
@@ -12,11 +14,10 @@ import { anchors, paintAtlas } from './atlas.ts';
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
 import { cameraFor, drawOpening, wallMap, chartSurface, liftChart, type Opening } from './opening.ts';
-export type Target = Tool | 'cat' | 'pot';
+export type Target = Tool | 'cat' | 'pot' | 'window';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
 type Ctx = CanvasRenderingContext2D;
-type XY = [number, number];
 type Factory = (width: number, height: number) => HTMLCanvasElement;
 export type State = {
   started?: number;
@@ -58,228 +59,6 @@ const palette = [
   ['#4d291f', '#934028', '#d8742b', '#f4ad52'],
   ['#1a2043', '#293866', '#465695', '#728ece'],
 ];
-function rng(seed: number) {
-  let n = seed;
-  return () => (n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296;
-}
-const rect = (c: Ctx, x: number, y: number, w: number, h: number, color: string) => {
-  c.fillStyle = color;
-  c.fillRect(x, y, w, h);
-};
-function poly(c: Ctx, color: string, ...pts: XY[]) {
-  c.fillStyle = color;
-  c.beginPath();
-  for (const [x, y] of pts) c.lineTo(x, y);
-  c.closePath();
-  c.fill();
-}
-function light(c: Ctx, x: number, y: number, r: number, color: string) {
-  const g = c.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, color);
-  g.addColorStop(1, color.slice(0, 7) + '00');
-  c.fillStyle = g;
-  c.fillRect(x - r, y - r, r * 2, r * 2);
-}
-function pixelLine(c: Ctx, x: number, y: number, X: number, Y: number, size: number, color: string) {
-  const n = Math.max(1, Math.ceil(Math.max(Math.abs(X - x), Math.abs(Y - y)) / size));
-  for (let i = 0; i <= n; i++)
-    rect(c, Math.round(x + ((X - x) * i) / n), Math.round(y + ((Y - y) * i) / n), size, size, color);
-}
-function tree(c: Ctx, x: number, y: number, h: number, p: string[]) {
-  const q = Math.max(1, Math.round(h / 14));
-  rect(c, x - q, y - h / 2, q * 2, h / 2, p[0]);
-  for (let j = 3; j >= 0; j--) {
-    const w = Math.ceil((j + 2) * q * 0.8);
-    const b = y - h + j * 2 * q;
-    rect(c, x - w, b + q, w * 2, 3 * q, p[0]);
-    rect(c, x - w + q, b, w * 2 - 2 * q, 3 * q, p[1]);
-    rect(c, x - w + q, b, q, 2 * q, p[2]);
-    rect(c, x, b, w - q, q, p[2]);
-  }
-}
-function sky(c: Ctx, night: boolean) {
-  const rand = rng(39);
-  const grad = c.createLinearGradient(0, 20, 0, 172);
-  const stops = night
-    ? ['#121638', '#293878', '#675997', '#e18992']
-    : ['#319ec7', '#75d5e7', '#ffdf9c', '#ffae66'];
-  stops.forEach((s, i) => grad.addColorStop(i / 3, s));
-  c.fillStyle = grad;
-  c.fillRect(0, 0, 640, 360);
-  if (night)
-    for (let i = 0; i < 90; i++) {
-      const x = Math.floor(165 + rand() * 320),
-        y = Math.floor(rand() * 150);
-      rect(c, x, y, 1, 1, '#fffbc9');
-      if (i % 7 === 0) {
-        rect(c, x - 1, y, 3, 1, '#fffbc9');
-        rect(c, x, y - 1, 1, 3, '#fffbc9');
-      }
-    }
-  const sun = night ? '#daedff' : '#fffbd4';
-  light(c, 376, 94, 67, night ? '#aecbff66' : '#ffde66cf');
-  for (const d of [22, 17, 13]) rect(c, 376 - d, 94 - d, d * 2, d * 2, sun + '29');
-  rect(c, 365, 83, 22, 22, sun);
-  if (night) {
-    rect(c, 365, 83, 7, 6, '#accae0');
-    rect(c, 373, 98, 6, 5, '#bdd2e3');
-    rect(c, 380, 92, 4, 4, '#bacee7');
-  }
-  const cloud = night ? ['#454986', '#6662a6', '#9386bf'] : ['#f3bfa5', '#ffe5bb', '#fff9dd'];
-  for (const [x, y, w] of [
-    [166, 55, 113],
-    [244, 73, 59],
-    [408, 58, 95],
-    [304, 112, 50],
-    [388, 118, 74],
-    [191, 96, 84],
-    [283, 43, 41],
-    [353, 40, 39],
-  ]) {
-    rect(c, x - 5, y + 1, w + 6, 3, cloud[0]);
-    rect(c, x, y - 1, w, 3, cloud[1]);
-    for (let j = 0; j < w - 12; j += 8) {
-      const h = 3 + Math.round((rand() * Math.sin((j / (w - 12)) * Math.PI) * w) / 15) * 3;
-      rect(c, x + j, y - h, 13, h, cloud[1]);
-      rect(c, x + j, y - h, 13, 3, cloud[2]);
-    }
-  }
-}
-function mountain(c: Ctx, night: boolean) {
-  const rand = rng(65);
-  for (let row = 0; row < 3; row++) {
-    const p = (
-      night
-        ? [
-            ['#544674', '#746197', '#bfa2bd'],
-            ['#394273', '#57578e', '#9672a3'],
-            ['#293759', '#384c7b', '#535490'],
-          ]
-        : [
-            ['#9989a8', '#b297a1', '#ffebc5'],
-            ['#697daa', '#889bb1', '#fff5d5'],
-            ['#3e6992', '#5d8a9e', '#c5dbcb'],
-          ]
-    )[row];
-    for (let x = 108; x < 530; x += 3) {
-      let ridge = 175;
-      for (const [xx, yy, slope] of [
-        [193, 97, 0.94],
-        [243, 118, 0.9],
-        [281, 84, 1],
-        [306, 106, 0.72],
-        [347, 135, 0.7],
-        [431, 108, 0.8],
-        [479, 81, 0.75],
-      ]) {
-        ridge = Math.min(ridge, yy + row * 15 + Math.abs(xx + row * 13 - x) * slope);
-      }
-      const h = Math.round((ridge + rand() * 6) / 3) * 3;
-      rect(c, x, h, 3, 232 - h, p[0]);
-      rect(c, x, h, 3, Math.floor(rand() * 7) * 3, p[1]);
-      if (ridge < 109 + row * 7) rect(c, x, h, 3, 3 + Math.round(rand() * 3) * 3, p[2]);
-    }
-  }
-}
-function valley(c: Ctx, night: boolean) {
-  const rand = rng(41);
-  const pine = night ? ['#192841', '#293e56', '#406273'] : ['#1b5750', '#498054', '#94af5a'];
-  const grass = night
-    ? ['#163441', '#284754', '#496464', '#759478']
-    : ['#265849', '#538046', '#95b94e', '#d2db69'];
-  const water = night
-    ? ['#202f51', '#324975', '#5b8cb5', '#c5eafa']
-    : ['#2084a3', '#39adc3', '#95dad4', '#fff4bd'];
-  rect(c, 127, 154, 380, 110, water[0]);
-  for (let i = 0; i < 520; i++) {
-    const x = Math.floor(133 + rand() * 360),
-      y = 155 + Math.floor(rand() * 95);
-    rect(
-      c,
-      x,
-      y,
-      1 + rand() * 15,
-      rand() * 2 + 1,
-      water[Math.abs(x - 376) < rand() * 20 ? 3 : rand() > 0.7 ? 2 : 1],
-    );
-  }
-  for (let i = 0; i < 153; i++) {
-    const x = 133 + Math.floor(rand() * 360);
-    tree(c, x, 157 + Math.floor(rand() * 5), 4 + Math.floor(rand() * 9), pine);
-  }
-  for (const [start, end, y] of [
-    [143, 330, 160],
-    [374, 511, 171],
-    [141, 293, 184],
-    [390, 497, 191],
-    [122, 248, 212],
-    [401, 492, 216],
-  ]) {
-    for (let x = start; x < end; x += 4) {
-      const top =
-        Math.floor((y - 16 * Math.sin(((x - start) / (end - start)) * Math.PI) - rand() * 5) / 3) * 3;
-      const base = y + Math.round(rand() * 3) * 2;
-      rect(c, x, top, 4, base - top + 6, grass[0]);
-      rect(c, x, top, 4, base - top + 3, grass[1]);
-      rect(c, x, top, 4, 4, grass[2]);
-      rect(c, x, top, 4, 2, grass[3]);
-      if (rand() > 0.52) tree(c, x, top + 3, 5 + Math.floor(rand() * 16), pine);
-    }
-  }
-  // Mill on a terraced grassy island.
-  for (let i = 0; i < 5; i++) {
-    const w = 56 - i * 8;
-    rect(c, 308 - w / 2, 180 - 4 * i, w, 5, grass[0]);
-    rect(c, 308 - w / 2, 180 - 4 * i, w, 3, grass[2]);
-    rect(c, 308 - w / 2, 180 - 4 * i, w, 1, grass[3]);
-  }
-  const tower = night ? '#b0948f' : '#fff0c6';
-  rect(c, 298, 143, 17, 23, '#6b4241');
-  rect(c, 300, 143, 14, 22, tower);
-  rect(c, 300, 143, 3, 22, '#c18967');
-  rect(c, 296, 142, 21, 5, '#643537');
-  rect(c, 298, 139, 17, 5, '#ae4040');
-  rect(c, 301, 136, 11, 4, '#c45138');
-  rect(c, 304, 133, 5, 4, '#eb7a3e');
-  rect(c, 304, 158, 5, 7, '#713729');
-  rect(c, 303, 151, 4, 4, night ? '#ffce73' : '#6c5250');
-  for (let i = 0; i < 2; i++) {
-    const x = 320 + i * 15,
-      y = 161 + i * 4;
-    rect(c, x, y - 7, 11, 8, tower);
-    rect(c, x - 2, y - 10, 15, 5, '#983a32');
-    rect(c, x + 1, y - 13, 9, 4, '#dc6037');
-    rect(c, x + 3, y - 4, 4, 4, night ? '#ffd079' : '#6e4434');
-  }
-  for (let i = 0; i < 20; i++)
-    tree(c, 163 + Math.floor(i * 3.1), 235, Math.round(rand() * 60) + 32, pine);
-  for (let i = 0; i < 16; i++) tree(c, 426 + i * 4, 233, Math.round(rand() * 40) + 35, pine);
-}
-function blade(c: Ctx, t: number, night: boolean) {
-  for (let j = 0; j < 4; j++) {
-    const a = t * 0.34 + (j * Math.PI) / 2 + 0.6;
-    const dx = Math.cos(a),
-      dy = Math.sin(a);
-    for (let i = 0; i < 20; i++) {
-      const x = Math.round(306 + i * dx),
-        y = Math.round(145 + i * dy);
-      if (i > 5) rect(c, x - 1, y - 1, 3, 3, night ? '#bc9f8f' : '#ffefbd');
-      rect(c, Math.round(x + dy), Math.round(y - dx), 1.5, 1.5, '#673b34');
-    }
-  }
-  rect(c, 304, 143, 5, 5, '#633d35');
-  rect(c, 305, 144, 3, 3, '#df9756');
-}
-// A wider view of the landscape outside the window, without the room layers.
-export function paintPanorama(c: Ctx, night: boolean) {
-  c.save();
-  c.translate(-152, -31);
-  sky(c, night);
-  mountain(c, night);
-  valley(c, night);
-  blade(c, 0, night);
-  c.restore();
-}
 function board(
   c: Ctx,
   x: number,
@@ -658,32 +437,6 @@ function compass(c: Ctx, t: number) {
   poly(c, '#ff6143', [487 + x, 282], [484, 288], [490, 292]);
   rect(c, 486, 289, 3, 3, gold[4]);
 }
-function lakeLife(c: Ctx, t: number, night: boolean) {
-  const x = Math.round(324 + Math.sin(t * 0.099) * 35),
-    y = 192 + Math.round(Math.sin(t * 1.7));
-  const glow = night ? '#ffcb77' : '#fff2ba';
-  rect(c, x - 11, y + 3, 22, 1, glow);
-  rect(c, x - 6, y + 5, 10, 1, glow);
-  rect(c, x - 8, y, 17, 2, wood[1]);
-  rect(c, x - 6, y + 2, 12, 1, dark);
-  rect(c, x, y - 14, 1, 14, wood[0]);
-  for (let i = 0; i < 6; i++) rect(c, x - 2 - i, y - 13 + i * 2, 2 + i, 2, glow);
-  poly(c, '#c3583b', [x + 2, y - 12], [x + 2, y - 2], [x + 8, y - 2]);
-  if (night) light(c, x, y - 3, 14, '#ffbb5577');
-  for (let i = 0; i < 7; i++) {
-    const a = (t * 0.23 + i * 0.21) % 1;
-    const u = Math.round(248 + i * 25 + Math.sin(t + i) * 4),
-      v = Math.round(184 - a * 24);
-    if (night) {
-      light(c, u, v, 5, '#e1ff6799');
-      rect(c, u, v, 1, 1, '#ffffb2');
-    } else {
-      rect(c, u, v, 3, 1, '#f5bd79');
-      rect(c, u + 2, v - 1, 2, 1, '#fff3b4');
-    }
-  }
-}
-
 function desktop(c: Ctx) {
   const rand = rng(340);
   for (let i = 0; i < 12; i++) {
@@ -716,6 +469,8 @@ function desktop(c: Ctx) {
 }
 export class Library {
   make: Factory;
+  view: SceneryId = 'valley';
+  switchable = false;
   hits: Hit[] = [];
   count: number;
   private clockMinute = -1;
@@ -842,29 +597,20 @@ export class Library {
     );
     const frame = layer(0.99);
     frame.box(179, 26, 285, 212, 22, wood[0], wood[1]);
+    if (this.switchable) frame.hit('window', 190, 37, 263, 185);
     c.save();
     c.beginPath();
     c.rect(187, 33, 267, 194);
     c.clip();
+    const view = scenery[this.view];
+    const key = this.view + ':' + night;
     layer(0.03);
-    sprite('sky' + night, 640, 360, (p) => sky(p, night));
+    sprite('sky' + key, 640, 360, (p) => view.sky(p, night));
     layer(0.19);
-    sprite('mountains' + night, 640, 300, (p) => mountain(p, night));
+    sprite('distant' + key, 640, 300, (p) => view.distant(p, night));
     layer(0.4);
-    sprite('lake' + night, 640, 300, (p) => valley(p, night));
-    blade(c, t, night);
-    lakeLife(c, t, night);
-    for (let j = 0; j < 15; j++) {
-      const x = 254 + ((j * 17) % 145);
-      rect(c, x, 181 + ((j * 31) % 38), 3 + Math.sin(t * 2 + j) * 3, 1, night ? '#c7e6ff' : '#fffad5');
-    }
-    for (let i = 0; i < 3; i++) {
-      const x = 240 + ((t * 3 + i * 8) % 155),
-        y = 87 + (i % 2) * 4 + Math.sin(t + i);
-      const u = Math.round(Math.sin(t * 4 + i));
-      pixelLine(c, x, y, x - 3, y - u, 1, '#524158');
-      pixelLine(c, x, y, x + 3, y - u, 1, '#524158');
-    }
+    sprite('near' + key, 640, 300, (p) => view.near(p, night));
+    view.animate(c, t, night);
     c.restore();
     layer(0.99);
     for (const x of [180, 453]) board(c, x, 25, 10, 208, 3, x, true);

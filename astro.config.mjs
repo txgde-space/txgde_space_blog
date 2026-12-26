@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
+import theme from './craft.config.ts';
 export default defineConfig({
-  site: 'https://blog.txgde.space',
+  site: theme.site.url,
   publicDir: './static',
   trailingSlash: 'always',
   devToolbar: { enabled: false },

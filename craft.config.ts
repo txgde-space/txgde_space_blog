@@ -3,6 +3,29 @@ import { defineCraftConfig } from './src/craft/config.ts';
 export const avatar = '/images/avatar-pixel.png';
 export const summary = '不要给我说原理，直接给我代码';
 
+export const author = 'Thou';
+export const contact = {
+  home: 'https://i.txgde.space/',
+  github: 'https://github.com/txgde-space',
+  email: 'mailto:tongxuguang23@icloud.com',
+};
+
+// 普通版首页和导航。作者、头像、标语与备案信息和书房共用。
+export const classic = {
+  title: 'Thouの空间',
+  pageSize: 10,
+  nav: [
+    ['首页', '/'],
+    ['归档', '/archives/'],
+    ['分类', '/categories/'],
+    ['标签', '/tags/'],
+    ['友链', '/friends/'],
+    ['关于', '/about/'],
+  ],
+};
+if (!Number.isSafeInteger(classic.pageSize) || classic.pageSize < 1)
+  throw Error('classic.pageSize 需要正整数');
+
 export default defineCraftConfig({
   site: {
     title: "Thou's Craft",
@@ -66,13 +89,13 @@ export default defineCraftConfig({
     ],
   },
   profile: {
-    name: 'Thou',
+    name: author,
     avatar,
     bio: summary,
     links: [
-      { name: '个人主页', url: 'https://i.txgde.space/', inBar: false },
-      { name: 'GitHub', url: 'https://github.com/txgde-space' },
-      { name: '发邮件', url: 'mailto:tongxuguang23@icloud.com' },
+      { name: '个人主页', url: contact.home, inBar: false },
+      { name: 'GitHub', url: contact.github },
+      { name: '发邮件', url: contact.email },
     ],
   },
   letter: { url: '/friends/' },
@@ -83,6 +106,8 @@ export default defineCraftConfig({
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
   features: { search: true, music: true, clock: true, compass: true, letter: true, map: true },
   scene: {
+    // 可固定为 'valley'、'cherry'、'snow'、'coast'，或用数组限定随机范围。
+    window: 'random',
     lighting: 'day',
     parallax: true,
     pins: ['shelf', 'map', 'book', 'projects'],

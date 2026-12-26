@@ -1,27 +1,27 @@
 ---
 import Site from '../layouts/Site.astro';
 import Social from '../components/Social.astro';
+import { author, contact } from '../../craft.config';
+import { Content } from '../../source/about/index.md';
 import { avatar, posts } from '../lib/blog';
+const first = posts.at(-1);
+const date =
+  first && new Date(first.day).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
 <Site title="关于">
   <div class="narrow about">
-    <img src={avatar} alt="Thou" width="88" height="88" />
-    <h1 class="page-title">你好，我是 Thou。</h1>
+    <img src={avatar} alt={author} width="88" height="88" />
+    <h1 class="page-title">你好，我是 {author}。</h1>
     <div class="prose">
-      <p>
-        2021 年 9 月 9 日，我在这里写下了第一篇 <a href="/2021/09/09/hello-world/">Hello, world!</a>
-        。从那以后，这里陆续有了 {posts.length} 篇文章。
-      </p>
-      <p>
-        我在这里记下做 <a href="/categories/CTF/">CTF</a> 时的思路、读
-        <a href="/tags/计算机系统/">计算机系统</a>时的笔记，还有用 <a href="/tags/ns-3/">ns-3</a>{' '}
-        做网络仿真的过程。偶尔也写写折腾 Linux 的经历。
-      </p>
-      <p>
-        可以去<a href="/archives/">归档</a>翻翻旧文，或者逛逛<a href="/friends/">朋友们的博客</a>。
-      </p>
-      <a href="https://i.txgde.space/">个人主页 ↗</a>
+      {first && (
+        <p>
+          {date}，我在这里写下了第一篇 <a href={first.url}>{first.title}</a>。从那以后，这里陆续有了{' '}
+          {posts.length} 篇文章。
+        </p>
+      )}
+      <Content />
+      <a href={contact.home}>个人主页 ↗</a>
     </div>
     <Social />
   </div>

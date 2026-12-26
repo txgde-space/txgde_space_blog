@@ -28,6 +28,8 @@ export default defineCraftConfig({
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
   features: { search: true, clock: true, letter: true, music: true, compass: true, map: true },
   scene: {
+    // 可固定为 'valley'、'cherry'、'snow'、'coast'，或用数组限定随机范围。
+    window: 'random',
     lighting: 'auto',
     parallax: true,
     pins: ['shelf', 'book', 'map', 'projects'],

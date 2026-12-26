@@ -1,3 +1,4 @@
+import { windowPool, type WindowChoice } from './scenery/index.ts';
 import type { Projects } from './projects';
 export const tools = {
   shelf: '书架',
@@ -31,6 +32,7 @@ export type CraftConfig = {
   posts?: { perPage?: number; shelfSize?: number; historyLimit?: number };
   features?: Partial<Record<Tool, boolean>>;
   scene?: {
+    window?: WindowChoice;
     lighting?: 'day' | 'night' | 'auto';
     loading?: boolean;
     parallax?: boolean;
@@ -157,10 +159,12 @@ export function defineCraftConfig(input: CraftConfig) {
     })),
     options: {
       mapLabel,
+      labels: scene?.labels ?? {},
       started: start ? Date.parse(start) : undefined,
       perPage: number(posts?.perPage ?? 6, 1, 30, 'posts.perPage'),
       shelfSize: number(posts?.shelfSize ?? 8, 1, 8, 'posts.shelfSize'),
       historyLimit: number(posts?.historyLimit ?? 30, 1, 500, 'posts.historyLimit'),
+      windows: windowPool(scene?.window),
       lighting: scene?.lighting ?? 'day',
       parallax: scene?.parallax ?? true,
       enabled,

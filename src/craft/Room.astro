@@ -70,7 +70,17 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <main class="room" inert aria-label="方块书房">
       <canvas
         id="world"
-        aria-label="点书架浏览分类和标签，点桌上的书查看最新文章，点放大镜搜索，点指南针查看关于我，点信封读信。"
+        aria-label={[
+          '方块书房',
+          options.windows.length > 1 && '点窗户切换窗景',
+          enabled.includes('shelf') && '点书架浏览分类和标签',
+          enabled.includes('book') && '点桌上的书查看最新文章',
+          enabled.includes('search') && '点放大镜搜索',
+          enabled.includes('compass') && '点指南针查看关于我',
+          letter && '点信封读信',
+        ]
+          .filter(Boolean)
+          .join('，')}
       ></canvas>
       <header>
         <div class="logo">

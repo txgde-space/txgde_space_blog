@@ -3,6 +3,7 @@ import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/site.css';
 import { Moon, Sun, Menu, X, ArrowUp, Rss } from '@lucide/astro';
+import config, { author, classic } from '../../craft.config';
 import Search from '../components/Search.astro';
 import { avatar, name, summary } from '../lib/blog';
 interface Props {
@@ -11,14 +12,8 @@ interface Props {
   article?: boolean;
 }
 const { title, description = summary, article = false } = Astro.props;
-const nav = [
-  ['首页', '/'],
-  ['归档', '/archives/'],
-  ['分类', '/categories/'],
-  ['标签', '/tags/'],
-  ['友链', '/friends/'],
-  ['关于', '/about/'],
-];
+const { nav } = classic;
+const { siteInfo, navigation, site } = config;
 const active = (href: string) =>
   href === '/'
     ? Astro.url.pathname === '/' || Astro.url.pathname.startsWith('/page/')
@@ -27,7 +22,7 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={site.lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,8 +34,10 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:image" content={new URL(avatar, Astro.site)} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href={avatar} />
-    <link rel="alternate" type="application/rss+xml" href="/rss.xml" title={name} />
+    {site.favicon && <link rel="icon" href={site.favicon} />}
+    {navigation.rss && (
+      <link rel="alternate" type="application/rss+xml" href={navigation.rss} title={name} />
+    )}
     <script is:inline>
       try {
         document.documentElement.dataset.theme = localStorage.getItem('thou-theme') || 'light';
@@ -82,25 +79,25 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
     </main>
     <footer class="wrap">
       <div class="footline">
-        <span>© 2021–{new Date().getFullYear()} Thou</span>
-        <a href="/rss.xml">
-          <Rss size={14} /> RSS
-        </a>
+        <span>
+          © {siteInfo?.since && siteInfo.since.slice(0, 4) + '–'}
+          {new Date().getFullYear()} {author}
+        </span>
+        {navigation.rss && (
+          <a href={navigation.rss}>
+            <Rss size={14} /> RSS
+          </a>
+        )}
         <a class="to-top" href="#top">
           回到顶部 <ArrowUp size={15} />
         </a>
       </div>
       <div class="legal">
-        <a href="https://beian.miit.gov.cn/" rel="noopener" target="_blank">
-          豫ICP备20024242号-3
-        </a>
-        <a
-          href="https://beian.mps.gov.cn/#/query/webSearch?code=41010302002807"
-          target="_blank"
-          rel="noopener"
-        >
-          豫公网安备41010302002807号
-        </a>
+        {siteInfo?.records?.map(({ name, url }) => (
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            {name}
+          </a>
+        ))}
         <a
           href="https://www.upyun.com/?utm_source=lianmeng&amp;utm_medium=referral"
           target="_blank"

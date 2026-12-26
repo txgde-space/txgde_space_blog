@@ -11,9 +11,10 @@ interface Meta {
   shortTitle?: string;
   cover?: number;
 }
-export const name = 'Thouの空间';
+import { classic } from '../../craft.config';
+export const name = classic.title;
 export { avatar, summary } from '../../craft.config';
-export const pageSize = 10;
+export const pageSize = classic.pageSize;
 export const pageUrl = (n: number) => (n === 1 ? '/' : '/page/' + n + '/');
 export const tagUrl = (tag: string) => '/tags/' + encodeURIComponent(tag.replace(/^\./, '')) + '/';
 export const categoryUrl = (label: string) =>
