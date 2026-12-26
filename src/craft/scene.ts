@@ -15,7 +15,6 @@ export type State = {
   pet: number;
   hover: number;
   pull: number;
-  named: boolean;
   zoom: number;
   cx: number;
   cy: number;
@@ -29,7 +28,6 @@ export const initial = (): State => ({
   pet: 0,
   hover: -1,
   pull: 0,
-  named: true,
   zoom: 1,
   cx: 320,
   cy: 180,
@@ -424,7 +422,7 @@ function shelfBase(c: Ctx) {
     rect(c, x + 31, 247, 13, 1, gold[4]);
   }
 }
-function spine(c: Ctx, w: number, h: number, index: number, tone: number, named: boolean) {
+function spine(c: Ctx, w: number, h: number, index: number, tone: number) {
   const p = palette[tone];
   const rand = rng(index + 421);
   rect(c, 0, 0, w, h, p[0]);
@@ -440,43 +438,11 @@ function spine(c: Ctx, w: number, h: number, index: number, tone: number, named:
       2,
       rand() > 0.5 ? '#ffffff1c' : '#2e131832',
     );
-  if (named) {
-    rect(c, 2, 5, w - 5, h - 10, '#10071961');
-    for (const y of [2, h - 4]) {
-      rect(c, 1, y, w - 3, 2, gold[2]);
-      rect(c, 2, y, w - 5, 1, gold[4]);
-    }
-    return;
-  }
-  for (const y of [4, h - 7]) {
-    rect(c, 0, y, w - 1, 3, p[0]);
+  rect(c, 2, 5, w - 5, h - 10, '#10071961');
+  for (const y of [2, h - 4]) {
     rect(c, 1, y, w - 3, 2, gold[2]);
     rect(c, 2, y, w - 5, 1, gold[4]);
   }
-  if (index % 3 === 0) {
-    rect(c, 1, 8, w - 3, 1, gold[3]);
-    rect(c, 1, h - 10, w - 3, 1, gold[3]);
-  }
-  const x = Math.floor(w / 2) - 1,
-    y = Math.floor(h * 0.44);
-  rect(c, x - 3, y - 5, 7, 11, p[1]);
-  if (index % 4 === 0) {
-    rect(c, x - 1, y - 3, 3, 6, gold[4]);
-    rect(c, x - 3, y - 1, 7, 2, gold[4]);
-  }
-  if (index % 4 === 1) {
-    rect(c, x - 2, y - 3, 5, 6, gold[3]);
-    rect(c, x - 1, y - 2, 3, 4, p[0]);
-  }
-  if (index % 4 === 2) {
-    rect(c, x - 2, y - 3, 2, 6, gold[4]);
-    rect(c, x + 1, y - 3, 2, 6, gold[4]);
-  }
-  if (index % 4 === 3) {
-    for (let i = 0; i < 3; i++) rect(c, x - 2, y - 3 + i * 3, 5, 1, gold[4]);
-  }
-  rect(c, 3, h - 14, w - 7, 1, p[3]);
-  rect(c, 0, h - 3, w, 3, '#13091e55');
 }
 // Draw lettering at the device resolution, after scaling the pixel art.
 const labelFont = '"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif';
@@ -487,14 +453,18 @@ function gild(c: Ctx, w: number, h: number, label: string) {
   c.textBaseline = 'middle';
   const latin = /^[ -~]+$/.test(label);
   const chars = Array.from(label);
-  const size = Math.min(w - 4, latin ? 8 : 7.6, latin ? 10 : (h - 11) / chars.length - 0.45);
+  const horizontal = /^\d{4}$/.test(label) && w >= 23;
+  const size = Math.max(
+    1,
+    Math.min(w - 4, latin ? 8 : 7.6, latin ? 10 : (h - 11) / chars.length - 0.45),
+  );
   c.font = 'bold ' + size + 'px ' + labelFont;
-  if (latin) c.rotate(Math.PI / 2);
+  if (latin && !horizontal) c.rotate(Math.PI / 2);
   const print = (text: string, y: number) => {
     c.fillStyle = '#1b0c17';
-    c.fillText(text, 0, y + 0.7, h - 11);
+    c.fillText(text, 0, y + 0.7, horizontal ? w - 6 : h - 11);
     c.fillStyle = '#fff2bc';
-    c.fillText(text, 0, y, h - 11);
+    c.fillText(text, 0, y, horizontal ? w - 6 : h - 11);
   };
   if (latin) print(label, 0);
   else chars.forEach((char, i) => print(char, (i - (chars.length - 1) / 2) * (size + 0.45)));
@@ -832,11 +802,10 @@ export class Library {
   make: Factory;
   hits: Hit[] = [];
   count: number;
-  colors: number[];
   private cache = new Map<string, HTMLCanvasElement>();
   bindings: Binding[];
   rows: number[][];
-  constructor(make: Factory, colors: number[], bindings: Binding[] = []) {
+  constructor(make: Factory, bindings: Binding[]) {
     this.bindings = bindings;
     this.rows = [0, 1, 2].map((row) =>
       bindings
@@ -845,8 +814,7 @@ export class Library {
         .sort((a, b) => bindings[a].order - bindings[b].order),
     );
     this.make = make;
-    this.count = colors.length;
-    this.colors = colors;
+    this.count = bindings.length;
   }
   pick(x: number, y: number) {
     return this.hits.findLast((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id;
@@ -948,19 +916,17 @@ export class Library {
     sprite('shelf', 205, 276, shelfBase);
     shelf.hit('shelf', 6, 41, 171, 198);
     shelf.hit('archive', 7, 239, 169, 26);
-    const per = Math.max(1, Math.ceil(this.count / 3));
-    const named = state.named && this.bindings.length === this.count;
     const lettering: Array<() => void> = [];
     const drawSpine = (i: number, amount: number) => {
-      const row = named ? this.bindings[i].row : Math.floor(i / per);
-      const col = named ? this.rows[row].indexOf(i) : i % per;
-      const step = 138 / (named ? this.rows[row].length : per);
+      const row = this.bindings[i].row;
+      const col = this.rows[row].indexOf(i);
+      const step = 138 / this.rows[row].length;
       const rand = rng(46891 + i * 147);
-      const h = named ? 43 + Math.floor(rand() * 6) : 32 + Math.floor(rand() * 16);
-      const w = Math.floor(step),
-        x = 23 + Math.floor(col * step),
+      const h = 43 + Math.floor(rand() * 6);
+      const w = Math.min(32, Math.floor(step)),
+        x = 23 + Math.floor((col + 0.5) * step - w / 2),
         y = 107 + row * 61 - h;
-      const f = 1 + amount * (named ? 0.018 : 0.068);
+      const f = 1 + amount * 0.018;
       const dx = (x - vanX) * (f - 1),
         dy = (y - vanY) * (f - 1);
       if (amount > 0) {
@@ -972,22 +938,19 @@ export class Library {
       c.save();
       c.translate(x + dx, y + dy);
       c.scale(f, f);
-      const tone = named
-        ? ([
-            [0, 0, 0, 5, 2, 2, 5, 5, 0],
-            [3, 5, 5, 5, 5, 3, 2, 4],
-            [1, 1, 4, 1, 4, 1, 1, 3, 1],
-          ][row][col] ?? this.colors[i])
-        : this.colors[i];
-      sprite((named ? 'label' : 'spine') + i, w, h, (p) => spine(p, w, h, i, tone, named));
-      if (named)
-        lettering.push(() => {
-          c.save();
-          c.translate(x + dx, y + dy);
-          c.scale(f, f);
-          gild(c, w, h, this.bindings[i].label);
-          c.restore();
-        });
+      const tone = [
+        [0, 0, 5, 2, 2, 5, 0, 5],
+        [3, 5, 5, 5, 5, 3, 2, 4],
+        [1, 1, 4, 1, 4, 1, 1, 3],
+      ][row][col];
+      sprite('label' + i, w, h, (p) => spine(p, w, h, i, tone));
+      lettering.push(() => {
+        c.save();
+        c.translate(x + dx, y + dy);
+        c.scale(f, f);
+        gild(c, w, h, this.bindings[i].label);
+        c.restore();
+      });
       if (amount > 0.02) {
         rect(c, 0, 0, w, h, '#ffed7a29');
         c.strokeStyle = '#ffe297';
@@ -995,7 +958,7 @@ export class Library {
         c.strokeRect(0, 0, w, h);
       }
       c.restore();
-      shelf.hit(i, x, y, step, h);
+      shelf.hit(i, x, y, w, h);
     };
     for (let i = 0; i < this.count; i++) if (i !== hover) drawSpine(i, 0);
     for (let j = 0; j < 3; j++) {
@@ -1049,11 +1012,9 @@ export class Library {
       light(c, 324, 189, 220, '#ffbd4e29');
       poly(c, '#ffdf7410', [352, 37], [395, 37], [218, 247], [99, 247]);
     }
-    if (named) {
-      layer(1.19);
-      names.forEach((name, i) => nameplate(c, name, i));
-      for (const draw of lettering) draw();
-    }
+    layer(1.19);
+    names.forEach((name, i) => nameplate(c, name, i));
+    for (const draw of lettering) draw();
     layer(1.38);
     for (const [x, y, h] of [
       [6, 7, 96],

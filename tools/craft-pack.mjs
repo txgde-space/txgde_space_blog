@@ -17,7 +17,7 @@ const css = file($('link[rel=stylesheet]').attr('href')).replace(
 $('link[rel=stylesheet]').replaceWith($('<style>').text(css));
 $('link[rel=icon]').attr('href', uri('/cat.svg', 'image/svg+xml'));
 $('script[src="/js/site-counter.js"]').remove();
-$('.islands img[src^="/"]').each((_, el) => $(el).attr('src', uri($(el).attr('src'), 'image/jpeg')));
+$('.ports img[src^="/"]').each((_, el) => $(el).attr('src', uri($(el).attr('src'), 'image/jpeg')));
 $('a[href^="/"]').each((_, el) => $(el).attr('href', 'https://blog.txgde.space' + $(el).attr('href')));
 const script = $('script[type="module"]');
 const code = file(script.attr('src'));

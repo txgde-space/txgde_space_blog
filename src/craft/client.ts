@@ -1,15 +1,6 @@
-import { Library, initial, type Binding, type Hit, type Target } from './scene';
-type Entry = {
-  binding: Binding;
-  title: string;
-  display: string;
-  day: string;
-  url: string;
-  description: string;
-  cat: string;
-  tags: string[];
-  minutes: number;
-};
+import { Library, initial, type Hit, type Target } from './scene';
+import { catalog, type Entry } from './catalog';
+import { anchors, paintAtlas } from './atlas';
 const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -19,33 +10,18 @@ const make = (name: string, text = '') => {
   return node;
 };
 const books: Entry[] = JSON.parse(get('#books').textContent!);
-const colors = books.map((post, i) =>
-  post.cat === 'CTF'
-    ? 1
-    : post.tags.includes('ns-3')
-      ? 0
-      : post.cat === '学习笔记'
-        ? [3, 5, 0][Math.floor(i / 3) % 3]
-        : post.cat === 'Linux'
-          ? 2
-          : 4,
-);
-const ink = ['#17728c', '#b13931', '#498038', '#845591', '#d37432', '#434e90'];
+const library = catalog(books);
 const canvas = get<HTMLCanvasElement>('#world');
 const c = canvas.getContext('2d', { alpha: false })!;
-const room = new Library(
-  (w, h) => {
-    const a = document.createElement('canvas');
-    a.width = w;
-    a.height = h;
-    return a;
-  },
-  colors,
-  books.map((p) => p.binding),
-);
+const room = new Library((w, h) => {
+  const a = document.createElement('canvas');
+  a.width = w;
+  a.height = h;
+  return a;
+}, library.bindings);
 const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
-const toggle = get('.tool.bindings');
+
 const state = initial();
 if (!document.fullscreenEnabled) get('.fullscreen').hidden = true;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,8 +67,7 @@ let saved = new Set<string>();
 try {
   saved = new Set(JSON.parse(readKey('saved') || '[]'));
 } catch {}
-state.named = readKey('bindings') !== '0';
-toggle.setAttribute('aria-pressed', String(state.named));
+
 state.night = readKey('night') === '1';
 nightButton.setAttribute('aria-pressed', String(state.night));
 let messageTimer = 0;
@@ -103,9 +78,7 @@ function tell(message: string) {
   messageTimer = window.setTimeout(() => (toast.hidden = true), 2400);
 }
 let screen = 'shelf',
-  cat = '',
   book = -1,
-  returnToList = false,
   categoryScroll = 0,
   loadId = 0;
 const contents = new Map<number, HTMLElement>();
@@ -129,95 +102,174 @@ if (pages) {
 }
 const sections = all('#panel section');
 function open(section: string, title: string) {
+  panel.dataset.view = section;
   tooltip.hidden = toast.hidden = true;
   state.hover = -1;
   state.pull = 0;
   target = undefined;
   flight = 0;
   for (const el of sections) el.hidden = el.id !== section;
-  back.hidden = section !== 'reading' || !returnToList;
+  back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
   if (!panel.open) panel.showModal();
   get('.close').focus({ preventScroll: true });
 }
+const tabs = all('.tabs button'),
+  chapters = get('.chapters');
+const perPage = 6;
+let indexRow = 0,
+  selected = -1,
+  pageIndex = 0,
+  matching: number[] = [];
+const feed = books.map((_, i) => i);
+
+function chooseIndex(row: number) {
+  indexRow = row;
+  tabs.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === row)));
+  chapters.replaceChildren();
+  const options = [{ label: '最新文章', items: feed }, ...library.all[row]];
+  for (const [i, g] of options.entries()) {
+    const btn = make('button');
+    btn.dataset.group = String(i - 1);
+    btn.append(make('span', g.label), make('b', String(g.items.length)));
+    chapters.append(btn);
+  }
+  chapters.scrollTop = 0;
+}
 function renderList() {
-  titles.replaceChildren();
   const query = input.value.trim().toLowerCase();
-  let year = '';
-  for (const btn of all('.cats button'))
-    btn.setAttribute('aria-pressed', String(btn.dataset.cat === cat));
-  const group = screen.startsWith('row') ? room.rows[Number(screen.slice(3))] : undefined;
-  const order = group ?? books.map((_, i) => i);
-  for (const i of order) {
-    const p = books[i];
-    if (screen === 'chest' && !saved.has(p.url)) continue;
-    if (cat && p.cat !== cat) continue;
-    if (
-      query &&
-      ![p.title, p.display, p.binding.label, p.cat, p.description, ...p.tags]
+  const group = library.all[indexRow][selected];
+  const title =
+    group?.label ??
+    ({ chest: '我的收藏', search: '搜索笔记', archive: '文章归档' } as Record<string, string>)[screen] ??
+    '最新文章';
+  const isChapters = screen === 'chest' || screen === 'search' || screen === 'archive';
+  for (const el of all('.chapters button'))
+    el.setAttribute('aria-pressed', String(!isChapters && Number(el.dataset.group) === selected));
+  matching = (group?.items ?? feed).filter((i) => {
+    const post = books[i];
+    if (screen === 'chest' && !saved.has(post.url)) return false;
+    return (
+      !query ||
+      [post.title, post.description, ...post.categories, ...post.tags]
         .join(' ')
         .toLowerCase()
         .includes(query)
-    )
-      continue;
-    if (screen === 'archive' && p.day.slice(0, 4) !== year) {
-      year = p.day.slice(0, 4);
-      titles.append(make('h2', year));
-    }
-    const btn = make('button');
+    );
+  });
+  const total = Math.max(1, Math.ceil(matching.length / perPage));
+  pageIndex = clamp(pageIndex, 0, total - 1);
+  get('#panel-title').textContent = title;
+  get('.chapter-heading h2').textContent = title;
+  get('.chapter-heading small').textContent = matching.length + ' 篇';
+  get('.pagination span').textContent = '第 ' + (pageIndex + 1) + ' / ' + total + ' 页';
+  get<HTMLButtonElement>('.prev-page').disabled = pageIndex === 0;
+  get<HTMLButtonElement>('.next-page').disabled = pageIndex === total - 1;
+  titles.replaceChildren();
+  for (const [pos, i] of matching.slice(pageIndex * perPage, (pageIndex + 1) * perPage).entries()) {
+    const p = books[i],
+      btn = make('button');
     btn.className = 'item';
     btn.dataset.read = String(i);
-    btn.style.setProperty('--tint', ink[colors[i]]);
-    const short = make('span', p.binding.label);
-    short.className = 'spine-ref';
-    btn.append(make('i'));
-    if (group) btn.append(short);
     btn.append(
-      make('b', group ? p.title : p.display),
+      make('i', String(pageIndex * perPage + pos + 1).padStart(2, '0')),
+      make('b', p.title),
       make('small', p.day + (saved.has(p.url) ? ' ★' : '')),
     );
     titles.append(btn);
   }
-  if (!titles.childElementCount) {
-    const empty = make(
+  if (!matching.length) {
+    const msg = make(
       'div',
-      screen === 'chest'
-        ? '宝箱里还没有书。打开文章，点「☆ 收藏」就能放进来。'
-        : '没有找到符合条件的文章。',
+      screen === 'chest' ? '宝箱还是空的。在文章中点「☆ 收藏」就能放进来。' : '没有匹配的文章。',
     );
-    empty.className = 'empty';
-    if (screen === 'chest') {
-      const btn = make('button', '去书架看看');
-      btn.dataset.act = 'shelf';
-      empty.append(make('br'), make('br'), btn);
-    }
-    titles.append(empty);
+    msg.className = 'empty';
+    titles.append(msg);
   }
   titles.scrollTop = 0;
 }
-function list(mode: string, resume = false) {
+function turnPage(delta: number) {
+  const next = pageIndex + delta;
+  if (next < 0 || next * perPage >= matching.length) return;
+  pageIndex = next;
+  renderList();
+  if (!reduced.matches)
+    titles.animate?.(
+      [
+        { opacity: 0.2, transform: 'translateX(' + delta * 9 + 'px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 190 },
+    );
+}
+function list(mode: string, resume = false, selection = -1) {
   screen = mode;
   book = -1;
   loadId++;
   if (!resume) {
-    cat = '';
-    input.value = '';
+    selected = selection;
+    pageIndex = 0;
     categoryScroll = 0;
+    input.value = '';
+    chooseIndex(mode.startsWith('row') ? Number(mode.slice(3)) : mode === 'archive' ? 2 : 0);
   }
-  const title = (
-    { shelf: '分类书架', archive: '文章归档', search: '搜索笔记', chest: '收藏箱' } as Record<
-      string,
-      string
-    >
-  )[mode];
-  const rowMode = mode.startsWith('row');
-  filters.hidden = mode === 'chest' || mode === 'archive' || rowMode;
-  titles.classList.toggle('one-row', rowMode);
-  open('listing', rowMode ? names[Number(mode.slice(3))] + ' · 完整书目' : title);
+  panel.classList.remove('focus');
+  if (pages) normal.textContent = '专注阅读';
+  filters.hidden = mode !== 'search';
+  open('listing', '目录');
+  panel.classList.toggle('index-open', !resume && mode.startsWith('row') && selection === -1);
   renderList();
   titles.scrollTop = categoryScroll;
+  if (selected >= 0)
+    chapters.querySelector<HTMLElement>('[aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest' });
   if (mode === 'search') input.focus();
 }
+for (const button of all('.show-index')) button.onclick = () => panel.classList.toggle('index-open');
+get('.prev-page').onclick = () => turnPage(-1);
+get('.next-page').onclick = () => turnPage(1);
+const atlas = get<HTMLCanvasElement>('#atlas');
+const flags = all('.port');
+let mapPage = 0;
+function drawAtlas() {
+  const vertical = innerWidth < 720 && innerHeight >= innerWidth;
+  const limit = vertical ? 2 : 4;
+  const total = Math.max(1, Math.ceil(flags.length / limit));
+  mapPage = clamp(mapPage, 0, total - 1);
+  const first = mapPage * limit;
+  const points = anchors(Math.min(limit, flags.length - first), vertical);
+  atlas.width = vertical ? 220 : 436;
+  atlas.height = vertical ? 350 : 256;
+  paintAtlas(atlas.getContext('2d')!, points, mapPage);
+  for (const [i, node] of flags.entries()) {
+    const p = points[i - first];
+    node.hidden = !p;
+    if (!p) continue;
+    node.style.left = p[0] * 100 + '%';
+    node.style.top = p[1] * 100 + '%';
+  }
+  const west = get<HTMLButtonElement>('.west'),
+    east = get<HTMLButtonElement>('.east');
+  west.hidden = east.hidden = total === 1;
+  west.disabled = mapPage === 0;
+  east.disabled = mapPage === total - 1;
+}
+get('.west').onclick = () => {
+  mapPage--;
+  drawAtlas();
+};
+get('.east').onclick = () => {
+  mapPage++;
+  drawAtlas();
+};
+for (const flag of flags) {
+  const img = flag.querySelector('img')!;
+  img.onerror = () => {
+    img.hidden = true;
+  };
+}
+window.addEventListener('resize', () => {
+  if (panel.open && panel.dataset.view === 'friends') drawAtlas();
+});
 function saveScroll() {
   if (book >= 0 && reader.querySelector('.prose'))
     writeKey('pos:' + books[book].url, String(reader.scrollTop));
@@ -233,18 +285,19 @@ function goToHash(anchor: string) {
   );
   target?.scrollIntoView({ block: 'start' });
 }
-async function read(i: number, fromList: boolean) {
+async function read(i: number) {
   if (!books[i]) return;
   saveScroll();
   book = i;
-  returnToList = fromList;
   const p = books[i],
     id = ++loadId;
-  open('reading', p.cat);
+  open('reading', p.categories[0] || '文章');
   if (!pages) normal.href = p.url;
-  get<HTMLButtonElement>('.older').disabled = i === books.length - 1;
-  get<HTMLButtonElement>('.newer').disabled = i === 0;
-  get('.turn span').textContent = books.length - i + ' / ' + books.length;
+  const pos = matching.indexOf(i);
+  pageIndex = Math.floor(pos / perPage);
+  get<HTMLButtonElement>('.older').disabled = pos === matching.length - 1;
+  get<HTMLButtonElement>('.newer').disabled = pos <= 0;
+  get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
   mark();
   const title = make('h2', p.title);
   title.className = 'headline';
@@ -287,8 +340,8 @@ save.onclick = () => {
   mark();
   if (!writeKey('saved', JSON.stringify([...saved]))) save.textContent = '仅本次有效';
 };
-get('.older').onclick = () => read(book + 1, returnToList);
-get('.newer').onclick = () => read(book - 1, returnToList);
+get('.older').onclick = () => read(matching[matching.indexOf(book) + 1]);
+get('.newer').onclick = () => read(matching[matching.indexOf(book) - 1]);
 get('.close').onclick = () => panel.close();
 back.onclick = () => {
   saveScroll();
@@ -298,7 +351,6 @@ panel.addEventListener('close', () => {
   saveScroll();
   book = -1;
   loadId++;
-  returnToList = false;
   panel.classList.remove('focus');
   if (pages) normal.textContent = '专注阅读';
   slots.forEach((el) => el.classList.remove('lit'));
@@ -313,7 +365,10 @@ reader.addEventListener('click', (e) => {
     goToHash(href.slice(1));
   }
 });
-input.oninput = renderList;
+input.oninput = () => {
+  pageIndex = 0;
+  renderList();
+};
 input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.isComposing) titles.querySelector<HTMLButtonElement>('.item')?.click();
 };
@@ -329,14 +384,13 @@ let clickTimer = 0,
 function act(id: Hit['id'] | string) {
   clearTimeout(clickTimer);
   if (typeof id === 'number') {
-    read(id, false);
-    return;
-  }
-  if (id === 'bindings') {
-    state.named = !state.named;
-    writeKey('bindings', state.named ? '1' : '0');
-    toggle.setAttribute('aria-pressed', String(state.named));
-    hoverAt(undefined, 0, 0);
+    const section = library.bindings[id];
+    if (section)
+      list(
+        'row' + section.row,
+        false,
+        library.all[section.row].findIndex((g) => g.label === section.label),
+      );
     return;
   }
   if (id === 'pot') {
@@ -360,25 +414,43 @@ function act(id: Hit['id'] | string) {
   }
   if (id === 'book') {
     if (reduced.matches || panel.open) {
-      read(0, false);
+      list('book');
       return;
     }
     flight = performance.now();
-    clickTimer = window.setTimeout(() => read(0, false), 330);
+    clickTimer = window.setTimeout(() => list('book'), 330);
     return;
   }
   if (id === 'help') open('tips', "Thous's Craft");
-  else if (id === 'map') open('friends', '友人地图');
-  else list(id === 'quill' ? 'search' : id);
+  else if (id === 'map') {
+    mapPage = 0;
+    open('friends', '友人地图');
+    drawAtlas();
+  } else list(id === 'quill' ? 'search' : id);
 }
 document.addEventListener('click', (e) => {
-  const el = (e.target as Element).closest<HTMLElement>('[data-act],[data-read],[data-cat]');
+  const el = (e.target as Element).closest<HTMLElement>(
+    '[data-act],[data-read],[data-index],[data-group]',
+  );
   if (!el) return;
   if (el.dataset.read !== undefined) {
     categoryScroll = titles.scrollTop;
-    read(Number(el.dataset.read), true);
-  } else if (el.dataset.cat !== undefined) {
-    cat = el.dataset.cat;
+    read(Number(el.dataset.read));
+  } else if (el.dataset.index !== undefined) {
+    selected = -1;
+    pageIndex = 0;
+    screen = 'shelf';
+    input.value = '';
+    filters.hidden = true;
+    chooseIndex(Number(el.dataset.index));
+    renderList();
+  } else if (el.dataset.group !== undefined) {
+    panel.classList.remove('index-open');
+    selected = Number(el.dataset.group);
+    pageIndex = 0;
+    screen = 'shelf';
+    input.value = '';
+    filters.hidden = true;
     renderList();
   } else if (el.dataset.act) act(el.dataset.act);
 });
@@ -390,9 +462,13 @@ function reset() {
   destX = destY = 0;
 }
 document.addEventListener('keydown', (e) => {
+  if (panel.open && panel.dataset.view === 'listing' && document.activeElement !== input) {
+    if (e.key === 'ArrowRight') turnPage(1);
+    if (e.key === 'ArrowLeft') turnPage(-1);
+  }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if ('12345'.includes(e.key)) slots[Number(e.key) - 1]?.click();
-  else if (e.key.toLowerCase() === 't') act('bindings');
+  else if (e.key.toLowerCase() === 't') act('row1');
   else if (e.key === '/') {
     e.preventDefault();
     act('search');
@@ -448,10 +524,10 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
     canvas.style.cursor = id !== undefined ? 'pointer' : limit() ? 'grab' : 'default';
     tooltip.hidden = id === undefined;
     if (typeof id === 'number') {
-      const p = books[id];
+      const section = library.bindings[id];
       tooltip.replaceChildren(
-        make('b', state.named ? p.title : p.display),
-        make('small', p.day + ' · ' + p.cat + ' · ' + p.minutes + ' 分钟'),
+        make('b', section.label),
+        make('small', names[section.row] + ' · ' + section.items.length + ' 篇'),
       );
     } else if (id) tooltip.textContent = labels[id];
   }
@@ -540,7 +616,7 @@ function badges() {
   signs.forEach((sign, row) => {
     const x = shelf.x / ratio + (91.5 - 6) * unit;
     const y = shelf.y / ratio + (112 + row * 61 - 41) * unit;
-    sign.hidden = !state.named || x < 0 || x > innerWidth || y < 0 || y > innerHeight;
+    sign.hidden = x < 0 || x > innerWidth || y < 0 || y > innerHeight;
     if (!sign.hidden) {
       sign.style.width = 61 * unit + 'px';
       sign.style.height = Math.max(24, 12 * unit) + 'px';
