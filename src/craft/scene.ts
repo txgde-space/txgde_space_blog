@@ -1,7 +1,7 @@
 import { drawFrame, drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
-import { drawClock, drawPoppy } from './windowsill.ts';
+import { clockSize, drawClock, drawPoppy } from './windowsill.ts';
 import { localMinute, uptime } from './time.ts';
 import { canopy, crystal, wallLight } from './decor.ts';
 import { drawMagnifier, lensBounds } from './magnifier.ts';
@@ -967,12 +967,12 @@ export class Library {
         this.cache.delete('clock');
         this.clockMinute = minute;
       }
-      const diameter = 50;
+      const { w, h } = clockSize;
       const left = 272,
-        top = 224 - diameter;
-      rect(c, left + 5, 221, diameter - 8, 3, '#210f2470');
-      sprite('clock', 40, 40, (p) => drawClock(p, minute), left, top, 40 / diameter);
-      sill.hit('clock', left - 1, top, diameter + 2, diameter);
+        top = 224 - h;
+      rect(c, left + 5, 221, w - 8, 3, '#210f2470');
+      sprite('clock', w, h, (p) => drawClock(p, minute), left, top);
+      sill.hit('clock', left - 1, top, w + 2, h);
     }
     cat(c, 388, 222, t, pet);
     sill.hit('cat', 361, 166, 69, 58);

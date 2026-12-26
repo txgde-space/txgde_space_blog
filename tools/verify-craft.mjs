@@ -6,7 +6,7 @@ import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
 import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
 import { inscription } from '../src/craft/runes.ts';
-import { drawClock } from '../src/craft/windowsill.ts';
+import { clockSize, drawClock } from '../src/craft/windowsill.ts';
 import { localMinute, uptime } from '../src/craft/time.ts';
 import { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
 import { Library, initial } from '../src/craft/scene.ts';
@@ -19,18 +19,19 @@ import { defineCraftConfig } from '../src/craft/config.ts';
 import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
 // The sun rises on the left, reaches the top at noon and sets on the right.
-const dial = createCanvas(40, 40).getContext('2d');
+assert.ok(clockSize.h > clockSize.w);
+const dial = createCanvas(clockSize.w, clockSize.h).getContext('2d');
 const pixel = (x, y) => Array.from(dial.getImageData(x, y, 1, 1).data);
 assert.equal(localMinute(new Date(2025, 0, 1, 23, 59, 59)), 1439);
 for (const [hour, x, y] of [
-  [6, 12, 20],
-  [12, 20, 12],
-  [18, 28, 20],
-  [0, 20, 28],
+  [6, 12, 25],
+  [12, 20, 13],
+  [18, 28, 25],
+  [0, 20, 37],
 ]) {
   drawClock(dial, localMinute(new Date(2025, 0, 1, hour)));
   const sun = pixel(x, y),
-    moon = pixel(40 - x, 40 - y);
+    moon = pixel(clockSize.w - 1 - x, clockSize.h - 1 - y);
   assert.ok(sun[0] > 240 && sun[0] > sun[2]);
   assert.ok(moon[2] > 240 && moon[2] > moon[0]);
 }

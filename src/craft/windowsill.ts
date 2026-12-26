@@ -37,25 +37,31 @@ const colors: Record<string, string> = {
 const bezel = [
   '.......kkkkkk.......',
   '.....kkwyyyygkk.....',
-  '...kkawyggggyygkk...',
-  '..kawygkkkkkkoyygk..',
-  '..kwykk::::::kkggk..',
+  '....kawyggggyygk....',
+  '...kawygkkkkoyygk...',
+  '..kwyykk::::kkgggk..',
+  '..kwgk::::::::kyok..',
   '.kwyk::::::::::kygk.',
   '.kygk::::::::::kgok.',
+  '.kyk::::::::::::kyk.',
   'kwyk::::::::::::kygk',
   'kygk::::::::::::kgok',
+  'kygk:::::ww:::::kgok',
   'kygk:::::yy:::::kgok',
   'kygk:::::go:::::kgok',
   'kggk::::::::::::kyok',
   'kgok::::::::::::kgok',
+  '.kyk::::::::::::kgk.',
   '.kygk::::::::::kyok.',
   '.kgok::::::::::kgok.',
-  '..kygkk::::::kkgok..',
-  '..kogyokkkkkkgygok..',
-  '...kkogywwyyggokk...',
+  '..kygk::::::::kgok..',
+  '..koygkk::::kkgyok..',
+  '...kogyokkkkgygok...',
+  '....kogywwyyggok....',
   '.....kkogggookk.....',
   '.......kkkkkk.......',
 ];
+export const clockSize = { w: bezel[0].length * 2, h: bezel.length * 2 };
 
 const poppy = [
   '........XXXX........',
@@ -111,21 +117,24 @@ export function drawClock(c: CanvasRenderingContext2D, minute: number) {
   const angle = (minute / 720 - 1) * Math.PI;
   const sin = Math.sin(angle),
     cos = Math.cos(angle);
-  const dx = Math.round(4 * sin),
-    dy = -Math.round(4 * cos);
+  // Move square lights on an ellipse without stretching their pixels.
+  const left = Math.round(8 + 4 * sin),
+    top = Math.round(10.5 - 6 * cos);
   const sun = ['wwww', 'waaw', 'waaw', 'wyyw'];
   const moon = ['miii', 'iimm', 'iiim', 'mimi'];
   const sky = (x: number, y: number) => {
-    const disc = sun[y - dy + 2]?.[x - dx + 2] ?? moon[y + dy + 2]?.[x + dx + 2];
+    const disc = sun[y - top]?.[x - left] ?? moon[y - (21 - top)]?.[x - (16 - left)];
     if (disc) return disc;
-    const height = (x + 0.5) * sin - (y + 0.5) * cos;
-    const east = (x + 0.5) * cos + (y + 0.5) * sin;
+    const u = x - 9.5,
+      v = (y - 12) * (4 / 6);
+    const height = u * sin - v * cos;
+    const east = u * cos + v * sin;
     if (height >= 0) return height < 1 ? 'c' : height < 4 ? 's' : 'd';
     if (Math.round(height) === -3 && Math.abs(Math.round(east)) === 4) return 'm';
     return height > -1.2 ? 'v' : 'n';
   };
   paint(
     c,
-    bezel.map((row, y) => row.replace(/:/g, (_, x) => sky(x - 10, y - 10))),
+    bezel.map((row, y) => row.replace(/:/g, (_, x) => sky(x, y))),
   );
 }
