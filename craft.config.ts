@@ -4,7 +4,7 @@ export default defineCraftConfig({
   site: {
     title: "Thou's Craft",
     url: 'https://blog.txgde.space',
-    description: '在方块书房里翻开 Thou 的技术笔记，按分类找书、收进宝箱，或从地图去朋友家串门。',
+    description: '在方块书房里翻开 Thou 的技术笔记，按分类找书，或从地图去朋友家串门。',
     lang: 'zh-CN',
     favicon: '/cat.svg',
   },
@@ -25,12 +25,12 @@ export default defineCraftConfig({
     links: [{ name: '关于本站', url: '/about/' }],
   },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
-  features: { music: true, clock: true, compass: true, letter: true, chest: true, map: true },
+  features: { music: true, clock: true, compass: true, letter: true, map: true },
   scene: {
     lighting: 'day',
     parallax: true,
-    hotbar: ['shelf', 'archive', 'book', 'map', 'chest', 'compass', 'clock', 'letter', 'music'],
-    pins: ['shelf', 'map', 'chest', 'book'],
+    hotbar: ['shelf', 'archive', 'book', 'map', 'compass', 'clock', 'letter', 'music'],
+    pins: ['shelf', 'map', 'book'],
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。
   music: {

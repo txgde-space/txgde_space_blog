@@ -122,6 +122,9 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             ←
           </button>
           <h1 id="panel-title"></h1>
+          <button class="outline-toggle" aria-expanded="false" aria-controls="chapter-nav" hidden>
+            目录
+          </button>
           <button class="close" aria-label="关闭" title="关闭 · Esc">
             ×
           </button>
@@ -171,15 +174,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           </div>
         </section>
         <section id="reading" hidden>
-          <div class="read-tools">
-            <button class="outline-toggle" aria-expanded="false" aria-controls="chapter-nav" hidden>
-              目录
-            </button>
-            <button class="save" hidden={!enabled.includes('chest')}></button>
-            <a class="original" href={entries[0]?.url ?? '/'}>
-              专注阅读 ↗
-            </a>
-          </div>
           <div class="reading-spread">
             <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录">
               <h2>文章目录</h2>
@@ -187,11 +181,11 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             </nav>
             <article tabindex="0" aria-label="文章正文"></article>
           </div>
-          <div class="turn">
-            <button class="older">← 上一篇</button>
-            <span></span>
-            <button class="newer">下一篇 →</button>
-          </div>
+          <nav class="turn" aria-label="相邻文章">
+            <button class="prev-post">← 上一篇</button>
+            <span aria-live="polite"></span>
+            <button class="next-post">下一篇 →</button>
+          </nav>
         </section>
         <section id="friends" hidden>
           <canvas id="atlas" aria-hidden="true"></canvas>
@@ -307,10 +301,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <span>{hint}</span>
             </button>
           ))}
-          <p>
-            按 / 搜索，Esc 关闭。合上书后按 Esc
-            或点「全景」退回原视角。点灯笼切换昼夜，也可以摸摸窗边的猫。
-          </p>
+          <p>按 / 搜索，Esc 关闭。合上书或地图会自动返回全景。点灯笼切换昼夜，也可以摸摸窗边的猫。</p>
         </section>
       </div>
     </dialog>

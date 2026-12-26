@@ -9,8 +9,8 @@ export function getStaticPaths() {
 const { index } = Astro.props;
 const p = posts[index];
 const { Content } = p;
-const next = posts[index - 1],
-  previous = posts[index + 1];
+const previous = posts[index - 1],
+  next = posts[index + 1];
 const toc = p.headings;
 ---
 
@@ -64,7 +64,7 @@ const toc = p.headings;
       </div>
       <nav class="neighbors" aria-label="相邻文章">
         {previous && (
-          <a href={previous.url}>
+          <a href={previous.url} title={previous.title}>
             <small>
               <ArrowLeft size={14} />
               上一篇
@@ -73,7 +73,7 @@ const toc = p.headings;
           </a>
         )}
         {next && (
-          <a class="newer" href={next.url}>
+          <a class="next-post" href={next.url} title={next.title}>
             <small>
               下一篇
               <ArrowRight size={14} />

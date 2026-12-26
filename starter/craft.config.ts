@@ -16,12 +16,12 @@ export default defineCraftConfig({
   },
   navigation: { rss: '/rss.xml', links: [{ name: '文章目录', url: '/posts/' }] },
   posts: { perPage: 6, shelfSize: 8, historyLimit: 30 },
-  features: { clock: true, letter: true, chest: true, music: true, compass: true, map: true },
+  features: { clock: true, letter: true, music: true, compass: true, map: true },
   scene: {
     lighting: 'auto',
     parallax: true,
-    hotbar: ['shelf', 'archive', 'book', 'map', 'chest', 'compass', 'clock', 'letter', 'music'],
-    pins: ['shelf', 'book', 'map', 'chest'],
+    hotbar: ['shelf', 'archive', 'book', 'map', 'compass', 'clock', 'letter', 'music'],
+    pins: ['shelf', 'book', 'map'],
     labels: { book: '新帖' },
   },
   // 填写可访问的 JSON 歌单接口后显示唱片机。

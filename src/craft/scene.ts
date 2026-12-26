@@ -2,7 +2,7 @@ import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
-import { cameraFor, drawOpening, wallMap, type Opening } from './opening.ts';
+import { cameraFor, drawOpening, wallMap, chartSurface, liftChart, type Opening } from './opening.ts';
 export type Target = Tool | 'lamp' | 'cat' | 'pot' | 'quill';
 export type Binding = { row: number; order: number; label: string };
 export type Hit = { id: Target | number; x: number; y: number; w: number; h: number };
@@ -323,14 +323,13 @@ function wall(c: Ctx) {
   }
   rect(c, -150, 0, 980, 385, '#1c0d2633');
 }
-function framedMap(c: Ctx, chart: HTMLCanvasElement) {
+function framedMap(c: Ctx) {
   const { x, y, w, h } = wallMap;
   rect(c, x - 7, y - 3, w + 16, h + 16, '#1b101e88');
   board(c, x - 5, y - 4, w + 10, h + 10, 3, 25);
   rect(c, x, y, w, h, '#733c2a');
   rect(c, x + 2, y + 2, w - 4, h - 4, '#edbd72');
   rect(c, x + 6, y + 6, w - 12, h - 12, '#af8050');
-  c.drawImage(chart, x + 4, y + 4, w - 8, h - 8);
   for (const b of [y - 5, y + h - 3]) {
     board(c, x - 10, b, w + 20, 9, 4, b);
     for (const l of [x - 7, x + w]) rivet(c, l, b + 3);
@@ -929,6 +928,19 @@ export class Library {
   spines: NonNullable<Opening['spine']>[];
   enabled?: Tool[];
   friendCount: number;
+  verticalMap = false;
+  terrain(page = 0) {
+    const vertical = this.verticalMap;
+    const key = vertical ? 'portrait' : 'landscape';
+    const cached = this.cache.get(key);
+    if (!page && cached) return cached;
+    const limit = vertical ? 2 : 4;
+    const surface = vertical ? this.make(110, 175) : this.make(218, 128);
+    const points = anchors(Math.min(limit, this.friendCount - page * limit), vertical);
+    paintAtlas(surface.getContext('2d')!, points, page);
+    if (!page) this.cache.set(key, surface);
+    return surface;
+  }
   constructor(make: Factory, bindings: Binding[], enabled?: Tool[], friendCount = 2) {
     this.friendCount = friendCount;
     this.enabled = enabled;
@@ -1120,19 +1132,18 @@ export class Library {
       162,
       (p) => {
         p.translate(-465, -39);
-        const terrain = this.make(218, 128);
-        paintAtlas(terrain.getContext('2d')!, anchors(Math.min(4, this.friendCount), false), 0);
-        framedMap(p, terrain);
+        framedMap(p);
       },
       465,
       39,
     );
+    const terrain = this.terrain();
+    chartSurface(c, terrain, wallMap.x + 4, wallMap.y + 4, wallMap.w - 8, wallMap.h - 8);
     if (has('map')) chart.hit('map', wallMap.x - 10, wallMap.y - 5, wallMap.w + 20, wallMap.h + 11);
     const trunk = layer(1.23);
     trunk.box(495, 206, 104, 58, 47, '#321b24', '#86422a');
     for (let i = 0; i < 3; i++) board(c, 482 + 5 * i, 198 + 3 * i, 90, 4, 3, i);
     chestFace(c, 495, 206);
-    if (has('chest')) trunk.hit('chest', 481, 198, 120, 67);
     const sill = layer(1.29);
     sill.box(185, 223, 270, 15, 31, wood[0], wood[4]);
     board(c, 184, 224, 273, 13, 4, 66);
@@ -1258,7 +1269,12 @@ export class Library {
     edge.addColorStop(1, '#0a0614ce');
     c.fillStyle = edge;
     c.fillRect(0, 0, width, height);
-    if (opening && opening.progress < 1 && opening.source !== 'map')
+    if (opening?.source === 'map') {
+      liftChart(c, terrain, opening, s, [
+        originX + (wallMap.x + wallMap.w / 2 - mx * 0.07 * 35) * s,
+        originY + (wallMap.y + wallMap.h / 2 - my * 0.07 * 20) * s,
+      ]);
+    } else if (opening && opening.progress < 1)
       drawOpening(
         c,
         opening,

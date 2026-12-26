@@ -64,7 +64,6 @@ header nav,
 .logo,
 .belt nav,
 .binding,
-.read-tools,
 .turn,
 .tip-row {
   display: flex;
@@ -348,15 +347,36 @@ dialog section {
   overflow: auto;
   overscroll-behavior: contain;
 }
-dialog[data-view='reading']:not(.focus) {
+dialog[data-view='reading'] {
   width: min(95vw, 1360px);
+  max-height: 95dvh;
+}
+dialog[data-view='reading'] .paper {
+  height: min(calc(95dvh - 20px), 1160px);
+  max-height: none;
+}
+dialog[data-view='reading'] .binding {
+  padding: 5px clamp(10px, 1.6vw, 22px);
+  gap: 10px;
+  border-bottom-width: 2px;
+}
+dialog[data-view='reading'] .binding h1 {
+  font-size: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-right: auto;
+}
+dialog[data-view='reading'] .binding button {
+  flex-shrink: 0;
+  margin: 0;
 }
 #reading {
   display: flex;
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  height: min(930px, 83dvh);
+  flex: 1;
   padding: 0;
 }
 dialog button:focus-visible,
@@ -402,7 +422,7 @@ dialog:is([data-view='listing'], [data-view='friends']) .close {
     inset 0 3px #eda757,
     0 3px #422017;
 }
-dialog[data-view='listing'] .binding h1 {
+dialog:is([data-view='listing'], [data-view='friends']) .binding h1 {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
@@ -420,7 +440,7 @@ dialog[data-view='listing'] .paper {
   display: grid;
   grid-template-columns: 36% 64%;
   padding: 0;
-  height: min(640px, 80dvh);
+  height: min(700px, 84dvh);
   background: #ffe9b8;
 }
 .leaf {
@@ -429,7 +449,7 @@ dialog[data-view='listing'] .paper {
   display: flex;
   flex-direction: column;
   position: relative;
-  padding: clamp(16px, 3.8dvh, 36px) clamp(22px, 3.15vw, 42px) 13px;
+  padding: clamp(14px, 3dvh, 28px) clamp(22px, 3.15vw, 42px) 13px;
   background:
     linear-gradient(90deg, #ac602a4d, transparent 6%, transparent 86%, #cb85442b 93%, #86481f75),
     linear-gradient(#e9b67270, transparent 12%, transparent 90%, #d4954d5e);
@@ -546,7 +566,7 @@ article {
   background: #bd8240;
 }
 .chapter-heading {
-  padding: 0 14px 14px;
+  padding: 0 14px 7px;
   border-bottom: 3px double #ab753c;
 }
 .chapter-heading small {
@@ -612,9 +632,7 @@ article {
 .chart-nav button:hover:enabled {
   color: #c4421c;
 }
-.read-tools button,
 .turn button,
-.read-tools a,
 .exchange {
   font-weight: 650;
   padding: 6px 10px;
@@ -624,9 +642,7 @@ article {
   background: #ffecc3;
   box-shadow: 0 2px #b87e3e;
 }
-.read-tools button:hover,
 .turn button:hover:enabled,
-.read-tools a:hover,
 .exchange:hover {
   color: #fff2b3;
   background: #6d3725;
@@ -683,22 +699,40 @@ article {
     margin-block: 4px;
   }
 }
-.read-tools,
 .turn {
   gap: 10px;
   justify-content: space-between;
   flex-shrink: 0;
-}
-.read-tools {
-  padding: 11px clamp(14px, 2.4vw, 36px);
-  border-bottom: 1px solid #c78b4e;
-}
-.read-tools .original {
-  margin-left: auto;
-}
-.turn {
-  padding: 10px clamp(14px, 2.4vw, 36px) 14px;
+  padding: 6px clamp(14px, 2.4vw, 36px) 8px;
   border-top: 1px solid #c78b4e;
+}
+.turn button {
+  position: relative;
+  white-space: nowrap;
+}
+.turn button[data-preview]:is(:hover, :focus-visible)::after {
+  content: attr(data-preview);
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: max-content;
+  max-width: min(68vw, 400px);
+  padding: 7px 11px;
+  border: 2px solid #be8644;
+  box-shadow:
+    0 0 0 2px #34191b,
+    0 4px 0 #35161a55;
+  background: #46251d;
+  color: #ffefba;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.turn .next-post[data-preview]:is(:hover, :focus-visible)::after {
+  left: auto;
+  right: 0;
 }
 .turn button:disabled {
   opacity: 0.4;
@@ -763,31 +797,36 @@ article :not(pre) > code {
   font-size: 0.9em;
   background: #cf854b42;
 }
+/* The canvas already drew the chart at its final size. Only the markers appear here. */
 dialog[data-view='friends'] {
-  width: min(94vw, 1080px, 145dvh);
-  padding: 3px;
-  background: #ae713c;
+  width: var(--chart-width);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+dialog[data-view='friends']::backdrop {
+  background: transparent;
+  backdrop-filter: none;
 }
 dialog[data-view='friends'] .paper {
+  max-height: none;
+  background: none;
+  box-shadow: none;
   border: none;
-}
-dialog[data-view='friends'] .binding h1 {
-  margin: 0 auto;
-  padding: 5px 19px;
-  font-size: clamp(16px, 2.1vw, 22px);
-  background: #74391f;
-  border: 3px solid #46221b;
-  box-shadow:
-    inset 0 3px #bd7436,
-    0 3px #41281a66;
-  letter-spacing: 0.14em;
 }
 #friends {
   padding: 0;
   overflow: hidden;
   position: relative;
   width: 100%;
-  aspect-ratio: 218/128;
+  height: var(--chart-height);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[data-view='friends'].arrived :is(.ports, .chart-nav, .binding, .unmapped) {
+    animation: ink-in 230ms ease-out both;
+  }
 }
 #atlas,
 .ports {
@@ -914,12 +953,6 @@ dialog[data-view='friends'] .binding h1 {
   box-shadow: 0 3px #64351c;
 }
 @media (max-width: 719px) and (orientation: portrait) {
-  dialog[data-view='friends'] {
-    width: min(95vw, 55dvh);
-  }
-  #friends {
-    aspect-ratio: 110/175;
-  }
   .flag {
     bottom: 7cqh;
     width: clamp(32px, 7.5cqh, 56px);
@@ -1014,8 +1047,6 @@ dialog[data-view='friends'] .binding h1 {
   .binding h1 {
     font-size: 19px;
   }
-  .read-tools button,
-  .read-tools a,
   .turn button,
   .exchange {
     font-size: 13px;
@@ -1069,21 +1100,6 @@ dialog[data-view='friends'] .binding h1 {
   dialog[open] {
     animation: none;
   }
-}
-dialog.focus {
-  width: min(1490px, 98vw);
-  max-height: 98dvh;
-}
-dialog.focus .paper {
-  max-height: 94dvh;
-  background: #fff5dd;
-}
-dialog.focus #reading {
-  height: 88dvh;
-}
-dialog.focus article {
-  font-size: 18px;
-  padding-inline: clamp(16px, 4vw, 60px);
 }
 .tool.bindings {
   aspect-ratio: 1.44;
@@ -1467,11 +1483,16 @@ dialog.arrived[open] {
 .chapter-links button:focus-visible {
   outline-offset: -2px;
 }
-.outline-toggle {
+.binding .outline-toggle {
+  width: auto;
+  padding: 0 9px;
+  font-family: inherit;
+  font-size: 14px;
+  white-space: nowrap;
   display: none;
 }
 @media (max-width: 820px) {
-  .outline-toggle {
+  .binding .outline-toggle {
     display: block;
   }
   .chapter-nav {
@@ -1486,15 +1507,11 @@ dialog.arrived[open] {
   .outline-open .chapter-nav {
     display: flex;
   }
-  .read-tools,
   .turn {
     gap: 6px;
-    padding: 9px 10px 11px;
+    padding: 6px 10px 8px;
   }
-  .read-tools button,
-  .read-tools a {
-    white-space: nowrap;
-  }
+
   .reading-spread article {
     padding: 14px 16px 30px;
   }

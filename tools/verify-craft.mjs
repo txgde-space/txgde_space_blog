@@ -243,6 +243,21 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     await flush();
   };
   const items = () => Array.from(document.querySelectorAll('.item'), (b) => Number(b.dataset.read));
+  function checkNeighbors(list, position) {
+    assert.equal($('.headline').textContent, entries[list[position]].title);
+    assert.equal($('.turn span').textContent, position + 1 + ' / ' + list.length);
+    for (const [selector, offset] of [
+      ['.prev-post', -1],
+      ['.next-post', 1],
+    ]) {
+      const target = entries[list[position + offset]];
+      const button = $(selector);
+      assert.equal(button.disabled, !target);
+      assert.equal(button.getAttribute('data-preview'), target?.title ?? null);
+      if (target) assert.ok(button.getAttribute('aria-label').endsWith(target.title));
+      else assert.equal(button.onclick, null);
+    }
+  }
   const byGroup = (label) =>
     [...document.querySelectorAll('.chapters button')].find(
       (b) => b.querySelector('span').textContent === label,
@@ -279,8 +294,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.equal($('.chapter-heading h2').textContent, group.label);
     assert.deepEqual(items(), group.items.slice(0, theme.options.perPage));
     await click('.item');
-    assert.equal($('.headline').textContent, entries[group.items[0]].title);
+    checkNeighbors(group.items, 0);
     assert.ok($('article .prose'));
+    if (group.items.length > 1) {
+      await click('.next-post');
+      checkNeighbors(group.items, 1);
+      await click('.prev-post');
+      checkNeighbors(group.items, 0);
+    }
     await click('.back');
     assert.equal($('.chapter-heading h2').textContent, group.label);
     const pose = shelfPose();
@@ -300,6 +321,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.slot[data-act=book]');
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
   await click('.item');
+  const allPosts = entries.map((_, i) => i);
+  checkNeighbors(allPosts, 0);
   const sections = [...document.querySelectorAll('article .prose :is(h1,h2,h3,h4,h5,h6)')];
   const links = [...document.querySelectorAll('.chapter-links button')];
   assert.ok(sections.length > 1);
@@ -330,8 +353,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(links[1].getAttribute('aria-current'), 'location');
   delete page.clientHeight;
   delete page.scrollHeight;
-  await click('.older');
+  await click('.next-post');
   assert.ok($('.chapter-nav').hidden && $('.outline-toggle').hidden);
+  checkNeighbors(allPosts, 1);
+  for (let i = 2; i < allPosts.length; i++) {
+    await click('.next-post');
+    checkNeighbors(allPosts, i);
+  }
+  for (let i = allPosts.length - 2; i >= 0; i--) {
+    await click('.prev-post');
+    checkNeighbors(allPosts, i);
+  }
   await click('.back');
   const seen = [];
   while (true) {
@@ -349,7 +381,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.prev-page');
   const previous = items();
   await click('.item');
-  await click('.older');
+  await click('.next-post');
   assert.equal($('.headline').textContent, entries[previous[1]].title);
   await click('.back');
   assert.deepEqual(items(), previous);
@@ -370,12 +402,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(items().length, 1);
   await click('.item');
   assert.ok($('article .prose pre'));
-  await click('.save');
-  await click('.close');
-  await click('.slot[data-act=chest]');
-  assert.equal(items().length, 1);
-  await click('.item');
-  assert.ok($('.older').disabled && $('.newer').disabled);
+  checkNeighbors(items(), 0);
+  assert.ok(!$('.save, .original, .read-tools, [data-act=chest]'));
+  assert.ok(!sceneOptions.enabled.includes('chest'));
   await click('.back');
   assert.equal(items().length, 1);
   await click('.close');
@@ -450,9 +479,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     frame(start + 100);
     frame(start + 200);
     frame(start + 300);
+    frame(start + 400);
+    frame(start + 500);
     assert.notDeepEqual(shelfPose(), from);
     assert.notDeepEqual(shelfPose(), initialPose);
-    for (let i = 4; i <= 21; i++) frame(start + i * 100);
+    for (let i = 6; i <= 21; i++) frame(start + i * 100);
     assert.deepEqual(shelfPose(), initialPose);
   }
   checkReturn(4300, deskView);
@@ -481,18 +512,28 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(9810);
   assert.ok(!dlg.open);
   frame(10170);
+  assert.ok(!dlg.open);
+  const lifting = buffer.toBuffer('image/png');
+  frame(10530);
+  assert.ok(!dlg.open);
+  assert.ok(!lifting.equals(buffer.toBuffer('image/png')));
+  frame(10730);
   assert.equal(dlg.dataset.view, 'friends');
+  assert.ok(dlg.open);
+  assert.ok(parseFloat(dlg.style.getPropertyValue('--chart-width')) > 900);
   const mapView = shelfPose();
   assert.notDeepEqual(mapView, initialPose);
   await click('.home-base');
-  checkReturn(10270, mapView);
+  assert.ok($('.room').classList.contains('approaching'));
+  checkReturn(10830, mapView);
+  assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(12470);
+  frame(13030);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, full titles, paging, search, reading, previous/next previews, continuous map zoom, random post, history, profile, opening animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

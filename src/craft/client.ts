@@ -1,10 +1,10 @@
 import { connectOutline } from './outline';
-import { cameraFor, type Opening } from './opening';
+import { cameraFor, chartSize, type Opening } from './opening';
 import type { Theme, Tool } from './config';
 import { attachPlayer } from './player';
 import { Library, initial, type Hit, type Target } from './scene';
 import { catalog, type Entry } from './catalog';
-import { anchors, paintAtlas } from './atlas';
+import { anchors } from './atlas';
 const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -48,9 +48,8 @@ const tooltip = get('.tooltip'),
   titles = get('.titles'),
   reader = get('article'),
   input = get<HTMLInputElement>('.filters input');
-const outline = connectOutline(get('#reading'), reader);
-const save = get<HTMLButtonElement>('.save'),
-  back = get<HTMLButtonElement>('.back'),
+const outline = connectOutline(panel, reader);
+const back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
 const slots = all('.slot'),
   pins = all('.pin');
@@ -63,7 +62,6 @@ const labels: Record<Target, string> = {
   lamp: '切换昼夜',
   map: '友人地图',
   cat: '摸摸猫',
-  chest: '我的收藏',
   pot: '窗台的小花',
   book: '最新文章',
   shelf: '分类书架',
@@ -85,11 +83,6 @@ function writeKey(key: string, value: string) {
     return false;
   }
 }
-let saved = new Set<string>();
-try {
-  saved = new Set(JSON.parse(readKey('saved') || '[]'));
-} catch {}
-
 const storedNight = readKey('night');
 state.night =
   storedNight !== null
@@ -124,22 +117,6 @@ let screen = 'shelf',
 const contents = new Map<number, HTMLElement>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
-const normal = get<HTMLAnchorElement>('.original');
-if (pages) {
-  normal.removeAttribute('href');
-  normal.setAttribute('role', 'button');
-  normal.tabIndex = 0;
-  normal.onclick = () => {
-    panel.classList.toggle('focus');
-    normal.textContent = panel.classList.contains('focus') ? '返回书房' : '专注阅读';
-  };
-  normal.onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      normal.click();
-    }
-  };
-}
 const sections = all('#panel section');
 function open(section: string, title: string) {
   roomUI.classList.add('inspecting');
@@ -183,15 +160,9 @@ function renderList() {
   const group = library.all[indexRow][selected];
   const title =
     group?.label ??
-    (
-      { clock: '阅读足迹', chest: '我的收藏', search: '搜索笔记', archive: '文章归档' } as Record<
-        string,
-        string
-      >
-    )[screen] ??
+    ({ clock: '阅读足迹', search: '搜索笔记', archive: '文章归档' } as Record<string, string>)[screen] ??
     '最新文章';
-  const isChapters =
-    screen === 'clock' || screen === 'chest' || screen === 'search' || screen === 'archive';
+  const isChapters = screen === 'clock' || screen === 'search' || screen === 'archive';
   for (const el of all('.chapters button'))
     el.setAttribute('aria-pressed', String(!isChapters && Number(el.dataset.group) === selected));
   const source =
@@ -200,7 +171,6 @@ function renderList() {
       : (group?.items ?? feed);
   matching = source.filter((i) => {
     const post = books[i];
-    if (screen === 'chest' && !saved.has(post.url)) return false;
     return (
       !query ||
       [post.title, post.description, ...post.categories, ...post.tags]
@@ -227,18 +197,14 @@ function renderList() {
     btn.append(
       make('i', String(pageIndex * perPage + pos + 1).padStart(2, '0')),
       make('b', p.title),
-      make('small', p.day + (has('chest') && saved.has(p.url) ? ' ★' : '')),
+      make('small', p.day),
     );
     titles.append(btn);
   }
   if (!matching.length) {
     const msg = make(
       'div',
-      screen === 'clock'
-        ? '还没有阅读记录。打开文章后会在这里留下足迹。'
-        : screen === 'chest'
-          ? '宝箱还是空的。在文章中点「☆ 收藏」就能放进来。'
-          : '没有匹配的文章。',
+      screen === 'clock' ? '还没有阅读记录。打开文章后会在这里留下足迹。' : '没有匹配的文章。',
     );
     msg.className = 'empty';
     titles.append(msg);
@@ -270,8 +236,6 @@ function list(mode: string, resume = false, selection = -1) {
     input.value = '';
     chooseIndex(mode.startsWith('row') ? Number(mode.slice(3)) : mode === 'archive' ? 2 : 0);
   }
-  panel.classList.remove('focus');
-  if (pages) normal.textContent = '专注阅读';
   filters.hidden = mode !== 'search';
   open('listing', '目录');
   panel.classList.toggle('index-open', !resume && mode.startsWith('row') && selection === -1);
@@ -293,15 +257,18 @@ const atlas = get<HTMLCanvasElement>('#atlas');
 const flags = all('.port');
 let mapPage = 0;
 function drawAtlas() {
-  const vertical = innerWidth < 720 && innerHeight >= innerWidth;
+  const { vertical, width, height } = chartSize(canvas.clientWidth, canvas.clientHeight);
+  panel.style.setProperty('--chart-width', width + 'px');
+  panel.style.setProperty('--chart-height', height + 'px');
   const limit = vertical ? 2 : 4;
   const total = Math.max(1, Math.ceil(flags.length / limit));
   mapPage = clamp(mapPage, 0, total - 1);
   const first = mapPage * limit;
   const points = anchors(Math.min(limit, flags.length - first), vertical);
-  atlas.width = vertical ? 110 : 218;
-  atlas.height = vertical ? 175 : 128;
-  paintAtlas(atlas.getContext('2d')!, points, mapPage);
+  const surface = room.terrain(mapPage);
+  atlas.width = surface.width;
+  atlas.height = surface.height;
+  atlas.getContext('2d')!.drawImage(surface, 0, 0);
   for (const [i, node] of flags.entries()) {
     const p = points[i - first];
     node.hidden = !p;
@@ -331,23 +298,30 @@ for (const flag of [...flags, get('.home-base')]) {
     img.hidden = true;
   };
 }
-window.addEventListener('resize', () => {
-  if (panel.open && panel.dataset.view === 'friends') drawAtlas();
-});
 function saveScroll() {
   if (book >= 0 && reader.querySelector('.prose'))
     writeKey('pos:' + books[book].url, String(reader.scrollTop));
-}
-function mark() {
-  const isSaved = saved.has(books[book].url);
-  save.textContent = isSaved ? '★ 已收藏' : '☆ 收藏';
-  save.setAttribute('aria-pressed', String(isSaved));
 }
 function goToHash(anchor: string) {
   const target = Array.from(reader.querySelectorAll('[id]')).find(
     (el) => el.id === decodeURIComponent(anchor),
   );
   target?.scrollIntoView({ block: 'start' });
+}
+// Resolve the hint and the click from the same position in the active list.
+function linkArticle(selector: string, target: number | undefined) {
+  const button = get<HTMLButtonElement>(selector);
+  button.disabled = target === undefined;
+  if (target === undefined) {
+    button.onclick = null;
+    button.removeAttribute('aria-label');
+    button.removeAttribute('data-preview');
+    return;
+  }
+  const title = books[target].title;
+  button.dataset.preview = title;
+  button.setAttribute('aria-label', button.textContent!.trim() + ' ' + title);
+  button.onclick = () => read(target);
 }
 async function read(i: number) {
   if (!books[i]) return;
@@ -356,13 +330,11 @@ async function read(i: number) {
   const p = books[i],
     id = ++loadId;
   open('reading', p.categories[0] || '文章');
-  if (!pages) normal.href = p.url;
   const pos = matching.indexOf(i);
   pageIndex = Math.floor(pos / perPage);
-  get<HTMLButtonElement>('.older').disabled = pos === matching.length - 1;
-  get<HTMLButtonElement>('.newer').disabled = pos <= 0;
+  linkArticle('.prev-post', matching[pos - 1]);
+  linkArticle('.next-post', matching[pos + 1]);
   get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
-  mark();
   const title = make('h2', p.title);
   title.className = 'headline';
   const meta = make('div', p.day + '　·　' + p.minutes + ' 分钟阅读');
@@ -396,18 +368,15 @@ async function read(i: number) {
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
   } catch {
-    if (id === loadId) status.textContent = '暂时没能加载正文。请点击「专注阅读」打开原文。';
+    if (id !== loadId) return;
+    status.textContent = '暂时没能加载正文。';
+    if (!pages) {
+      const link = make('a', '打开原文');
+      link.setAttribute('href', p.url);
+      status.append(link);
+    }
   }
 }
-save.onclick = () => {
-  const url = books[book].url;
-  if (saved.has(url)) saved.delete(url);
-  else saved.add(url);
-  mark();
-  if (!writeKey('saved', JSON.stringify([...saved]))) save.textContent = '仅本次有效';
-};
-get('.older').onclick = () => read(matching[matching.indexOf(book) + 1]);
-get('.newer').onclick = () => read(matching[matching.indexOf(book) - 1]);
 get('.close').onclick = () => panel.close();
 back.onclick = () => {
   saveScroll();
@@ -416,13 +385,27 @@ back.onclick = () => {
 panel.addEventListener('close', () => {
   if (panel.open) return;
   roomUI.classList.remove('inspecting');
+  if (anchored?.source === 'map' && !reduced.matches) {
+    // Retrace the same camera and crop path, ending at the full room even after a manual pan.
+    flight = {
+      source: 'map',
+      mode: 'map',
+      row: 0,
+      title: anchored.title,
+      selection: -1,
+      returning: true,
+    };
+    roomUI.classList.add('approaching');
+    state.zoom = 1;
+    state.cx = 320;
+    state.cy = 180;
+    state.pan = 0;
+  }
   if (anchored) reset();
   saveScroll();
   outline.clear();
   book = -1;
   loadId++;
-  panel.classList.remove('focus');
-  if (pages) normal.textContent = '专注阅读';
   slots.forEach((el) => el.classList.remove('lit'));
 });
 panel.addEventListener('click', (e) => {
@@ -449,7 +432,12 @@ let destX = 0,
   focusX = 320,
   focusY = 180,
   target: Hit['id'] | undefined;
-type Flight = Omit<Opening, 'ratio' | 'progress'> & { mode: string; selection: number; start?: number };
+type Flight = Omit<Opening, 'ratio' | 'progress'> & {
+  mode: string;
+  selection: number;
+  start?: number;
+  returning?: boolean;
+};
 let flight: Flight | undefined;
 const roomUI = get('.room');
 const overview = get('.overview');
@@ -602,7 +590,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') anchored = undefined;
-  if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
+  if (/^[1-8]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
   else if (e.key.toLowerCase() === 't' && has('shelf')) act('row1');
   else if (e.key === '/') {
     e.preventDefault();
@@ -635,6 +623,8 @@ function size() {
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
+  room.verticalMap = chartSize(w, h).vertical;
+  if (panel.open && panel.dataset.view === 'friends') drawAtlas();
   if (anchored) holdCamera({ ...anchored, ratio });
   else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);
 }
@@ -774,7 +764,7 @@ function badges() {
     }
     const x = (hit.x + hit.w / 2) / ratio,
       y = hit.y / ratio;
-    const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'chest' ? 10 : -4);
+    const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : -4);
     pin.hidden = x < 43 || x > innerWidth - 43 || top < 60 || top > innerHeight - 67 || state.zoom > 1.5;
     if (!pin.hidden)
       pin.style.transform =
@@ -806,15 +796,25 @@ function frame(now: number) {
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
     flight.start ??= now;
-    const duration = flight.source === 'map' ? 580 : flight.source === 'desk' ? 920 : 1210;
-    const progress = slow ? 1 : Math.min(1, (now - flight.start) / duration);
-    const opening = { ...flight, progress, ratio };
-    if (progress < 1) {
-      room.draw(c, state, canvas.width, canvas.height, names, opening);
+    const duration = flight.returning
+      ? 540
+      : flight.source === 'map'
+        ? 1150
+        : flight.source === 'desk'
+          ? 920
+          : 1210;
+    const elapsed = slow ? 1 : Math.min(1, (now - flight.start) / duration);
+    if (elapsed < 1) {
+      const progress = flight.returning ? 1 - elapsed : elapsed;
+      room.draw(c, state, canvas.width, canvas.height, names, { ...flight, progress, ratio });
+      if (flight.returning) badges();
       return;
     }
-    arrive(flight);
-    return;
+    if (!flight.returning) {
+      arrive(flight);
+      return;
+    }
+    stopFlight();
   }
   state.pull += (1 - state.pull) * ease * 1.25;
   room.draw(c, state, canvas.width, canvas.height, names);

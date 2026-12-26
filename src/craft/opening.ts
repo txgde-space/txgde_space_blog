@@ -29,13 +29,52 @@ function patch(c: Ctx, s: Surface, u: number, v: number, w: number, h: number, c
   shape(c, color, s(u, v), s(u + w, v), s(u + w, v + h), s(u, v + h));
 }
 // The miniature, its hit area and camera share the same world coordinates.
-export const wallMap = { x: 505, y: 55, w: 103, h: 96 };
+export const wallMap = { x: 508, y: 66, w: 100, h: 62 };
+
+export function chartSize(width: number, height: number) {
+  const vertical = width < 720 && height >= width;
+  const w = vertical
+    ? Math.min(width * 0.94, height * 0.54)
+    : Math.min(width * 0.91, height * 1.38, 1010);
+  return { vertical, width: w, height: w * (vertical ? 175 / 110 : 128 / 218) };
+}
+
+// Draw from the very same pixels as the wall chart. Unroll the cropped ends on narrow screens.
+export function chartSurface(
+  c: Ctx,
+  terrain: HTMLCanvasElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  const crop = Math.min(terrain.height, (terrain.width * h) / w);
+  c.drawImage(terrain, 0, (terrain.height - crop) / 2, terrain.width, crop, x, y, w, h);
+}
+export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale: number, center: Point) {
+  const t = ease(m.progress, 0.4, 1);
+  if (t === 0) return;
+  const { width, height } = c.canvas;
+  const final = chartSize(width / m.ratio, height / m.ratio);
+  const w = blend((wallMap.w - 8) * scale, final.width * m.ratio, t);
+  const h = blend((wallMap.h - 8) * scale, final.height * m.ratio, t);
+  const x = blend(center[0], width / 2, t) - w / 2;
+  const y = blend(center[1], height / 2, t) - h / 2;
+  c.fillStyle = 'rgba(22,10,24,' + 0.61 * t + ')';
+  c.fillRect(0, 0, width, height);
+  c.save();
+  c.globalAlpha = t;
+  c.fillStyle = '#12081388';
+  c.fillRect(x - 3, y + 6, w + 6, h + 4);
+  c.restore();
+  chartSurface(c, terrain, x, y, w, h);
+}
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
 export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
   const desk = m.source === 'desk';
   const map = m.source === 'map';
-  const t = ease(m.progress, 0, map ? 1 : desk ? 0.55 : 0.32);
+  const t = ease(m.progress, 0, map || desk ? 0.55 : 0.32);
   const targetZoom = map
     ? Math.max(1.12, Math.min(2.25, w / (scale * 175)))
     : desk
@@ -198,7 +237,7 @@ export function drawOpening(
     w = c.canvas.width,
     h = c.canvas.height;
   const pageW = Math.min(w * 0.96, 1060 * m.ratio) - 18 * m.ratio;
-  const pageH = Math.min(h * 0.8, 640 * m.ratio);
+  const pageH = Math.min(h * 0.84, 700 * m.ratio);
   const mobile = w / m.ratio <= 740;
   const settle = ease(t, desk ? 0.59 : 0.73, 1);
   const split = blend(0.5, mobile ? 0.5 : 0.36, settle);

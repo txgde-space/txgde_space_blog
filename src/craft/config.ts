@@ -3,7 +3,6 @@ export const tools = {
   archive: ['归档', '按年份浏览旧文章'],
   book: ['新帖', '翻开最新文章目录'],
   map: ['友链', '去地图上的朋友家'],
-  chest: ['收藏', '查看收藏在本机的文章'],
   compass: ['随机', '用指南针抽一篇文章'],
   clock: ['足迹', '查看最近读过的文章'],
   letter: ['关于', '拆开站长来信，查看联系方式与订阅'],
@@ -83,14 +82,13 @@ export function defineCraftConfig(input: CraftConfig) {
     friends: input.friends ?? [],
     enabled,
     hotbar: select(scene?.hotbar ?? actions),
-    pins: select(scene?.pins ?? ['shelf', 'map', 'chest', 'book']).map((item) => ({
+    pins: select(scene?.pins ?? ['shelf', 'map', 'book']).map((item) => ({
       ...item,
       label:
         scene?.labels?.[item.id] ??
         {
           shelf: '藏书架',
           map: '友人地图',
-          chest: '收藏箱',
           book: '最新文章',
           music: '唱片机',
           compass: '指南针',

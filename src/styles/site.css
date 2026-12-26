@@ -831,7 +831,7 @@ main.wrap:has(> .reading) {
   padding-top: 22px;
   overflow-wrap: anywhere;
 }
-.neighbors a.newer {
+.neighbors a.next-post {
   grid-column: 2;
   text-align: right;
 }
@@ -840,7 +840,7 @@ main.wrap:has(> .reading) {
   color: var(--muted);
   margin-bottom: 5px;
 }
-.neighbors .newer small {
+.neighbors .next-post small {
   justify-content: flex-end;
 }
 @media (max-width: 1050px) {
