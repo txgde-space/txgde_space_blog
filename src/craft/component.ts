@@ -57,6 +57,7 @@ export type Action = {
   tell: (text: string) => void;
   open: () => void;
   list: (mode: string) => void;
+  focus: (cx: number, cy: number, width: number, height: number) => void;
   focusShelf: (row: number | 'all') => void;
   fly: (mode: string, row: number, title: string) => void;
 };

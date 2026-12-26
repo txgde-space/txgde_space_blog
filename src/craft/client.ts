@@ -7,7 +7,6 @@ import { uptime } from './time';
 import { connectOutline } from './outline';
 import {
   paintChartView,
-  cameraFor,
   shelfCamera,
   chartSize,
   closeFlight,
@@ -469,7 +468,7 @@ panel.addEventListener('close', () => {
   if (panel.open) return;
   saveScroll();
   if (anchored && !reduced.matches) {
-    // Retrace the same camera and crop path, ending at the full room even after a manual pan.
+    // The base camera is independent of the animation, including any user zoom or pan.
     flight = closeFlight(anchored, chart?.current() ?? wholeMap);
     if (flight.source === 'desk') {
       showSection('listing');
@@ -477,15 +476,11 @@ panel.addEventListener('close', () => {
       panel.classList.add('desk');
     }
     roomUI.classList.add('approaching');
-    state.zoom = 1;
-    state.cx = 320;
-    state.cy = 180;
-    state.pan = 0;
   }
   if (!flight) panel.classList.remove('desk');
   roomUI.classList.remove('inspecting');
   chart?.release();
-  if (anchored || shelfFocus !== undefined) reset();
+  anchored = undefined;
   outline.clear();
   book = -1;
   loadId++;
@@ -521,38 +516,49 @@ let loading: ReturnType<typeof prepareWorld> | undefined = prepareWorld(roomUI, 
 const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
-let shelfFocus: number | 'all' | undefined;
+type Camera = (unit: number, width: number, height: number) => { zoom: number; cx: number; cy: number };
+let focus: { id: string; camera: Camera; row?: number | 'all' } | undefined;
 const shelfIndex = document.querySelector<HTMLButtonElement>('.shelf-index');
+const panelButtons = all('.room [data-focus-panel]');
 if (shelfIndex)
   shelfIndex.onclick = () => {
-    if (!flight && shelfFocus !== undefined) list('row' + (shelfFocus === 'all' ? 0 : shelfFocus));
+    const row = focus?.row;
+    if (!flight && row !== undefined) list('row' + (row === 'all' ? 0 : row));
+  };
+for (const button of panelButtons)
+  button.onclick = () => {
+    if (!flight && focus && button.dataset.focusPanel === focus.id) showPanel(focus.id);
   };
 
-function leaveShelf() {
-  shelfFocus = undefined;
-  roomUI.classList.remove('browsing-shelf');
+function leaveFocus() {
+  focus = undefined;
+  delete roomUI.dataset.focus;
   if (shelfIndex) shelfIndex.hidden = true;
+  for (const button of panelButtons) button.hidden = true;
 }
-function focusShelf(row: number | 'all') {
-  if (!has('shelf')) {
-    list('archive');
-    return;
-  }
-  shelfFocus = row;
-  roomUI.classList.add('browsing-shelf');
-  if (shelfIndex) {
-    shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
-    shelfIndex.hidden = false;
-  }
-  anchored = undefined;
-  destX = destY = destPan = 0;
-  hoverAt(undefined, 0, 0);
-  tooltip.hidden = toast.hidden = true;
-  if (!canvas.width || !canvas.height) return;
-  const view = shelfCamera(row, scale(), canvas.width, canvas.height);
+function frameFocus() {
+  if (!focus || !canvas.width || !canvas.height) return;
+  const view = focus.camera(scale(), canvas.width, canvas.height);
   z = view.zoom;
   focusX = view.cx;
   focusY = view.cy;
+  const row = focus.row;
+  if (shelfIndex && row !== undefined)
+    shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
+}
+function focusRoom(id: string, camera: Camera, row?: number | 'all') {
+  focus = { id, camera, row };
+  roomUI.dataset.focus = id;
+  if (shelfIndex) shelfIndex.hidden = row === undefined;
+  for (const button of panelButtons) button.hidden = button.dataset.focusPanel !== id;
+  destX = destY = destPan = 0;
+  hoverAt(undefined, 0, 0);
+  tooltip.hidden = toast.hidden = true;
+  frameFocus();
+}
+function focusShelf(row: number | 'all') {
+  if (!has('shelf')) return list('archive');
+  focusRoom('shelf', (unit, w, h) => shelfCamera(row, unit, w, h), row);
 }
 
 // During the last part of a desk zoom, project the real list over the miniature.
@@ -564,13 +570,8 @@ function drawFlight(opening: Opening) {
   }
 }
 function holdCamera(opening: Opening) {
-  leaveShelf();
+  // Library.draw projects the temporary close-up over the room camera.
   anchored = opening;
-  Object.assign(state, cameraFor(state, opening, scale(), canvas.width, canvas.height));
-  z = state.zoom;
-  focusX = state.cx;
-  focusY = state.cy;
-  destX = destY = destPan = 0;
   drawFlight(opening);
   badges();
 }
@@ -649,6 +650,13 @@ for (const id of options.enabled) {
   });
   if (callback) onOpen.set(id, callback);
 }
+function showPanel(id: string) {
+  const section = componentPanels.get(id);
+  if (!section) return;
+  if (id === 'notice') updateUptime();
+  open(section.id, labels[id]);
+  onOpen.get(id)?.();
+}
 function act(id: Hit['id'] | string) {
   if (flight) return;
   if (typeof id === 'number') {
@@ -670,13 +678,7 @@ function act(id: Hit['id'] | string) {
   if (!has(id)) return;
   const item = components[id];
   const label = labels[id];
-  const show = () => {
-    const section = componentPanels.get(id);
-    if (!section) return;
-    if (id === 'notice') updateUptime();
-    open(section.id, label);
-    onOpen.get(id)?.();
-  };
+  const show = () => showPanel(id);
   if (item.activate)
     item.activate({
       id,
@@ -692,7 +694,7 @@ function act(id: Hit['id'] | string) {
         hintMinute = -1;
         applyLighting();
         tooltip.hidden = toast.hidden = true;
-        if (shelfFocus !== undefined) focusShelf(shelfFocus);
+        frameFocus();
       },
       setNight(night) {
         state.night = night;
@@ -701,6 +703,14 @@ function act(id: Hit['id'] | string) {
       },
       list,
       fly,
+      focus(cx, cy, width, height) {
+        const [dx, dy] = options.components[id]?.offset ?? [0, 0];
+        focusRoom(id, (unit, w, h) => ({
+          cx: cx + dx,
+          cy: cy + dy,
+          zoom: Math.min(w / width, h / height) / unit,
+        }));
+      },
       focusShelf,
     });
   else show();
@@ -732,7 +742,7 @@ document.addEventListener('click', (e) => {
   } else if (el.dataset.act) act(el.dataset.act);
 });
 function reset() {
-  leaveShelf();
+  leaveFocus();
   anchored = undefined;
   z = 1;
   focusX = 320;
@@ -753,7 +763,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    leaveShelf();
+    leaveFocus();
     anchored = undefined;
   }
   if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
@@ -808,13 +818,11 @@ function size() {
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();
   }
-  if (shelfFocus !== undefined) {
-    focusShelf(shelfFocus);
-    if (panel.open) {
-      Object.assign(state, { zoom: z, cx: focusX, cy: focusY, pan: 0 });
-      room.draw(c, state, canvas.width, canvas.height, names);
-    }
-  } else if (anchored) holdCamera({ ...anchored, ratio });
+  if (focus) {
+    frameFocus();
+    if (panel.open || flight) Object.assign(state, { zoom: z, cx: focusX, cy: focusY, pan: 0 });
+  }
+  if (anchored) holdCamera({ ...anchored, ratio });
   else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);
 }
 size();
@@ -875,7 +883,7 @@ canvas.onpointermove = (e) => {
   if (pointer.id === e.pointerId && Math.abs(p.x - pointer.origin) > 7 && limit() > 0)
     pointer.drag = true;
   if (pointer.drag && pointer.id === e.pointerId) {
-    leaveShelf();
+    leaveFocus();
     anchored = undefined;
     destPan =
       clamp(pointer.pan + ((pointer.origin - p.x) * ratio) / (scale() * z), -limit(), limit()) -
@@ -883,7 +891,7 @@ canvas.onpointermove = (e) => {
     hoverAt(undefined, 0, 0);
     return;
   }
-  if (options.parallax && shelfFocus === undefined) {
+  if (options.parallax && !focus) {
     destX = (p.x / layoutWidth) * 2 - 1;
     destY = (p.y / layoutHeight) * 2 - 1;
   }
@@ -898,7 +906,7 @@ canvas.onpointerup = (e) => {
     const p = point(e);
     const id = room.pick(p.x * ratio, p.y * ratio);
     if (id !== undefined) act(id);
-    else if (shelfFocus !== undefined || z > 1) reset();
+    else if (focus || z > 1) reset();
   }
   pointer.drag = false;
 };
@@ -917,7 +925,7 @@ canvas.addEventListener(
     if (panel.open || flight) return;
     e.preventDefault();
     const p = point(e);
-    leaveShelf();
+    leaveFocus();
     anchored = undefined;
     const old = z;
     z = clamp(z * Math.exp(-e.deltaY * 0.001), 1, 2.35);
@@ -942,7 +950,7 @@ canvas.addEventListener(
   { passive: false },
 );
 function badges() {
-  overview.hidden = shelfFocus === undefined && !anchored && z === 1 && !destPan;
+  overview.hidden = !!flight || !!anchored || (!focus && z === 1 && !destPan);
   const place = (link: HTMLElement, rect?: { x: number; y: number; w: number; h: number }) => {
     link.hidden =
       !rect ||
@@ -994,19 +1002,34 @@ function badges() {
     }
     const x = (hit.x + hit.w / 2) / ratio,
       y = hit.y / ratio;
-    const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'projects' ? 2 : -4);
+    const active = focus?.id === key;
+    const anchor = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'projects' ? 2 : -4);
+    // A row close-up can crop the top rail. Keep its label reachable as a shortcut to the whole shelf.
+    const rail = key === 'shelf' || key === 'projects';
+    const right = (hit.x + hit.w) / ratio;
+    const beside = active && key === 'shelf' && y < 0 && right + 144 < layoutWidth;
+    pin.classList.toggle('beside', beside);
+    const left = beside ? right + 70 : active ? clamp(x, 62, layoutWidth - 62) : x;
+    const top = beside
+      ? layoutHeight * 0.28
+      : active
+        ? Math.max(layoutWidth < 560 ? 68 : 32, anchor)
+        : rail && layoutHeight <= 520 && anchor >= 12
+          ? Math.max(55, anchor)
+          : anchor;
     pin.hidden =
-      shelfFocus !== undefined ||
       !!flight ||
       !!anchored ||
-      x < 43 ||
-      x > layoutWidth - 43 ||
-      top < (key === 'projects' ? 28 : 60) ||
-      top > layoutHeight - 67 ||
-      state.zoom > 1.5;
+      (!active &&
+        (!!focus ||
+          x < 43 ||
+          x > layoutWidth - 43 ||
+          top < (rail && layoutHeight <= 520 ? 45 : key === 'projects' ? 28 : 60) ||
+          top > layoutHeight - 67 ||
+          state.zoom > 1.5));
     if (!pin.hidden)
       pin.style.transform =
-        'translate(' + Math.round(x) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
+        'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
   }
 }
 let last = -100;

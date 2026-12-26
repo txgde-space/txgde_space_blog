@@ -1,12 +1,15 @@
 import type { CraftComponent } from '../../component';
 import { drawRack, rackHeight, rackLeft, rackTop, drawFrame } from '../../rack';
-import { tile } from '../../timber';
+import { panelRow, tile } from '../../timber';
 
 export default {
   pin: 4,
   label: '项目展示',
   layer: 'rack',
   available: (cfg) => !!(cfg.projects?.items?.length ?? cfg.projects?.github),
+  activate({ focus }) {
+    focus(panelRow.x + 1.5 * tile, rackTop + rackHeight / 2, 218, 132);
+  },
   draw({ c, room, night, hit, sprite }) {
     if (room.projects.length) {
       const left = rackLeft(room.projects.length);

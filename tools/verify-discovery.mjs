@@ -55,6 +55,9 @@ try {
   assert.equal(room.find('.tabs [aria-pressed=true]').dataset.index, '1');
   room.panel.close();
   room.frame();
+  assert.ok(!room.find('.overview').hidden && !room.find('.pin[data-act=shelf]').hidden);
+  room.find('.overview').click();
+  room.frame();
   assert.ok(room.find('.overview').hidden);
   assert.ok(room.find('.pin[data-act=demo-button]') && room.find('header [data-act=demo-button]'));
   room.tap(290, 213);

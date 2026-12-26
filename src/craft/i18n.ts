@@ -73,6 +73,7 @@ const english: Record<string, string> = {
   下一个项目: 'Next project',
   '（新窗口打开）': ' (opens in a new window)',
   项目展示: 'Projects',
+  查看全部项目: 'All projects',
   这里还没有地标: 'No landmarks yet',
   回到书房: 'Return to the study',
   地图缩放: 'Map zoom',

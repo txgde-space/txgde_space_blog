@@ -26,7 +26,7 @@ export type Flight = Omit<Opening, 'ratio' | 'progress'> & {
   selection: number;
   start?: number;
 };
-const durations = { letter: [1080, 720], map: [1150, 540], desk: [920, 630], shelf: [1210, 850] };
+const durations = { letter: [1080, 720], map: [1150, 540], desk: [920, 1050], shelf: [1210, 850] };
 export function flightFrame(flight: Flight, now: number, ratio: number): Opening | undefined {
   flight.start ??= now;
   const elapsed = (now - flight.start) / durations[flight.source][flight.returning ? 1 : 0];

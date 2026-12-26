@@ -510,7 +510,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   });
   canvas.setPointerCapture = () => {};
   let raf;
-  const frame = (t) => raf(t + 1300);
+  let timeOffset = 1300;
+  const frame = (t) => raf(t + timeOffset);
   const storage = new Map();
   const previousView = sceneOptions.windows[0];
   const session = new Map([['craft:window:/', previousView]]);
@@ -688,6 +689,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(projectPin.textContent.trim(), '项目展示');
   assert.match(projectPin.style.transform, /translate/);
   await click('.pin[data-act=projects]');
+  frame((now += 48));
+  assert.equal(shell.dataset.focus, 'projects');
+  assert.ok(!dlg.open && !projectPin.hidden && !$('.overview').hidden);
+  const detail = $('[data-focus-panel=projects]');
+  assert.ok(!detail.hidden && !$('.rack-next').hidden);
+  const rackPose = () => frames.map((a) => a.style.transform);
+  const focusedRack = rackPose();
+  const middle = frames[1];
+  const [x, y] = middle.style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
+  assert.ok(Math.abs(x + parseFloat(middle.style.width) / 2 - 640) < 1 && y > 0);
+  await click('[data-focus-panel=projects]');
   assert.equal(dlg.dataset.view, 'projects');
   assert.equal($('#panel-title').textContent, '项目展示');
   assert.deepEqual(
@@ -695,11 +707,20 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     frames.map((a) => a.href),
   );
   await click('.close');
+  frame((now += 48));
+  assert.deepEqual(rackPose(), focusedRack);
+  assert.ok(!detail.hidden);
+  await click('.overview');
   checkOverview();
+  assert.ok(detail.hidden);
   assert.equal(names.length, 3);
   function checkShelf(row, width = 1280) {
     assert.ok(!dlg.open && !shell.classList.contains('approaching'));
-    assert.ok(shell.classList.contains('browsing-shelf') && pinsHidden());
+    assert.equal(shell.dataset.focus, 'shelf');
+    assert.deepEqual(
+      pins.filter((p) => !p.hidden).map((p) => p.dataset.act),
+      ['shelf'],
+    );
     assert.ok(!$('.overview').hidden && !$('.shelf-index').hidden);
     const sign = document.querySelectorAll('.shelf-signs button')[row === 'all' ? 1 : row];
     assert.ok(!sign.hidden);
@@ -730,7 +751,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     for (const { label, items } of groups)
       assert.equal(byGroup(label).querySelector('b').textContent, String(items.length));
     await click('.close');
+    frame((now += 48));
+    checkShelf(row);
   }
+  await click('.pin[data-act=shelf]');
+  frame((now += 48));
+  checkShelf('all');
+  await click('.overview');
   checkOverview();
   room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
   await useProp('archive');
@@ -755,6 +782,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(dlg.open);
   assert.equal($('.chapter-heading h2').textContent, library.bindings[slot.id].label);
   await click('.close');
+  frame((now += 48));
+  checkShelf(1, layoutWidth);
+  await click('.overview');
   layoutWidth = 1280;
   resize.forEach((handler) => handler());
   checkOverview();
@@ -1055,12 +1085,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.ok(pinsHidden());
     assert.notDeepEqual(shelfPose(), from);
     assert.notDeepEqual(shelfPose(), initialPose);
-    for (let i = 6; i <= 21; i++) frame(start + i * 100);
+    for (let i = Math.ceil(duration / 100); i <= 21; i++) frame(start + i * 100);
     assert.ok(!pinsHidden());
     assert.deepEqual(shelfPose(), initialPose);
   }
   assert.ok($('.room').classList.contains('approaching'));
-  checkReturn(4300, deskView, 630);
+  checkReturn(4300, deskView, 1050);
   assert.ok(!$('.room').classList.contains('approaching'));
   const first = room.hits.find((h) => h.id === 0);
   const ev = { clientX: first.x + first.w / 2, clientY: first.y + first.h / 2, pointerId: 7, button: 0 };
@@ -1096,10 +1126,28 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.notDeepEqual(shelfPose(), initialPose);
   assert.ok(!dlg.open && !shell.classList.contains('approaching'));
   for (let t = 8950; t <= 10150; t += 50) frame(t);
+  const beforeReading = checkShelf(1);
+  const tapFocused = {
+    ...spineTap,
+    clientX: beforeReading.x + (slot.x + slot.w / 2 - 91.5) * beforeReading.unit,
+    clientY: beforeReading.y + (slot.y + slot.h / 2 - 173) * beforeReading.unit,
+  };
+  canvas.onpointerdown(tapFocused);
+  canvas.onpointerup(tapFocused);
+  frame(10200);
+  frame(11450);
+  assert.ok(dlg.open && pinsHidden());
+  await click('.item');
+  await click('.close');
+  frame(11500);
+  frame(11900);
+  assert.ok(pinsHidden());
+  frame(12400);
   checkShelf(1);
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
-  for (let t = 10200; t <= 11400; t += 50) frame(t);
+  for (let t = 12450; t <= 13650; t += 50) frame(t);
   assert.ok(!dlg.open && $('.shelf-index').hidden);
+  timeOffset += 2250;
   const roundedPose = (poses) =>
     poses.map((pose) => pose.replace(/-?[\d.]+(?=px)/g, (n) => Math.round(n)));
   assert.deepEqual(roundedPose(shelfPose()), roundedPose(initialPose));
@@ -1147,16 +1195,18 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(16400);
   assert.ok(pinsHidden());
   frame(16800);
+  assert.ok(dlg.inert && pinsHidden());
+  frame(17160);
   assert.ok(!dlg.inert && !pinsHidden() && !dlg.classList.contains('desk'));
   reduced = true;
   await click('.tool[data-act=lamp]');
   assert.ok(!document.documentElement.classList.contains('night'));
-  frame(16900);
+  frame(17200);
   reduced = false;
   await click('.rack-next');
-  frame(17000);
+  frame(17300);
   assert.equal(visibleProjects().length, 0);
-  for (const time of [17100, 17200, 17300, 17400]) frame(time);
+  for (const time of [17400, 17500, 17600, 17700]) frame(time);
   assert.deepEqual(visibleProjects(), [1, 2, 3]);
   await useProp('letter');
   frame(18000);

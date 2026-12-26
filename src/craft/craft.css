@@ -265,6 +265,10 @@ header nav {
   background: #ffcc60;
   border: 2px solid #2a1614;
 }
+.pin.beside::after {
+  left: -7px;
+  bottom: calc(50% - 6px);
+}
 .belt {
   position: absolute;
   bottom: max(1.9cqh, var(--safe-bottom, env(safe-area-inset-bottom)));
@@ -1202,16 +1206,16 @@ dialog.arrived::backdrop {
   opacity: 0;
   visibility: hidden;
 }
-.room.browsing-shelf .belt {
+.room[data-focus] .belt {
   visibility: hidden;
 }
-.tool.shelf-index {
+.tool.focus-index {
   right: max(2%, 12px);
 }
 .tool.overview {
   left: max(2%, 12px);
 }
-.tool:is(.overview, .shelf-index) {
+.tool:is(.overview, .focus-index) {
   position: absolute;
   z-index: 2;
   bottom: max(18px, var(--safe-bottom, env(safe-area-inset-bottom)));
@@ -1222,11 +1226,11 @@ dialog.arrived::backdrop {
   font-size: 14px;
   font-weight: 700;
 }
-.tool:is(.overview, .shelf-index):active {
+.tool:is(.overview, .focus-index):active {
   top: auto;
 }
 @container craft (max-width: 960px) {
-  .room:not(.browsing-shelf) .tool.overview {
+  .room:not([data-focus]) .tool.overview {
     bottom: calc(max(1.9cqh, var(--safe-bottom, env(safe-area-inset-bottom))) + 78px);
   }
 }

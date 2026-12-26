@@ -67,7 +67,8 @@ How interactions work in the room:
 
 - Clicking the open desk book flips to the latest posts list. Clicking the bookcase header focuses the whole shelf; clicking row signs or the bottom drawer focuses categories, popular tags, or years. Clicking a specific spine pulls out that book, and the bottom-right button opens the complete index across all tags.
 - Click the desk magnifier or press `/` to search (`features.search: false` disables both). The reader sidebar builds a table of contents from Markdown `h1`–`h6` headings (if a post has no headings, the article body expands to full width) and includes previous/next post links with title previews on hover.
-- Reading a book or opening the map zooms the camera in; close the panel, click the overview button, or press `Esc` to zoom back out. Drag the friend map to pan, and pinch or hold `Ctrl` + scroll wheel to zoom. If `prefers-reduced-motion` is enabled on the visitor's OS, page flips and camera moves jump straight to the target state.
+- The bookshelf label stays visible when focusing a row. Click it to see the whole shelf. Select **Projects** to center the rack, open individual links from the frames or choose **All projects** for the list.
+- Closing a panel returns to the previous view, including manual zoom. Choose **Room** or press `Esc` with the panel closed to reset. The desk book opens directly and closes with a slower page turn. Drag the friend map to pan, and pinch or hold `Ctrl` + scroll wheel to zoom. If `prefers-reduced-motion` is enabled on the visitor's OS, page flips and camera moves jump straight to the target state.
 - Day/night preference, scroll position per post, and reading history live in `localStorage`. History can be cleared from the windowsill clock panel.
 
 ## Built-in Components & Positioning
