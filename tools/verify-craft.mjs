@@ -6,7 +6,8 @@ import { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
 import { RackScroll } from '../src/craft/carousel.ts';
 import { resolveProjects } from '../src/craft/projects.ts';
 import { inscription } from '../src/craft/runes.ts';
-import { handAngles, uptime } from '../src/craft/time.ts';
+import { drawClock } from '../src/craft/windowsill.ts';
+import { localMinute, uptime } from '../src/craft/time.ts';
 import { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
 import { Library, initial } from '../src/craft/scene.ts';
 import { parseHTML, DOMParser } from 'linkedom';
@@ -17,14 +18,22 @@ import theme from '../craft.config.ts';
 import { defineCraftConfig } from '../src/craft/config.ts';
 import { normalizeFriends, normalizePost } from '../src/craft/content.ts';
 const site = { title: 'Lake', url: 'https://example.org' };
-assert.deepEqual(handAngles(new Date(2025, 0, 1, 15, 0, 0)), {
-  hour: 0,
-  minute: -Math.PI / 2,
-  second: -Math.PI / 2,
-});
-const hands = handAngles(new Date(2025, 0, 1, 12, 30, 15));
-assert.equal(hands.second, 0);
-assert.ok(hands.minute > Math.PI / 2 && hands.hour > -Math.PI / 2);
+// The sun rises on the left, reaches the top at noon and sets on the right.
+const dial = createCanvas(40, 40).getContext('2d');
+const pixel = (x, y) => Array.from(dial.getImageData(x, y, 1, 1).data);
+assert.equal(localMinute(new Date(2025, 0, 1, 23, 59, 59)), 1439);
+for (const [hour, x, y] of [
+  [6, 12, 20],
+  [12, 20, 12],
+  [18, 28, 20],
+  [0, 20, 28],
+]) {
+  drawClock(dial, localMinute(new Date(2025, 0, 1, hour)));
+  const sun = pixel(x, y),
+    moon = pixel(40 - x, 40 - y);
+  assert.ok(sun[0] > 240 && sun[0] > sun[2]);
+  assert.ok(moon[2] > 240 && moon[2] > moon[0]);
+}
 const since = Date.parse('2021-10-17T11:45:14+08:00');
 assert.deepEqual(uptime(since, since - 1), { days: 0, clock: '00:00:00' });
 assert.deepEqual(uptime(since, since + 86399999), { days: 0, clock: '23:59:59' });
@@ -325,7 +334,7 @@ for (const [w, h] of [
       sceneOptions.enabled.includes('music'),
     );
     assert.ok(!room.hits.some((h) => h.id === 'lamp' || h.id === 'quill'));
-    for (const id of ['letter', 'compass', 'clock', 'search', 'notice']) {
+    for (const id of ['letter', 'compass', 'clock', 'pot', 'search', 'notice']) {
       const h = room.hits.find((h) => h.id === id);
       assert.equal(room.pick(h.x + h.w / 2, h.y + h.h / 2), id);
     }
@@ -704,6 +713,16 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const randomTitle = $('.headline').textContent;
   await click('.close');
   checkOverview();
+  const clock = room.hits.find((h) => h.id === 'clock');
+  canvas.onpointermove({
+    pointerType: 'mouse',
+    pointerId: 1,
+    clientX: clock.x + clock.w / 2,
+    clientY: clock.y + clock.h / 2,
+  });
+  assert.equal($('.tooltip b').textContent, '阅读足迹');
+  assert.match($('.tooltip small').textContent, /^本地时间 [0-2]\d:[0-5]\d$/);
+  canvas.onpointerleave();
   await useProp('clock');
   assert.equal($('.item b').textContent, randomTitle);
   await click('.clear-history');

@@ -1,10 +1,5 @@
-// Angles in radians, clockwise from the positive x axis. Never accumulate frame time.
-export function handAngles(local: Date) {
-  const seconds = local.getSeconds();
-  const minutes = local.getMinutes() + seconds / 60;
-  const hours = (local.getHours() % 12) + minutes / 60;
-  const angle = (fraction: number) => (fraction - 0.25) * 2 * Math.PI;
-  return { hour: angle(hours / 12), minute: angle(minutes / 60), second: angle(seconds / 60) };
+export function localMinute(local: Date) {
+  return local.getHours() * 60 + local.getMinutes();
 }
 export function uptime(start: number, now: number) {
   const elapsed = Math.max(0, Math.floor((now - start) / 1000));

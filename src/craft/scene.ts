@@ -1,7 +1,8 @@
 import { drawFrame, drawRack, rackHeight, rackLeft, rackTop, type Frame } from './rack.ts';
 import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { timberWall, noticeSign, panelRow, tile } from './timber.ts';
-import { handAngles, uptime } from './time.ts';
+import { drawClock, drawPoppy } from './windowsill.ts';
+import { localMinute, uptime } from './time.ts';
 import { canopy, crystal, wallLight } from './decor.ts';
 import { drawMagnifier, lensBounds } from './magnifier.ts';
 import { anchors, paintAtlas } from './atlas.ts';
@@ -440,27 +441,6 @@ function lantern(c: Ctx, x: number, y: number, lit: boolean) {
   rect(c, x - 4, y - 5, 8, 12, '#ffef91');
   rect(c, x - 2, y - 9, 4, 14, '#fff9c7');
 }
-function pot(c: Ctx, x: number, y: number) {
-  rect(c, x - 15, y - 20, 30, 20, '#562329');
-  rect(c, x - 13, y - 19, 26, 17, '#9a382b');
-  rect(c, x - 11, y - 16, 18, 14, '#c15234');
-  rect(c, x - 17, y - 22, 34, 7, '#652a27');
-  rect(c, x - 16, y - 21, 31, 4, '#d47142');
-  rect(c, x - 14, y - 21, 23, 1, '#ffab5e');
-  for (let j = 0; j < 3; j++) {
-    const h = [43, 55, 47][j],
-      s = x + j * 10 - 11;
-    rect(c, s, y - h, 3, h - 23, '#38542d');
-    rect(c, s + 1, y - h, 1, h - 22, '#b2c746');
-    rect(c, s - 6, y - h + 13, 7, 4, '#71882e');
-    rect(c, s + 3, y - h + 9, 6, 5, '#8bb53a');
-    rect(c, s - 6, y - h, 14, 6, '#881e25');
-    rect(c, s - 3, y - h - 4, 8, 13, '#f64629');
-    rect(c, s - 6, y - h, 14, 4, '#ff5728');
-    rect(c, s - 4, y - h - 2, 4, 3, '#ff9074');
-    rect(c, s - 1, y - h + 1, 4, 3, '#ffda58');
-  }
-}
 function cat(c: Ctx, x: number, y: number, t: number, pet: number) {
   const black = '#1b1726',
     light = '#433648',
@@ -643,35 +623,6 @@ function phonograph(c: Ctx, t: number, playing: boolean) {
     c.globalAlpha = 1;
   }
 }
-function timepiece(c: Ctx, now: Date) {
-  const x = 292,
-    y = 204;
-  rect(c, x - 20, y + 15, 40, 4, dark);
-  rect(c, x - 18, y + 14, 36, 3, wood[5]);
-  rect(c, x - 16, y, 32, 15, wood[1]);
-  oval(c, x, y, 17, 17, dark);
-  oval(c, x, y, 15, 15, wood[4]);
-  oval(c, x, y, 13, 13, gold[4]);
-  oval(c, x, y, 12, 12, '#f7dea2');
-  for (let i = 0; i < 12; i++)
-    rect(
-      c,
-      x + Math.round(10 * Math.cos((i * Math.PI) / 6)),
-      y + Math.round(10 * Math.sin((i * Math.PI) / 6)),
-      1,
-      2,
-      wood[2],
-    );
-  const { hour, minute, second } = handAngles(now);
-  for (const [angle, length, thickness, color] of [
-    [hour, 6, 2, dark],
-    [minute, 9, 1.5, dark],
-    [second, 10, 1, '#bb3331'],
-  ] as const) {
-    pixelLine(c, x, y, x + length * Math.cos(angle), y + length * Math.sin(angle), thickness, color);
-  }
-  rect(c, x - 1, y - 1, 3, 3, gold[2]);
-}
 function letter(c: Ctx) {
   const corners: XY[] = [
     [511, 293],
@@ -773,6 +724,7 @@ export class Library {
   make: Factory;
   hits: Hit[] = [];
   count: number;
+  private clockMinute = -1;
   private cache = new Map<string, HTMLCanvasElement>();
   bindings: Binding[];
   rows: number[][];
@@ -1006,12 +958,18 @@ export class Library {
     sill.box(185, 223, 270, 15, 31, wood[0], wood[4]);
     board(c, 184, 224, 273, 13, 4, 66);
     for (const x of [189, 451]) rivet(c, x, 229);
-    pot(c, 245, 224);
-    sill.hit('pot', 222, 163, 44, 63);
+    sprite('poppy', 40, 64, drawPoppy, 225, 160);
+    sill.hit('pot', 223, 160, 44, 64);
     const now = new Date();
     if (has('clock')) {
-      timepiece(c, now);
-      sill.hit('clock', 271, 185, 42, 39);
+      const minute = localMinute(now);
+      if (this.clockMinute !== minute) {
+        this.cache.delete('clock');
+        this.clockMinute = minute;
+      }
+      rect(c, 276, 221, 34, 3, '#210f2470');
+      sprite('clock', 40, 40, (p) => drawClock(p, minute), 272, 184);
+      sill.hit('clock', 271, 184, 42, 40);
     }
     cat(c, 388, 222, t, pet);
     sill.hit('cat', 361, 166, 69, 58);

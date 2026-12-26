@@ -679,6 +679,14 @@ const pointer = { x: 0, y: 0, origin: 0, pan: 0, id: -1, drag: false };
 function point(e: PointerEvent | WheelEvent) {
   return { x: e.clientX * ratio, y: e.clientY * ratio };
 }
+const clockHint = make('small');
+let hintMinute = -1;
+function updateClockHint() {
+  const minute = Math.floor(Date.now() / 60000);
+  if (minute === hintMinute) return;
+  hintMinute = minute;
+  clockHint.textContent = '本地时间 ' + new Date().toTimeString().slice(0, 5);
+}
 function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
   if (id !== target) {
     target = id;
@@ -694,6 +702,9 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
         make('b', section.label),
         make('small', names[section.row] + ' · ' + section.items.length + ' 篇'),
       );
+    } else if (id === 'clock') {
+      updateClockHint();
+      tooltip.replaceChildren(make('b', labels.clock), clockHint);
     } else if (id) tooltip.textContent = labels[id];
   }
   if (!tooltip.hidden) {
@@ -885,6 +896,7 @@ function frame(now: number) {
     }
     stopFlight();
   }
+  if (target === 'clock' && !tooltip.hidden) updateClockHint();
   const pauseRack =
     overRack ||
     !!(document.activeElement && rack?.contains(document.activeElement)) ||
