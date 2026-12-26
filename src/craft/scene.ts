@@ -372,11 +372,11 @@ export class Library {
       c.save();
       layer(0.99);
       c.beginPath();
-      c.rect(-185, -96, 1030, 560);
+      c.rect(-320, -160, 1165, 680);
       c.rect(190, 37, 263, 185);
       c.clip('evenodd');
       c.fillStyle = '#10163c8c';
-      c.fillRect(-185, -96, 1030, 560);
+      c.fillRect(-320, -160, 1165, 680);
       c.restore();
       light(c, 342, 141, 135, '#4c91d532');
     } else {

@@ -1166,9 +1166,18 @@ dialog.arrived::backdrop {
   opacity: 0;
   visibility: hidden;
 }
+.room.browsing-shelf .belt {
+  visibility: hidden;
+}
+.tool.shelf-index {
+  right: max(2%, 12px);
+}
 .tool.overview {
+  left: max(2%, 12px);
+}
+.tool:is(.overview, .shelf-index) {
   position: absolute;
-  left: 2%;
+  z-index: 2;
   bottom: max(18px, env(safe-area-inset-bottom));
   width: auto;
   aspect-ratio: auto;
@@ -1177,10 +1186,12 @@ dialog.arrived::backdrop {
   font-size: 14px;
   font-weight: 700;
 }
+.tool:is(.overview, .shelf-index):active {
+  top: auto;
+}
 @media (max-width: 960px) {
-  .tool.overview {
+  .room:not(.browsing-shelf) .tool.overview {
     bottom: calc(max(1.9vh, env(safe-area-inset-bottom)) + 78px);
-    left: 12px;
   }
 }
 

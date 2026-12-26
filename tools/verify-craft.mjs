@@ -670,14 +670,65 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.close');
   checkOverview();
   assert.equal(names.length, 3);
+  function checkShelf(row, width = 1280) {
+    assert.ok(!dlg.open && !shell.classList.contains('approaching'));
+    assert.ok(shell.classList.contains('browsing-shelf') && pinsHidden());
+    assert.ok(!$('.overview').hidden && !$('.shelf-index').hidden);
+    const sign = document.querySelectorAll('.shelf-signs button')[row === 'all' ? 1 : row];
+    assert.ok(!sign.hidden);
+    const [x, y] = sign.style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
+    const unit = parseFloat(sign.style.width) / 61;
+    assert.ok(Math.abs(x - width / 2) < 1);
+    // The middle plaque sits 20 units below the case centre. Each row has 24 units below its centre.
+    assert.ok(Math.abs(y - 360 - (row === 'all' ? 20 : 24) * unit) < 1);
+    if (row === 'all') {
+      assert.ok(shelfPose().every((p) => p !== 'offscreen'));
+      assert.ok(223 * unit < 720 && 177 * unit < width);
+    } else assert.ok(138 * unit < width);
+    return { x, y, unit };
+  }
+  await click('.pin[data-act=shelf]');
+  frame((now += 48));
+  checkShelf('all');
+  await click('.overview');
+  checkOverview();
   for (const [row, groups] of library.all.entries()) {
     await click('.shelf-signs [data-act=row' + row + ']');
+    frame((now += 48));
+    checkShelf(row);
+    await click('.shelf-index');
+    assert.ok(dlg.open);
     assert.equal($('.tabs [aria-pressed=true]').dataset.index, String(row));
     assert.equal(document.querySelectorAll('.chapters button').length, groups.length + 1);
     for (const { label, items } of groups)
       assert.equal(byGroup(label).querySelector('b').textContent, String(items.length));
     await click('.close');
   }
+  checkOverview();
+  room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
+  await useProp('archive');
+  frame((now += 48));
+  checkShelf(2);
+  await click('.shelf-signs [data-act=row1]');
+  frame((now += 48));
+  checkShelf(1);
+  layoutWidth = 360;
+  resize.forEach((handler) => handler());
+  frame((now += 48));
+  const focused = checkShelf(1, layoutWidth);
+  const slot = room.spines.find((s) => library.bindings[s.id].row === 1);
+  const spineTap = {
+    clientX: focused.x + (slot.x + slot.w / 2 - 91.5) * focused.unit,
+    clientY: focused.y + (slot.y + slot.h / 2 - 173) * focused.unit,
+    button: 0, pointerId: 8,
+  };
+  canvas.onpointerdown(spineTap);
+  canvas.onpointerup(spineTap);
+  assert.ok(dlg.open);
+  assert.equal($('.chapter-heading h2').textContent, library.bindings[slot.id].label);
+  await click('.close');
+  layoutWidth = 1280;
+  resize.forEach((handler) => handler());
   checkOverview();
   room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
   for (const hit of room.hits.filter((h) => typeof h.id === 'number')) {
@@ -1014,12 +1065,15 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
   await click('.shelf-signs [data-act=row1]');
   frame(8900);
-  frame(9440);
-  frame(10150);
-  assert.equal($('.tabs [aria-pressed=true]').dataset.index, '1');
-  await click('.close');
-  frame(10200);
-  frame(11100);
+  assert.notDeepEqual(shelfPose(), initialPose);
+  assert.ok(!dlg.open && !shell.classList.contains('approaching'));
+  for (let t = 8950; t <= 10150; t += 50) frame(t);
+  checkShelf(1);
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  for (let t = 10200; t <= 11400; t += 50) frame(t);
+  assert.ok(!dlg.open && $('.shelf-index').hidden);
+  const roundedPose = (poses) => poses.map((pose) => pose.replace(/-?[\d.]+(?=px)/g, (n) => Math.round(n)));
+  assert.deepEqual(roundedPose(shelfPose()), roundedPose(initialPose));
   await useProp('map');
   frame(11530);
   frame(11810);
@@ -1095,6 +1149,6 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, window selection and switching, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
+    'spines, shelf and row focus, portrait book selection, full index, window selection and switching, world generation, first-frame positions, full titles, paging, search, reading, previous/next previews, map fit, pinch, pan, Ctrl+wheel, letter animation, compass profile, history, local clock, site notice, profile, five-page turn, GitHub carousel, project pin and full list, day/night zoom, hidden pins during camera return, opening and closing animations, spine targeting, automatic camera return, Markdown outline and light tests passed.',
   );
 }

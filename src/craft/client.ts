@@ -6,6 +6,7 @@ import { connectOutline } from './outline';
 import {
   paintChartView,
   cameraFor,
+  shelfCamera,
   chartSize,
   closeFlight,
   flightFrame,
@@ -457,7 +458,7 @@ panel.addEventListener('close', () => {
   if (!flight) panel.classList.remove('desk');
   roomUI.classList.remove('inspecting');
   chart?.release();
-  if (anchored) reset();
+  if (anchored || shelfFocus !== undefined) reset();
   outline.clear();
   book = -1;
   loadId++;
@@ -493,6 +494,39 @@ let loading: ReturnType<typeof prepareWorld> | undefined = prepareWorld(roomUI, 
 const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
+let shelfFocus: number | 'all' | undefined;
+const shelfIndex = document.querySelector<HTMLButtonElement>('.shelf-index');
+if (shelfIndex) shelfIndex.onclick = () => {
+  if (!flight && shelfFocus !== undefined) list('row' + (shelfFocus === 'all' ? 0 : shelfFocus));
+};
+
+function leaveShelf() {
+  shelfFocus = undefined;
+  roomUI.classList.remove('browsing-shelf');
+  if (shelfIndex) shelfIndex.hidden = true;
+}
+function focusShelf(row: number | 'all') {
+  if (!has('shelf')) {
+    list('archive');
+    return;
+  }
+  shelfFocus = row;
+  roomUI.classList.add('browsing-shelf');
+  if (shelfIndex) {
+    shelfIndex.textContent = row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row];
+    shelfIndex.hidden = false;
+  }
+  anchored = undefined;
+  destX = destY = destPan = 0;
+  hoverAt(undefined, 0, 0);
+  tooltip.hidden = toast.hidden = true;
+  if (!canvas.width || !canvas.height) return;
+  const view = shelfCamera(row, scale(), canvas.width, canvas.height);
+  z = view.zoom;
+  focusX = view.cx;
+  focusY = view.cy;
+}
+
 // During the last part of a desk zoom, project the real list over the miniature.
 function drawFlight(opening: Opening) {
   room.draw(c, state, canvas.width, canvas.height, names, opening);
@@ -502,6 +536,7 @@ function drawFlight(opening: Opening) {
   }
 }
 function holdCamera(opening: Opening) {
+  leaveShelf();
   anchored = opening;
   Object.assign(state, cameraFor(state, opening, scale(), canvas.width, canvas.height));
   z = state.zoom;
@@ -538,8 +573,11 @@ function stopFlight() {
 function fly(mode: string, row: number, title: string, spineId?: number) {
   const source =
     mode === 'letter' ? 'letter' : mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'shelf';
-  const ids = room.rows[row];
-  const spine = source === 'shelf' ? room.spines[spineId ?? ids[Math.floor(ids.length / 2)]] : undefined;
+  const spine = spineId === undefined ? undefined : room.spines[spineId];
+  if (source === 'shelf' && !spine) {
+    list(mode);
+    return;
+  }
   const trip: Flight = {
     source,
     night: state.night,
@@ -598,7 +636,7 @@ function act(id: Hit['id'] | string) {
   }
   if (/^row[0-2]$/.test(id) && has('shelf')) {
     const row = Number(id.slice(3));
-    fly(id, row, names[row]);
+    focusShelf(row);
     return;
   }
   if (!has(id)) return;
@@ -626,6 +664,7 @@ function act(id: Hit['id'] | string) {
       },
       list,
       fly,
+      focusShelf,
     });
   else show();
 }
@@ -656,6 +695,7 @@ document.addEventListener('click', (e) => {
   } else if (el.dataset.act) act(el.dataset.act);
 });
 function reset() {
+  leaveShelf();
   anchored = undefined;
   z = 1;
   focusX = 320;
@@ -675,7 +715,10 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') turnPage(-1);
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') anchored = undefined;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    leaveShelf();
+    anchored = undefined;
+  }
   if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
   else if (e.key === '/' && has('search')) {
     e.preventDefault();
@@ -719,7 +762,13 @@ function size() {
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();
   }
-  if (anchored) holdCamera({ ...anchored, ratio });
+  if (shelfFocus !== undefined) {
+    focusShelf(shelfFocus);
+    if (panel.open) {
+      Object.assign(state, { zoom: z, cx: focusX, cy: focusY, pan: 0 });
+      room.draw(c, state, canvas.width, canvas.height, names);
+    }
+  } else if (anchored) holdCamera({ ...anchored, ratio });
   else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);
 }
 size();
@@ -776,6 +825,7 @@ canvas.onpointermove = (e) => {
   if (pointer.id === e.pointerId && Math.abs(e.clientX - pointer.origin) > 7 && limit() > 0)
     pointer.drag = true;
   if (pointer.drag && pointer.id === e.pointerId) {
+    leaveShelf();
     anchored = undefined;
     destPan =
       clamp(pointer.pan + ((pointer.origin - e.clientX) * ratio) / (scale() * z), -limit(), limit()) -
@@ -783,7 +833,7 @@ canvas.onpointermove = (e) => {
     hoverAt(undefined, 0, 0);
     return;
   }
-  if (options.parallax) {
+  if (options.parallax && shelfFocus === undefined) {
     destX = (e.clientX / innerWidth) * 2 - 1;
     destY = (e.clientY / innerHeight) * 2 - 1;
   }
@@ -799,7 +849,7 @@ canvas.onpointerup = (e) => {
     const p = point(e);
     const id = room.pick(p.x, p.y);
     if (id !== undefined) act(id);
-    else if (z > 1) reset();
+    else if (shelfFocus !== undefined || z > 1) reset();
   }
   pointer.drag = false;
 };
@@ -818,6 +868,7 @@ canvas.addEventListener(
     if (panel.open || flight) return;
     e.preventDefault();
     const p = point(e);
+    leaveShelf();
     anchored = undefined;
     const old = z;
     z = clamp(z * Math.exp(-e.deltaY * 0.001), 1, 2.35);
@@ -842,7 +893,7 @@ canvas.addEventListener(
   { passive: false },
 );
 function badges() {
-  overview.hidden = !anchored && z === 1 && !destPan;
+  overview.hidden = shelfFocus === undefined && !anchored && z === 1 && !destPan;
   const place = (link: HTMLElement, rect?: { x: number; y: number; w: number; h: number }) => {
     link.hidden =
       !rect ||
@@ -896,6 +947,7 @@ function badges() {
       y = hit.y / ratio;
     const top = y + (key === 'map' ? 10 : key === 'shelf' ? 12 : key === 'projects' ? 2 : -4);
     pin.hidden =
+      shelfFocus !== undefined ||
       !!flight ||
       !!anchored ||
       x < 43 ||

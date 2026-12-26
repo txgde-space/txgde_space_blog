@@ -154,6 +154,18 @@ export function paintChartView(
   c.restore();
 }
 
+// Fit the complete case including its plinth, or frame one row from book tops to plaque.
+// Width limits keep the outer spines reachable on portrait screens.
+export function shelfCamera(row: number | 'all', scale: number, width: number, height: number) {
+  const whole = row === 'all';
+  const unit = Math.min(width / (whole ? 194 : 158), height / (whole ? 280 : 190));
+  return {
+    zoom: unit / scale,
+    cx: Math.max(91.5, width / (2 * unit) - 300),
+    cy: Math.max(whole ? 153 : 88 + row * 61, height / (2 * unit) - 140),
+  };
+}
+
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
 export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
   if (m.source === 'letter') {

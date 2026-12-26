@@ -8,14 +8,14 @@ export default {
   draw({ sprite }) {
     sprite(
       'wall',
-      900,
-      500,
+      1090,
+      680,
       (p) => {
-        p.translate(130, 65);
+        p.translate(320, 160);
         timberWall(p);
       },
-      -130,
-      -65,
+      -320,
+      -160,
     );
   },
 } satisfies CraftComponent;

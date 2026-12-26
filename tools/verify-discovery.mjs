@@ -44,6 +44,17 @@ try {
   // No host imports, registration list or config edits.
   let room = build();
   assert.ok(room.options.windows.includes('demo-sky'));
+  room.find('.pin[data-act=shelf]').click();
+  room.frame();
+  assert.ok(!room.panel.open && !room.find('.shelf-index').hidden);
+  room.find('[data-act=row1]').click();
+  room.frame();
+  assert.ok(!room.panel.open);
+  room.find('.shelf-index').click();
+  assert.equal(room.find('.tabs [aria-pressed=true]').dataset.index, '1');
+  room.panel.close();
+  room.frame();
+  assert.ok(room.find('.overview').hidden);
   assert.ok(room.find('.pin[data-act=demo-button]') && room.find('header [data-act=demo-button]'));
   room.tap(290, 213);
   assert.equal(room.panel.dataset.view, 'demo-button');
@@ -62,6 +73,9 @@ try {
     assert.ok(
       !find('#friends,#compass,.home-base,.shelf-signs,.project-rack,[data-act=full],[data-act=lamp]'),
     );
+    tap(43, 250);
+    assert.ok(panel.open && panel.dataset.view === 'listing');
+    panel.close();
     tap(290, 213);
     assert.ok(!panel.open);
     tap(328, 213);

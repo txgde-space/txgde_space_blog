@@ -36,7 +36,7 @@ export default {
     hit(6, 41, 171, 198);
   },
   pinLabel: '藏书架',
-  activate({ fly, id, label }) {
-    fly(id, 0, label);
+  activate({ focusShelf }) {
+    focusShelf('all');
   },
 } satisfies CraftComponent;

@@ -43,20 +43,20 @@ function block(c: Ctx, x: number, y: number, log = false) {
   }
 }
 export function timberWall(c: Ctx) {
-  for (let y = panelRow.y - 6 * tile; y < 430; y += tile) {
-    for (let x = panelRow.x - 13 * tile; x < 770; x += tile) block(c, x, y);
+  for (let y = panelRow.y - 8 * tile; y < 520; y += tile) {
+    for (let x = panelRow.x - 17 * tile; x < 770; x += tile) block(c, x, y);
     for (const x of [-41, 155, 434, 626]) block(c, x, y, true);
   }
   // Timber lintel with an inset lower edge.
   c.save();
   c.translate(0, 32);
   c.rotate(-Math.PI / 2);
-  for (let y = -144; y < 770; y += tile) block(c, 0, y, true);
+  for (let y = -336; y < 770; y += tile) block(c, 0, y, true);
   c.restore();
   c.fillStyle = '#25132355';
-  c.fillRect(-140, 32, 920, 9);
+  c.fillRect(-320, 32, 1090, 9);
   c.fillStyle = '#21133228';
-  c.fillRect(-140, -65, 920, 495);
+  c.fillRect(-320, -160, 1090, 680);
 }
 
 export function noticeSign(c: Ctx, days: number | undefined, night: boolean) {
