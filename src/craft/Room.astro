@@ -105,6 +105,9 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           ))}
         </nav>
       </div>
+      <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景">
+        ↶ 全景
+      </button>
       <button class="tool help" data-act="help" title="玩法说明" aria-label="玩法说明">
         ?
       </button>
@@ -169,12 +172,21 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         </section>
         <section id="reading" hidden>
           <div class="read-tools">
+            <button class="outline-toggle" aria-expanded="false" aria-controls="chapter-nav" hidden>
+              目录
+            </button>
             <button class="save" hidden={!enabled.includes('chest')}></button>
             <a class="original" href={entries[0]?.url ?? '/'}>
               专注阅读 ↗
             </a>
           </div>
-          <article tabindex="0"></article>
+          <div class="reading-spread">
+            <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录">
+              <h2>文章目录</h2>
+              <div class="chapter-links"></div>
+            </nav>
+            <article tabindex="0" aria-label="文章正文"></article>
+          </div>
           <div class="turn">
             <button class="older">← 上一篇</button>
             <span></span>
@@ -295,7 +307,10 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <span>{hint}</span>
             </button>
           ))}
-          <p>按 / 搜索，Esc 关闭。点灯笼切换昼夜，也可以摸摸窗边的猫。</p>
+          <p>
+            按 / 搜索，Esc 关闭。合上书后按 Esc
+            或点「全景」退回原视角。点灯笼切换昼夜，也可以摸摸窗边的猫。
+          </p>
         </section>
       </div>
     </dialog>

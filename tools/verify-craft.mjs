@@ -58,7 +58,7 @@ assert.deepEqual(
   ],
 );
 for (const vertical of [true, false]) {
-  const chart = vertical ? createCanvas(220, 350) : createCanvas(436, 256);
+  const chart = vertical ? createCanvas(110, 175) : createCanvas(218, 128);
   for (let count = 0; count <= (vertical ? 2 : 4); count++) {
     const coords = anchors(count, vertical);
     assert.equal(coords.length, count);
@@ -189,7 +189,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const { document, Event } = parseHTML(source);
   const $ = (s) => document.querySelector(s);
   const canvas = $('#world');
-  const mapBuffer = createCanvas(436, 256);
+  const mapBuffer = createCanvas(218, 128);
   $('#atlas').getContext = () => mapBuffer.getContext('2d');
   const buffer = createCanvas(1280, 720);
   const create = document.createElement.bind(document);
@@ -208,9 +208,15 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     dlg.dispatchEvent(new Event('close'));
   };
   let reduced = true;
+  const resize = [];
   const env = {
     document,
-    window: { addEventListener() {}, setTimeout },
+    window: {
+      addEventListener(event, handler) {
+        if (event === 'resize') resize.push(handler);
+      },
+      setTimeout,
+    },
     DOMParser,
     innerWidth: 1280,
     innerHeight: 720,
@@ -241,6 +247,18 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     [...document.querySelectorAll('.chapters button')].find(
       (b) => b.querySelector('span').textContent === label,
     );
+  const shelfPose = () =>
+    [...document.querySelectorAll('.shelf-signs button')].map((el) =>
+      el.hidden ? 'offscreen' : el.style.transform,
+    );
+  const initialPose = shelfPose();
+  let now = 100;
+  async function overview() {
+    await click('.overview');
+    frame((now += 48));
+    assert.ok($('.overview').hidden);
+    assert.deepEqual(shelfPose(), initialPose);
+  }
   assert.equal(names.length, 3);
   for (const [row, groups] of library.all.entries()) {
     await click('.shelf-signs [data-act=row' + row + ']');
@@ -250,6 +268,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       assert.equal(byGroup(label).querySelector('b').textContent, String(items.length));
     await click('.close');
   }
+  await overview();
   room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
   for (const hit of room.hits.filter((h) => typeof h.id === 'number')) {
     const event = { clientX: hit.x + hit.w / 2, clientY: hit.y + hit.h / 2, button: 0, pointerId: 1 };
@@ -265,10 +284,50 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.ok($('article .prose'));
     await click('.back');
     assert.equal($('.chapter-heading h2').textContent, group.label);
+    const pose = shelfPose();
+    assert.notDeepEqual(pose, initialPose);
     await click('.close');
+    frame((now += 48));
+    assert.deepEqual(shelfPose(), pose);
+    assert.ok(!$('.overview').hidden);
+    await overview();
   }
   await click('.slot[data-act=book]');
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
+  await click('.item');
+  const sections = [...document.querySelectorAll('article .prose :is(h1,h2,h3,h4,h5,h6)')];
+  const links = [...document.querySelectorAll('.chapter-links button')];
+  assert.ok(sections.length > 1);
+  assert.deepEqual(
+    links.slice(1).map((el) => el.textContent),
+    sections.map((el) => el.textContent.trim()),
+  );
+  let scrolled;
+  sections.forEach((heading, i) => {
+    heading.scrollIntoView = () => {
+      scrolled = i;
+    };
+  });
+  await click('.outline-toggle');
+  assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'true');
+  links[2].click();
+  assert.equal(scrolled, 1);
+  assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(links[2].getAttribute('aria-current'), 'location');
+  const page = $('article');
+  Object.defineProperties(page, {
+    clientHeight: { value: 300, configurable: true },
+    scrollHeight: { value: 900, configurable: true },
+  });
+  sections.forEach((heading, i) => (heading.getBoundingClientRect = () => ({ top: i * 100 })));
+  page.scrollTop = 50;
+  page.dispatchEvent(new Event('scroll'));
+  assert.equal(links[1].getAttribute('aria-current'), 'location');
+  delete page.clientHeight;
+  delete page.scrollHeight;
+  await click('.older');
+  assert.ok($('.chapter-nav').hidden && $('.outline-toggle').hidden);
+  await click('.back');
   const seen = [];
   while (true) {
     for (const btn of document.querySelectorAll('.item')) {
@@ -352,6 +411,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(Boolean($('#music')), sceneOptions.enabled.includes('music'));
   assert.ok(!$('input[type=file]'));
   if (!sceneOptions.music.api) assert.ok(!$('[data-act=music]'));
+  await overview();
   reduced = false;
   await click('.slot[data-act=book]');
   frame(2000);
@@ -368,11 +428,21 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal($('.chapter-heading h2').textContent, '最新文章');
   await click('.close');
   frame(4300);
+  assert.ok(!$('.overview').hidden);
+  assert.notDeepEqual(shelfPose(), initialPose);
+  resize.forEach((fn) => fn());
+  frame(4350);
+  assert.notDeepEqual(shelfPose(), initialPose);
+  reduced = true;
+  document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  frame(4380);
+  assert.deepEqual(shelfPose(), initialPose);
+  reduced = false;
   const first = room.hits.find((h) => h.id === 0);
   const ev = { clientX: first.x + first.w / 2, clientY: first.y + first.h / 2, pointerId: 7, button: 0 };
   canvas.onpointerdown(ev);
   canvas.onpointerup(ev);
-  frame(4400);
+  frame(4430);
   frame(4790);
   frame(5130);
   frame(5420);
@@ -388,13 +458,24 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(7270);
   assert.equal($('.tabs [aria-pressed=true]').dataset.index, '1');
   await click('.close');
+  await click('.slot[data-act=map]');
+  frame(7330);
+  frame(7610);
+  assert.ok(!dlg.open);
+  frame(7970);
+  assert.equal(dlg.dataset.view, 'friends');
+  const mapView = shelfPose();
+  assert.notDeepEqual(mapView, initialPose);
+  await click('.home-base');
+  frame(8100);
+  assert.deepEqual(shelfPose(), mapView);
   reduced = true;
   await click('.tool[data-act=lamp]');
   assert.equal(storage.get('craft:night'), '1');
-  frame(7600);
+  frame(8300);
   console.log(
     module.getAttribute('src') ? 'Web' : 'Standalone',
     library.bindings.length,
-    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations and light tests passed.',
+    'spines, full titles, paging, search, collection, reading, map, random post, history, profile, opening animations, held cameras, Markdown outline and light tests passed.',
   );
 }

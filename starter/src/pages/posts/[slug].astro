@@ -5,7 +5,7 @@ import '../../reader.css';
 export function getStaticPaths() {
   return posts.map(({ slug }, index) => ({ params: { slug }, props: { index } }));
 }
-const { entry, Content } = posts[Astro.props.index];
+const { entry, Content, headings } = posts[Astro.props.index];
 ---
 
 <html lang={theme.site.lang}>
@@ -20,12 +20,24 @@ const { entry, Content } = posts[Astro.props.index];
     <nav>
       <a href="/">← {theme.site.title}</a> <a href="/posts/">文章目录</a>
     </nav>
-    <article>
-      <h1>{entry.title}</h1>
-      <time>{entry.day}</time> · {entry.minutes} 分钟阅读
-      <div class="prose">
-        <Content />
-      </div>
-    </article>
+    <div class:list={['spread', { indexed: headings.length > 0 }]}>
+      {headings.length > 0 && (
+        <aside aria-label="文章目录">
+          <h2>文章目录</h2>
+          {headings.map((h) => (
+            <a href={'#' + h.slug} style={{ paddingLeft: (h.depth - 1) * 12 + 'px' }}>
+              {h.text}
+            </a>
+          ))}
+        </aside>
+      )}
+      <article>
+        <h1>{entry.title}</h1>
+        <time>{entry.day}</time> · {entry.minutes} 分钟阅读
+        <div class="prose">
+          <Content />
+        </div>
+      </article>
+    </div>
   </body>
 </html>

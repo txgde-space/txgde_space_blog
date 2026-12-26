@@ -1,7 +1,7 @@
 import type { State } from './scene.ts';
 
 export type Opening = {
-  source: 'desk' | 'drawer';
+  source: 'desk' | 'drawer' | 'map';
   progress: number;
   ratio: number;
   row: number;
@@ -31,10 +31,21 @@ const drawerX = (row: number) => (row === 1 ? 94 : 13);
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
 export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
   const desk = m.source === 'desk';
-  const t = ease(m.progress, 0, desk ? 0.55 : 0.35);
-  const targetZoom = desk ? Math.max(1.05, Math.min(2.3, w / (scale * 265))) : 1.53;
-  const x = desk ? 316 : Math.max(drawerX(m.row) + 44, w / (2 * scale * targetZoom) - 80);
-  const y = Math.min(desk ? 271 : 227, 404 - h / (2 * scale * targetZoom));
+  const map = m.source === 'map';
+  const t = ease(m.progress, 0, map ? 1 : desk ? 0.55 : 0.35);
+  const targetZoom = map
+    ? Math.max(1.12, Math.min(2.25, w / (scale * 175)))
+    : desk
+      ? Math.max(1.05, Math.min(2.3, w / (scale * 265)))
+      : 1.53;
+  const x = map
+    ? Math.min(548, 722 - w / (2 * scale * targetZoom))
+    : desk
+      ? 316
+      : Math.max(drawerX(m.row) + 44, w / (2 * scale * targetZoom) - 80);
+  const y = map
+    ? Math.max(119, h / (2 * scale * targetZoom) - 50)
+    : Math.min(desk ? 271 : 227, 404 - h / (2 * scale * targetZoom));
   return {
     ...state,
     zoom: blend(state.zoom, targetZoom, t),

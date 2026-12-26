@@ -1,3 +1,4 @@
+import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Tool } from './config';
@@ -322,9 +323,7 @@ function wall(c: Ctx) {
   }
   rect(c, -150, 0, 980, 385, '#1c0d2633');
 }
-function framedMap(c: Ctx) {
-  // Hand-pixelled coastline on a hide chart.
-  const rand = rng(53);
+function framedMap(c: Ctx, chart: HTMLCanvasElement) {
   const x = 489,
     y = 63,
     w = 119,
@@ -334,66 +333,7 @@ function framedMap(c: Ctx) {
   rect(c, x, y, w, h, '#733c2a');
   rect(c, x + 2, y + 2, w - 4, h - 4, '#edbd72');
   rect(c, x + 6, y + 6, w - 12, h - 12, '#af8050');
-  for (let i = 0; i < 52; i++)
-    for (let j = 0; j < 48; j++) {
-      const a = i / 52,
-        b = j / 48;
-      const s =
-        (a - 0.5) ** 2 * 4 +
-        (b - 0.5) ** 2 * 3 +
-        0.33 * Math.sin(a * 13 + b * 6) +
-        0.16 * Math.sin(b * 18 - a * 7) +
-        rand() * 0.15;
-      const p =
-        s > 1.02
-          ? ['#659795', '#76a39b']
-          : s > 0.89
-            ? ['#ebc980', '#ffdb8a']
-            : s > 0.46
-              ? ['#a1ae55', '#938d46']
-              : ['#658641', '#738a44'];
-      rect(c, x + 7 + 2 * i, y + 7 + 2 * j, 2, 2, p[+(rand() > 0.4)]);
-    }
-  for (let i = 0; i < 4; i++) {
-    const px = x + 22 + i * 5,
-      py = y + 33 + i * 3;
-    for (let j = 0; j < 5; j++) rect(c, px - j, py + j * 2, 2 * j + 2, 2, j < 2 ? '#fff2bb' : '#83604b');
-  }
-  for (let i = 0; i < 16; i++) {
-    const a = i / 16;
-    rect(
-      c,
-      x + 29 + Math.round(a * 62),
-      y + 71 - Math.round(a * 40) + Math.round(Math.sin(a * 7) * 8),
-      2,
-      2,
-      '#79391f',
-    );
-  }
-  for (const [u, v] of [
-    [28, 71],
-    [89, 30],
-  ]) {
-    rect(c, x + u - 4, y + v - 3, 9, 7, '#673026');
-    rect(c, x + u - 3, y + v - 2, 7, 5, '#fff0b1');
-    rect(c, x + u - 5, y + v - 5, 11, 3, '#962d23');
-    rect(c, x + u - 3, y + v - 7, 7, 3, '#dc4626');
-    rect(c, x + u - 1, y + v - 9, 3, 3, '#ef6034');
-    rect(c, x + u - 1, y + v, 3, 3, '#62271e');
-  }
-  rect(c, x + 53, y + 49, 13, 13, dark);
-  rect(c, x + 54, y + 50, 11, 11, gold[4]);
-  rect(c, x + 56, y + 52, 7, 7, '#803128');
-  rect(c, x + 58, y + 54, 3, 3, gold[5]);
-  const px = 588,
-    py = 154;
-  for (let i = 0; i < 8; i++) {
-    const d = i < 2 ? 3 : 1;
-    rect(c, px - d, py - i, d * 2, 1, '#9e3824');
-    rect(c, px - d, py + i, d * 2, 1, '#493029');
-    rect(c, px - i, py - 1, 1, 2, '#493029');
-    rect(c, px + i, py - 1, 1, 2, '#493029');
-  }
+  c.drawImage(chart, x + 4, y + 4, w - 8, h - 8);
   for (const b of [y - 5, y + h - 3]) {
     board(c, x - 10, b, w + 20, 9, 4, b);
     for (const l of [x - 7, x + w]) rivet(c, l, b + 3);
@@ -991,7 +931,9 @@ export class Library {
   bindings: Binding[];
   rows: number[][];
   enabled?: Tool[];
-  constructor(make: Factory, bindings: Binding[], enabled?: Tool[]) {
+  friendCount: number;
+  constructor(make: Factory, bindings: Binding[], enabled?: Tool[], friendCount = 2) {
+    this.friendCount = friendCount;
     this.enabled = enabled;
     this.bindings = bindings;
     this.rows = [0, 1, 2].map((row) =>
@@ -1169,7 +1111,9 @@ export class Library {
       162,
       (p) => {
         p.translate(-465, -39);
-        framedMap(p);
+        const terrain = this.make(218, 128);
+        paintAtlas(terrain.getContext('2d')!, anchors(Math.min(4, this.friendCount), false), 0);
+        framedMap(p, terrain);
       },
       465,
       39,
@@ -1305,7 +1249,7 @@ export class Library {
     edge.addColorStop(1, '#0a0614ce');
     c.fillStyle = edge;
     c.fillRect(0, 0, width, height);
-    if (opening)
+    if (opening && opening.source !== 'map')
       drawOpening(
         c,
         opening,

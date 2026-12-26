@@ -19,6 +19,12 @@ export const posts = Object.entries(files)
       Math.max(1, Math.ceil(words / 300)),
     );
     const date = meta.date ?? meta.published ?? meta.pubDate ?? meta.pubDatetime;
-    return { slug, entry, Content: m.Content, time: Date.parse(String(date)) || Date.parse(entry.day) };
+    return {
+      slug,
+      entry,
+      headings: m.getHeadings(),
+      Content: m.Content,
+      time: Date.parse(String(date)) || Date.parse(entry.day),
+    };
   })
   .sort((a, b) => b.time - a.time);

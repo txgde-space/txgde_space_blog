@@ -11,11 +11,24 @@ const p = posts[index];
 const { Content } = p;
 const next = posts[index - 1],
   previous = posts[index + 1];
-const toc = p.headings.filter((h) => h.depth <= 3);
+const toc = p.headings;
 ---
 
 <Site title={p.title} description={p.description} article>
   <div class:list={['reading', { solo: !toc.length }]}>
+    {toc.length > 0 && (
+      <aside class="toc panel">
+        <h2>
+          <List size={20} />
+          文章目录
+        </h2>
+        {toc.map((h) => (
+          <a href={'#' + h.slug} style={{ paddingLeft: (h.depth - 1) * 10 + 'px' }}>
+            {h.text}
+          </a>
+        ))}
+      </aside>
+    )}
     <article>
       <a href="/archives/" class="back">
         <ArrowLeft size={16} />
@@ -70,19 +83,6 @@ const toc = p.headings.filter((h) => h.depth <= 3);
         )}
       </nav>
     </article>
-    {toc.length > 0 && (
-      <aside class="toc panel">
-        <h2>
-          <List size={20} />
-          文章目录
-        </h2>
-        {toc.map((h) => (
-          <a href={'#' + h.slug} style={{ paddingLeft: (h.depth - 1) * 10 + 'px' }}>
-            {h.text}
-          </a>
-        ))}
-      </aside>
-    )}
   </div>
 </Site>
 <script>

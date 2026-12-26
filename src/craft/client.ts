@@ -1,3 +1,4 @@
+import { connectOutline } from './outline';
 import { cameraFor, type Opening } from './opening';
 import type { Theme, Tool } from './config';
 import { attachPlayer } from './player';
@@ -27,6 +28,7 @@ const room = new Library(
   },
   library.bindings,
   options.enabled,
+  all('.port').length,
 );
 const signs = all('.shelf-signs button');
 const names = signs.map((sign) => sign.textContent!.trim());
@@ -46,6 +48,7 @@ const tooltip = get('.tooltip'),
   titles = get('.titles'),
   reader = get('article'),
   input = get<HTMLInputElement>('.filters input');
+const outline = connectOutline(get('#reading'), reader);
 const save = get<HTMLButtonElement>('.save'),
   back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
@@ -139,6 +142,8 @@ if (pages) {
 }
 const sections = all('#panel section');
 function open(section: string, title: string) {
+  roomUI.classList.add('inspecting');
+  outline.clear();
   panel.dataset.view = section;
   tooltip.hidden = toast.hidden = true;
   state.hover = -1;
@@ -294,8 +299,8 @@ function drawAtlas() {
   mapPage = clamp(mapPage, 0, total - 1);
   const first = mapPage * limit;
   const points = anchors(Math.min(limit, flags.length - first), vertical);
-  atlas.width = vertical ? 220 : 436;
-  atlas.height = vertical ? 350 : 256;
+  atlas.width = vertical ? 110 : 218;
+  atlas.height = vertical ? 175 : 128;
   paintAtlas(atlas.getContext('2d')!, points, mapPage);
   for (const [i, node] of flags.entries()) {
     const p = points[i - first];
@@ -387,6 +392,7 @@ async function read(i: number) {
     if (id !== loadId || !panel.open) return;
     remember(p.url);
     status.replaceWith(contents.get(i)!.cloneNode(true));
+    outline.build();
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
   } catch {
@@ -408,7 +414,9 @@ back.onclick = () => {
   list(screen, true);
 };
 panel.addEventListener('close', () => {
+  if (!panel.open) roomUI.classList.remove('inspecting');
   saveScroll();
+  outline.clear();
   book = -1;
   loadId++;
   panel.classList.remove('focus');
@@ -442,16 +450,46 @@ let destX = 0,
 type Flight = Omit<Opening, 'ratio' | 'progress'> & { mode: string; selection: number; start?: number };
 let flight: Flight | undefined;
 const roomUI = get('.room');
+const overview = get('.overview');
+overview.onclick = reset;
+let anchored: Opening | undefined;
+function holdCamera(opening: Opening) {
+  anchored = opening;
+  Object.assign(state, cameraFor(state, opening, scale(), canvas.width, canvas.height));
+  z = state.zoom;
+  focusX = state.cx;
+  focusY = state.cy;
+  destX = destY = destPan = 0;
+  room.draw(c, state, canvas.width, canvas.height, names);
+  badges();
+}
+function arrive(trip: Flight) {
+  stopFlight();
+  holdCamera({ ...trip, progress: 1, ratio });
+  if (trip.source === 'map') {
+    mapPage = 0;
+    open('friends', '友人地图');
+    drawAtlas();
+  } else list(trip.mode, false, trip.selection);
+  panel.classList.add('arrived');
+}
 function stopFlight() {
   flight = undefined;
   roomUI.classList.remove('approaching');
 }
 function fly(mode: string, row: number, title: string, selection = -1) {
+  const trip: Flight = {
+    source: mode === 'map' ? 'map' : mode === 'book' ? 'desk' : 'drawer',
+    row,
+    title,
+    mode,
+    selection,
+  };
   if (reduced.matches || panel.open) {
-    list(mode, false, selection);
+    arrive(trip);
     return;
   }
-  flight = { source: mode === 'book' ? 'desk' : 'drawer', row, title, mode, selection };
+  flight = trip;
   pointer.id = -1;
   pointer.drag = false;
   state.hover = -1;
@@ -514,11 +552,8 @@ function act(id: Hit['id'] | string) {
     return;
   }
   if (id === 'help') open('tips', document.title);
-  else if (id === 'map') {
-    mapPage = 0;
-    open('friends', '友人地图');
-    drawAtlas();
-  } else list(id === 'quill' ? 'search' : id);
+  else if (id === 'map') fly('map', 0, '友人地图');
+  else list(id === 'quill' ? 'search' : id);
 }
 document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>(
@@ -547,6 +582,7 @@ document.addEventListener('click', (e) => {
   } else if (el.dataset.act) act(el.dataset.act);
 });
 function reset() {
+  anchored = undefined;
   z = 1;
   focusX = 320;
   focusY = 180;
@@ -564,6 +600,7 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') turnPage(-1);
   }
   if (panel.open || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') anchored = undefined;
   if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
   else if (e.key.toLowerCase() === 't' && has('shelf')) act('row1');
   else if (e.key === '/') {
@@ -589,7 +626,7 @@ function scale() {
   );
 }
 function limit() {
-  return Math.max(0, 327 - canvas.width / (2 * scale() * z));
+  return Math.max(0, 327 - canvas.width / (2 * scale() * z), Math.abs(focusX - 320));
 }
 function size() {
   const w = canvas.clientWidth,
@@ -597,11 +634,8 @@ function size() {
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
-  reset();
-  state.pan = 0;
-  state.zoom = 1;
-  state.cx = 320;
-  state.cy = 180;
+  if (anchored) holdCamera({ ...anchored, ratio });
+  else if (panel.open) room.draw(c, state, canvas.width, canvas.height, names);
 }
 size();
 window.addEventListener('resize', size);
@@ -646,6 +680,7 @@ canvas.onpointermove = (e) => {
   if (pointer.id === e.pointerId && Math.abs(e.clientX - pointer.origin) > 7 && limit() > 0)
     pointer.drag = true;
   if (pointer.drag && pointer.id === e.pointerId) {
+    anchored = undefined;
     destPan =
       clamp(pointer.pan + ((pointer.origin - e.clientX) * ratio) / (scale() * z), -limit(), limit()) -
       (focusX - 320);
@@ -687,6 +722,7 @@ canvas.addEventListener(
     if (panel.open || flight) return;
     e.preventDefault();
     const p = point(e);
+    anchored = undefined;
     const old = z;
     z = clamp(z * Math.exp(-e.deltaY * 0.001), 1, 2.35);
     if (z === 1) {
@@ -698,7 +734,7 @@ canvas.addEventListener(
       320 - limit(),
       320 + limit(),
     );
-    const ly = Math.max(0, 180 - canvas.height / (2 * scale() * z));
+    const ly = Math.max(0, 180 - canvas.height / (2 * scale() * z), Math.abs(focusY - 180));
     focusY = clamp(
       focusY + ((p.y - canvas.height / 2) * (1 / old - 1 / z)) / scale(),
       180 - ly,
@@ -710,6 +746,7 @@ canvas.addEventListener(
   { passive: false },
 );
 function badges() {
+  overview.hidden = !anchored && z === 1 && !destPan;
   const shelf = room.hits.find((h) => h.id === 'shelf');
   signs.forEach((sign, row) => {
     if (!shelf) {
@@ -761,20 +798,14 @@ function frame(now: number) {
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
     flight.start ??= now;
-    const duration = flight.source === 'desk' ? 920 : 1210;
+    const duration = flight.source === 'map' ? 580 : flight.source === 'desk' ? 920 : 1210;
     const progress = slow ? 1 : Math.min(1, (now - flight.start) / duration);
     const opening = { ...flight, progress, ratio };
     if (progress < 1) {
       room.draw(c, state, canvas.width, canvas.height, names, opening);
       return;
     }
-    const { mode, selection } = flight;
-    // Keep the same perspective under the paper, and restore the user's camera on close.
-    const camera = cameraFor(state, opening, scale(), canvas.width, canvas.height);
-    stopFlight();
-    room.draw(c, camera, canvas.width, canvas.height, names);
-    list(mode, false, selection);
-    panel.classList.add('arrived');
+    arrive(flight);
     return;
   }
   state.pull += (1 - state.pull) * ease * 1.25;
