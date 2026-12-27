@@ -119,19 +119,25 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
     for (let i = 0; i < 3; i++) patch(0.2, 0.69 + i * 0.074, i === 2 ? 0.38 : 0.57, 0.021, brass);
     fill('#a3242e', edge(0.83, 0), edge(0.93, 0), edge(0.93, 0.26), edge(0.88, 0.2), edge(0.83, 0.26));
   }
-  function project(side: number, span: number, u: number, v: number): Point {
+  // The top sheet sits above and inside the wider leather boards. Their
+  // separation gives each page block a visible side face as well as a front.
+  // Flatten it with the cover, without changing the outer width or hinge.
+  function project(side: number, span: number, u: number, v: number, layer = 0): Point {
     const depth = v / (1 + 0.32 * tilt * (1 - v));
-    const width = span * (1 + ((3 * mx - 25 * (1 - depth)) * tilt) / 90);
+    const raised = tilt * Math.max(0, 1 - layer / 8.5);
+    const inset = (0.15 + 0.055 * depth) * raised;
+    const width = span * (1 + ((3 * mx - 25 * (1 - depth)) * tilt) / 90 - inset);
+    const lift = (2 + 4 * depth + u * (1 + 8 * depth)) * raised;
     const y = mix(-55 + 110 * v, -26 + 67 * depth - u * (9 - depth), tilt);
-    return [side * width * u, y - Math.min(u * 4, (1 - u) * 2, 1) * 4 * tilt];
+    return [side * width * u, y - lift - Math.min(u * 4, (1 - u) * 2, 1) * 4 * tilt];
   }
   // A turning leaf transfers weight across the hinge. Only the exposed
   // paper changes thickness, never the leather cover or the spread width.
   const weight = (pose.turns.reduce((sum, p) => sum + p, 0) / 5 +
     0.55 * Math.sin(2 * Math.PI * pose.idleTurn)) * tilt;
   const cut = night
-    ? ['#472f34', '#956c53', '#674749', '#be9165', '#79554b', '#b58159', '#54363b']
-    : ['#874522', '#edb55d', '#bd7333', '#ffdb89', '#cd863b', '#ffe4a0', '#a75c2c'];
+    ? ['#573939', '#bd8a60', '#8d5d47', '#d19e6e', '#96664e', '#b88459', '#634239']
+    : ['#914e28', '#f2be69', '#c38344', '#ffdc8c', '#c88c49', '#f8c777', '#b36d32'];
   for (const side of [-1, 1]) {
     c.globalAlpha = opacity;
     const span = side === 1 ? right : left;
@@ -139,9 +145,9 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
     const patch = (u: number, v: number, w: number, h: number, color: string) =>
       fill(color, edge(u, v), edge(u + w, v), edge(u + w, v + h), edge(u, v + h));
     const offset = (u: number, v: number, d: number): Point => {
-      const [x, y] = edge(u, v);
+      const [x, y] = project(side, span, u, v, d);
       const depth = d * mix(0.22, 1, tilt);
-      return [x + side * u * pose.rim * d, y + depth * (v ? 1 : -0.32)];
+      return [x + side * u * pose.rim * d, y + depth * (v ? 1 : mix(-0.32, 0.88, tilt))];
     };
     // Stepped leather boards with a narrow gilt lip.
     for (const [d, color] of [
@@ -154,7 +160,7 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
     ] as const) {
       fill(color, offset(0, 0, d), offset(1, 0, d), offset(1, 1, d), offset(0, 1, d));
     }
-    const stack = 7.7 + side * weight * 1.15;
+    const stack = 7.9 + side * weight * 0.7;
     // The paper follows the arched lower edge and flattens toward the board.
     const fore = (u: number, depth: number): Point => {
       const [x, y] = offset(u, 1, depth);
@@ -163,21 +169,28 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
     };
     const strip = (from: number, to: number, d: number, end: number, color: string) =>
       fill(color, fore(from, d), fore(to, d), fore(to, end), fore(from, end));
-    const layers = [0, 0.12, 0.31, 0.42, 0.61, 0.72, 0.9, 1];
-    for (let i = 0; i < cut.length; i++) {
-      const d = layers[i] * stack;
-      const end = layers[i + 1] * stack + 0.12;
-      fill(cut[i], offset(1, 0, d), offset(1, 1, d), offset(1, 1, end), offset(1, 0, end));
-      fill(cut[i], fore(0, d), fore(0.25, d), fore(0.5, d), fore(1, d),
+    // Wrap each band continuously around the front corner onto the side.
+    const band = (d: number, end: number, color: string) => {
+      fill(color, offset(1, 0, d), offset(1, 1, d), offset(1, 1, end), offset(1, 0, end));
+      fill(color, fore(0, d), fore(0.25, d), fore(0.5, d), fore(1, d),
         fore(1, end), fore(0.5, end), fore(0.25, end), fore(0, end));
+    };
+    const layers = [0, 0.055, 0.31, 0.38, 0.63, 0.7, 0.91, 1];
+    for (let i = 0; i < cut.length; i++)
+      band(layers[i] * stack, layers[i + 1] * stack + 0.12, cut[i]);
+    // Pale page ends catch the light above the deeper seams.
+    for (const fraction of [0.14, 0.49, 0.79]) {
+      const d = stack * fraction;
+      band(d, d + 0.35, night ? '#efbc8559' : '#fff2b891');
     }
     // Short, staggered cuts break up the bands on the two page blocks.
     const shift = side < 0 ? 0.07 : 0;
-    strip(0.33 + shift, 0.57 + shift, stack * 0.26, stack * 0.37, cut[0]);
-    strip(0.62 - shift, 0.87 - shift, stack * 0.66, stack * 0.76, cut[0]);
+    strip(0.33 + shift, 0.57 + shift, stack * 0.29, stack * 0.36, cut[0]);
+    strip(0.62 - shift, 0.87 - shift, stack * 0.65, stack * 0.71, cut[0]);
     strip(0.05, 0.18, stack * 0.48, stack * 0.6, cut[5]);
     fill('#34142280', fore(0, 0), fore(0.12, 0), fore(0.07, stack), fore(0, stack));
-    fill('#3514244d', offset(1, 0, 0), offset(1, 1, 0), offset(1, 1, stack), offset(1, 0, stack));
+    fill(side < 0 ? '#53223652' : '#3514246b',
+      offset(1, 0, 0), offset(1, 1, 0), offset(1, 1, stack), offset(1, 0, stack));
     strip(0.88, 1, 9, 11.6, brass);
     strip(0.91, 0.98, 9, 10, night ? '#ebb276' : '#ffdf86');
     strip(0, 0.07, 7, 12.5, night ? '#452237' : '#681d28');
