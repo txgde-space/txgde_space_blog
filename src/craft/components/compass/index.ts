@@ -1,6 +1,6 @@
 import type { CraftComponent } from '../../component';
 import { oval, rect, dark, gold, poly, type Ctx } from '../../pixels';
-function compass(c: Ctx, t: number) {
+function dial(c: Ctx) {
   oval(c, 489, 298, 25, 11, '#31172875');
   oval(c, 491, 278, 6, 4, dark);
   oval(c, 491, 278, 4, 2, gold[3]);
@@ -18,6 +18,8 @@ function compass(c: Ctx, t: number) {
       2,
       '#d4ede2',
     );
+}
+function needle(c: Ctx, t: number) {
   const x = Math.round(9 + Math.sin(t) * 2);
   poly(c, '#fff8dc', [487 - x, 298], [484, 288], [490, 292]);
   poly(c, '#ff6143', [487 + x, 282], [484, 288], [490, 292]);
@@ -28,8 +30,19 @@ export default {
   label: '关于我',
   layer: 'desk',
   order: 60,
-  draw({ c, t, hit }) {
-    compass(c, t);
+  draw({ c, t, hit, sprite }) {
+    sprite(
+      'dial',
+      54,
+      38,
+      (p) => {
+        p.translate(-462, -272);
+        dial(p);
+      },
+      462,
+      272,
+    );
+    needle(c, t);
     hit(464, 276, 47, 32);
   },
 } satisfies CraftComponent;

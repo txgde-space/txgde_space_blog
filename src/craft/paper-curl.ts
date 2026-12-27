@@ -68,12 +68,16 @@ export function paintCurl(
       nx * (offset + to),
       ny * (offset + to),
     );
-  const shade = gradient(-radius, radius * 1.6);
+  c.save();
+  c.transform(nx, ny, -ny, nx, 0, 0);
+  const shade = c.createLinearGradient(offset - radius, 0, offset + radius * 1.6, 0);
   shade.addColorStop(0, '#1a0c1500');
   shade.addColorStop(0.39, night ? '#0e0414bb' : '#52201485');
   shade.addColorStop(1, '#1a0c1500');
   c.fillStyle = shade;
-  c.fillRect(0, 0, w, h);
+  // The shade is transparent outside the crease. Rasterize just that strip.
+  c.fillRect(offset - radius, -w, radius * 2.6, w + h);
+  c.restore();
 
   c.save();
   c.beginPath();

@@ -5,9 +5,19 @@ export default {
   label: '搜索文章',
   layer: 'desk',
   order: 20,
-  draw({ c, night, hit }) {
-    drawMagnifier(c, night);
+  draw({ sprite, night, hit }) {
     const { x, y, w, h } = lensBounds;
+    sprite(
+      'lens' + night,
+      w + 1,
+      h + 2,
+      (p) => {
+        p.translate(-x, -y);
+        drawMagnifier(p, night);
+      },
+      x,
+      y,
+    );
     hit(x, y, w, h);
   },
   activate({ list, id }) {

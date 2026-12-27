@@ -32,7 +32,7 @@ export default {
     url: 'https://blog.txgde.space',
     description: summary,
     lang: 'zh-CN',
-    favicon: avatar,
+    favicon: '/images/avatar-pixel-64.png',
     showTitleIcon: false,
   },
   projects: {
@@ -91,7 +91,7 @@ export default {
   },
   profile: {
     name: author,
-    avatar,
+    avatar: '/images/avatar-pixel-224.png',
     bio: summary,
     links: [
       { name: '个人主页', url: contact.home, inBar: false },

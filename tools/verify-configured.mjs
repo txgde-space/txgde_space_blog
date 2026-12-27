@@ -21,7 +21,14 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
   const buffer = createCanvas(width, height);
   const create = document.createElement.bind(document);
   document.createElement = (tag) => (tag === 'canvas' ? createCanvas(1, 1) : create(tag));
-  canvas.getContext = () => buffer.getContext('2d');
+  const context = buffer.getContext('2d');
+  const drawImage = context.drawImage.bind(context);
+  let paints = 0;
+  context.drawImage = (...args) => {
+    paints++;
+    return drawImage(...args);
+  };
+  canvas.getContext = () => context;
   Object.defineProperties(canvas, { clientWidth: { value: width }, clientHeight: { value: height } });
   canvas.setPointerCapture = () => {};
   panel.showModal = () => {
@@ -63,6 +70,12 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
   frame();
   assert.ok(!find('#generation') && !find('.room').hasAttribute('inert'));
   assert.ok(options.windows.includes(canvas.dataset.scenery));
+  frame();
+  const minute = Math.floor(Date.now() / 60000);
+  const idle = paints;
+  frame();
+  if (minute === Math.floor(Date.now() / 60000))
+    assert.equal(paints, idle, 'Reduced motion must not repaint a still room');
   const tap = (x, y) => {
     const event = {
       pointerId: 1,
@@ -79,6 +92,7 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
     find('[data-act=lamp]').click();
     frame();
     assert.notEqual(document.documentElement.classList.contains('night'), night);
+    assert.ok(paints > idle, 'Light switch must repaint the room');
   }
   return { canvas, find, panel, options, tap, frame, buffer };
 }

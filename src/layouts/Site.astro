@@ -50,7 +50,7 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
     <header class="mast">
       <div class="wrap bar">
         <a href="/" class="brand">
-          <img src={avatar} width="35" height="35" alt="" />
+          <img src={config.profile?.avatar ?? avatar} width="35" height="35" alt="" />
           {name}
         </a>
         <nav id="nav" aria-label="主导航">

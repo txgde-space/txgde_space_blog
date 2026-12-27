@@ -120,6 +120,8 @@ export class Library {
   switchable = false;
   hits: Hit[] = [];
   count: number;
+  private sceneryKey?: string;
+  private previousLook?: number;
   private revisions = new Map<string, number>();
   private layers = new Map<Layer, string[]>();
   private cache = new Map<string, HTMLCanvasElement>();
@@ -199,6 +201,9 @@ export class Library {
     const { mx, my, pan, night, t, hover, pull, zoom, cx, cy } = opening
       ? cameraFor(state, opening, scale, width, height)
       : state;
+    // Only rasterize projected props once the camera has settled.
+    const steady = !opening && mx === this.previousLook && scale * zoom <= 3;
+    this.previousLook = mx;
     const s = scale * zoom;
     const originX = width / 2 - (cx + pan) * s,
       originY = height / 2 - cy * s;
@@ -262,6 +267,7 @@ export class Library {
           night,
           t,
           mx,
+          steady,
           state,
           has,
           opening,
@@ -289,24 +295,39 @@ export class Library {
     c.clip();
     const view = scenery[this.view];
     const key = this.view + ':' + night;
+    if (key !== this.sceneryKey) {
+      // The fade owns the previous frame. Don't retain three full surfaces per visited view.
+      for (const part of ['sky', 'distant', 'near']) this.cache.delete(part);
+      this.sceneryKey = key;
+    }
     layer(0.03);
-    sprite('sky' + key, 640, 360, (p) => view.sky(p, night));
+    sprite('sky', 640, 360, (p) => view.sky(p, night));
     layer(0.19);
-    sprite('distant' + key, 640, 300, (p) => view.distant(p, night));
+    sprite('distant', 640, 300, (p) => view.distant(p, night));
     layer(0.4);
-    sprite('near' + key, 640, 300, (p) => view.near(p, night));
+    sprite('near', 640, 300, (p) => view.near(p, night));
     view.animate(c, t, night);
     c.restore();
     layer(0.99);
-    for (const x of [180, 453]) board(c, x, 25, 10, 208, 3, x, true);
-    board(c, 178, 26, 285, 11, 3, 77);
-    board(c, 176, 222, 291, 15, 4, 45);
-    for (const x of [219, 421]) {
-      rect(c, x, 35, 6, 188, '#412027');
-      rect(c, x + 4, 36, 2, 187, '#ab602e');
-    }
-    rect(c, 189, 67, 264, 5, '#49232a');
-    rect(c, 189, 70, 264, 2, '#96502c');
+    sprite(
+      'window-frame',
+      296,
+      214,
+      (p) => {
+        p.translate(-176, -25);
+        for (const x of [180, 453]) board(p, x, 25, 10, 208, 3, x, true);
+        board(p, 178, 26, 285, 11, 3, 77);
+        board(p, 176, 222, 291, 15, 4, 45);
+        for (const x of [219, 421]) {
+          rect(p, x, 35, 6, 188, '#412027');
+          rect(p, x + 4, 36, 2, 187, '#ab602e');
+        }
+        rect(p, 189, 67, 264, 5, '#49232a');
+        rect(p, 189, 70, 264, 2, '#96502c');
+      },
+      176,
+      25,
+    );
     if (!night) light(c, 367, 92, 167, '#ffdc682b');
     const shelf = layer(1.19);
     if (has('shelf')) shelf.box(6, 45, 169, 218, 42, '#43202a', '#5d2826');

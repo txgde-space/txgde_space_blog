@@ -29,6 +29,7 @@ type Draw = {
   t: number;
   night: boolean;
   mx: number;
+  steady: boolean;
   state: Readonly<State>;
   settings: Settings;
   width: number;

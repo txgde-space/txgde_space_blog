@@ -1123,6 +1123,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.fit-map');
   assert.equal($('.home-base b').textContent, theme.site.title);
   assert.ok($('.home-base img').src);
+  assert.equal($('.home-base img').getAttribute('loading'), 'lazy');
   assert.ok(ports.every((p) => p.hidden || p.style.left !== '50%'));
   await click('.home-base');
   assert.equal(dlg.open, false);
@@ -1141,6 +1142,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok($('#compass a[href="https://i.txgde.space/"]'));
   assert.ok($('#compass a[href$="rss.xml"]'));
   assert.equal($('#compass h2').textContent, theme.profile.name);
+  assert.equal($('#compass img').getAttribute('loading'), 'lazy');
   await click('.close');
   checkOverview();
   const clock = room.hits.find((h) => h.id === 'clock');

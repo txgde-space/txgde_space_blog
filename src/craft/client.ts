@@ -452,7 +452,11 @@ async function read(i: number, direction = 0) {
   }
   if (!direction) showPost();
   try {
-    if (!contents.has(i)) {
+    const cached = contents.get(i);
+    if (cached) {
+      contents.delete(i);
+      contents.set(i, cached);
+    } else {
       const res = pages ? new Response(pages[i]) : await fetch(p.url);
       if (!res.ok) throw Error();
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -467,8 +471,11 @@ async function read(i: number, direction = 0) {
       el.querySelectorAll('img').forEach((img) => {
         img.loading = 'lazy';
       });
+      // Keep a small reading history without retaining each parsed page's layout and scripts.
+      if (id !== loadId || !panel.open) return;
+      if (contents.size >= 6) contents.delete(contents.keys().next().value!);
       contents.set(i, {
-        body: el,
+        body: document.adoptNode?.(el) ?? el,
         canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || p.url,
       });
     }
@@ -506,6 +513,10 @@ back.onclick = () => {
 };
 panel.addEventListener('close', () => {
   if (panel.open) return;
+  window.clearTimeout?.(uptimeTimer);
+  lastStatic = '';
+  last = undefined;
+  scheduleFrame();
   turns.cancel();
   reader.removeAttribute('aria-busy');
   bookIndex.setOpen(false, false);
@@ -701,8 +712,8 @@ for (const id of options.enabled) {
 function showPanel(id: string) {
   const section = componentPanels.get(id);
   if (!section) return;
-  if (id === 'notice') updateUptime();
   open(section.id, labels[id]);
+  if (id === 'notice') tickNotice();
   onOpen.get(id)?.();
 }
 function act(id: Hit['id'] | string) {
@@ -844,6 +855,7 @@ function scale() {
 function limit() {
   return Math.max(0, 327 - canvas.width / (2 * scale() * z), Math.abs(focusX - 320));
 }
+let lastStatic = '';
 let rotated = false;
 const touchScreen = matchMedia('(any-pointer: coarse)');
 function size() {
@@ -860,6 +872,7 @@ function size() {
     h = canvas.clientHeight;
   if (!w || !h) return;
   initialPaint = !!loading;
+  lastStatic = '';
   bookIndex.resize(w, h);
   layoutWidth = w;
   layoutHeight = h;
@@ -1009,17 +1022,23 @@ canvas.addEventListener(
   },
   { passive: false },
 );
+// Repeated writes to the hidden attribute invalidate styles even when its value is unchanged.
+function hide(element: HTMLElement, hidden: boolean) {
+  if (element.hidden !== hidden) element.hidden = hidden;
+}
 function badges() {
-  overview.hidden = !!flight || !!anchored || (!focus && z === 1 && !destPan);
+  hide(overview, !!flight || !!anchored || (!focus && z === 1 && !destPan));
   const place = (link: HTMLElement, rect?: { x: number; y: number; w: number; h: number }) => {
-    link.hidden =
+    hide(
+      link,
       !rect ||
-      !!flight ||
-      !!anchored ||
-      rect.x + rect.w <= 0 ||
-      rect.x >= canvas.width ||
-      rect.y + rect.h <= 0 ||
-      rect.y >= canvas.height;
+        !!flight ||
+        !!anchored ||
+        rect.x + rect.w <= 0 ||
+        rect.x >= canvas.width ||
+        rect.y + rect.h <= 0 ||
+        rect.y >= canvas.height,
+    );
     if (!rect || link.hidden) return;
     const x = rect.x / ratio,
       w = rect.w / ratio;
@@ -1039,13 +1058,13 @@ function badges() {
   const shelf = room.hits.find((h) => h.id === 'shelf');
   signs.forEach((sign, row) => {
     if (!shelf) {
-      sign.hidden = true;
+      hide(sign, true);
       return;
     }
     const unit = shelf.w / 171 / ratio;
     const x = shelf.x / ratio + (91.5 - 6) * unit;
     const y = shelf.y / ratio + (112 + row * 61 - 41) * unit;
-    sign.hidden = !has('shelf') || x < 0 || x > layoutWidth || y < 0 || y > layoutHeight;
+    hide(sign, !has('shelf') || x < 0 || x > layoutWidth || y < 0 || y > layoutHeight);
     if (!sign.hidden) {
       sign.style.width = 61 * unit + 'px';
       sign.style.height = Math.max(24, 12 * unit) + 'px';
@@ -1057,7 +1076,7 @@ function badges() {
     const key = pin.dataset.act;
     const hit = room.hits.find((h) => h.id === key);
     if (!hit) {
-      pin.hidden = true;
+      hide(pin, true);
       continue;
     }
     const x = (hit.x + hit.w / 2) / ratio,
@@ -1077,16 +1096,18 @@ function badges() {
         : rail && layoutHeight <= 520 && anchor >= 12
           ? Math.max(55, anchor)
           : anchor;
-    pin.hidden =
+    hide(
+      pin,
       !!flight ||
-      !!anchored ||
-      (!active &&
-        (!!focus ||
-          x < 43 ||
-          x > layoutWidth - 43 ||
-          top < (rail && layoutHeight <= 520 ? 45 : key === 'projects' ? 28 : 60) ||
-          top > layoutHeight - 67 ||
-          state.zoom > 1.5));
+        !!anchored ||
+        (!active &&
+          (!!focus ||
+            x < 43 ||
+            x > layoutWidth - 43 ||
+            top < (rail && layoutHeight <= 520 ? 45 : key === 'projects' ? 28 : 60) ||
+            top > layoutHeight - 67 ||
+            state.zoom > 1.5)),
+    );
     if (!pin.hidden)
       pin.style.transform =
         'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
@@ -1096,15 +1117,32 @@ const moveX = cameraAxis(),
   moveY = cameraAxis(),
   moveZoom = cameraAxis(),
   movePan = cameraAxis();
-let last = -100;
-function frame(now: number) {
-  requestAnimationFrame(frame);
-  if (panel.open || document.hidden) {
-    if (!document.hidden && panel.dataset.view === 'notice') updateUptime();
-    // A long read should not consume the first frames of the return to the room.
-    last = now;
+let last: number | undefined;
+let pending = false;
+let uptimeTimer: number | undefined;
+function tickNotice() {
+  window.clearTimeout?.(uptimeTimer);
+  if (!panel.open || panel.dataset.view !== 'notice' || document.hidden || options.started === undefined)
     return;
+  updateUptime();
+  uptimeTimer = window.setTimeout(tickNotice, 1000 - (Date.now() % 1000));
+}
+function scheduleFrame() {
+  if (pending || document.hidden || panel.open) return;
+  pending = true;
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => {
+  tickNotice();
+  if (!document.hidden) {
+    last = undefined;
+    scheduleFrame();
   }
+});
+function frame(now: number) {
+  pending = false;
+  if (panel.open || document.hidden) return;
+  scheduleFrame();
   const slow = reduced.matches;
   const weight = focus ? 0.32 : 1;
   const lookX = slow ? 0 : state.tilt ? state.tilt.x * weight : destX;
@@ -1120,11 +1158,13 @@ function frame(now: number) {
     state.cx !== focusX ||
     state.cy !== focusY ||
     !Number.isInteger(room.rackPosition) ||
+    state.pet > 0 ||
     (state.hover !== -1 && state.pull < 0.99) ||
     Math.abs(state.mx - lookX) > 0.01 ||
     Math.abs(state.my - lookY) > 0.01;
-  if (!moving && now - last < 1000 / 46) return;
-  const dt = Math.min(0.1, (now - last) / 1000);
+  // Ambient effects are pixel-stepped. Leave the full refresh rate to interactions.
+  if (last !== undefined && !moving && !slow && now - last < 1000 / 20 - 1) return;
+  const dt = last === undefined ? 1 / 60 : Math.min(0.1, (now - last) / 1000);
   last = now;
   if (loading) {
     if (canvas.clientWidth !== layoutWidth || canvas.clientHeight !== layoutHeight) size();
@@ -1143,8 +1183,8 @@ function frame(now: number) {
   const ease = slow ? 1 : 1 - Math.exp(-dt * 7);
   // Hold tilt still while the reader is touching the scene. Focused props move less.
   if (!touching() || slow) {
-    state.mx += (lookX - state.mx) * ease;
-    state.my += (lookY - state.my) * ease;
+    state.mx = Math.abs(lookX - state.mx) < 0.0001 ? lookX : state.mx + (lookX - state.mx) * ease;
+    state.my = Math.abs(lookY - state.my) < 0.0001 ? lookY : state.my + (lookY - state.my) * ease;
   }
   const direct = slow || touching() || pointer.drag;
   state.pan = movePan(state.pan, destPan, dt, direct);
@@ -1173,9 +1213,29 @@ function frame(now: number) {
     (room.projectSlots.length > 0 &&
       room.projectSlots.every((r) => r.x >= canvas.width || r.x + r.w <= 0));
   room.rackPosition = carousel.tick(dt, pauseRack, slow);
-  state.pull += (1 - state.pull) * ease * 1.25;
+  state.pull = slow ? 1 : state.pull + (1 - state.pull) * ease * 1.25;
+  // Reduced motion freezes scene time. Repaint on input, layout changes and clock ticks only.
+  if (slow) {
+    const key = [
+      room.view,
+      room.rackPosition,
+      document.documentElement.lang,
+      Math.floor(Date.now() / 60000),
+      state.night,
+      state.hover,
+      state.playing,
+      state.pet,
+      state.zoom,
+      state.cx,
+      state.cy,
+      state.pan,
+      focus?.id,
+    ].join('|');
+    if (key === lastStatic && !fade.active()) return;
+    lastStatic = key;
+  } else lastStatic = '';
   room.draw(c, state, canvas.width, canvas.height, names);
   fade.paint(dt);
   badges();
 }
-requestAnimationFrame(frame);
+scheduleFrame();
