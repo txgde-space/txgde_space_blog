@@ -1544,6 +1544,9 @@ function frame(now: number) {
   state.cx = moveX(state.cx, focusX, travel, direct);
   state.cy = moveY(state.cy, focusY, travel, direct);
   if (!slow) state.t += dt;
+  // Freeze the exact pose captured at click until the book lands back on the desk.
+  if (slow) state.bookTime = 0;
+  else if (flight?.source !== 'desk') state.bookTime += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
     const opening = slow ? undefined : flightFrame(flight, now, ratio, options.animation.cameraSpeed);

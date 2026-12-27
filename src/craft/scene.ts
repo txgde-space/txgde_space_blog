@@ -4,7 +4,7 @@ import { depths, type Layer, type ComponentOptions } from './component';
 import { scenery, type SceneryId } from './scenery/index.ts';
 import { envelope } from './envelope.ts';
 import type { Frame } from './rack.ts';
-import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
+import { deskIdle, deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
@@ -25,6 +25,7 @@ export type State = {
   night: boolean;
   playing: boolean;
   t: number;
+  bookTime: number;
   pet: number;
   hover: number;
   pull: number;
@@ -39,6 +40,7 @@ export const initial = (): State => ({
   night: false,
   playing: false,
   t: 0,
+  bookTime: 0,
   pet: 0,
   hover: -1,
   pull: 0,
@@ -460,6 +462,7 @@ export class Library {
         width / 2 + (316 + ox - state.mx * 30.8 - state.cx - state.pan) * base,
         height / 2 + (270 + oy - state.my * 17.6 - state.cy) * base,
         opening,
+        deskIdle(state.bookTime, this.overrides.book?.settings),
       );
       this.desk = pose;
       rect(c, 0, 0, width, height, 'rgba(23,10,27,' + pose.dim + ')');

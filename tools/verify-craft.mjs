@@ -37,6 +37,7 @@ const {
     clockInk,
     localMinute,
     uptime,
+    deskIdle,
     deskPose,
     drawDeskBook,
     Library,
@@ -98,6 +99,8 @@ const site = { title: 'Lake', url: 'https://example.org' };
   assert.throws(() => defineCraftConfig({ site, footer: { customHtml: '<script>void 0</script>' } }));
   assert.throws(() => defineCraftConfig({ site, footer: { scripts: [{ src: 'javascript:bad' }] } }));
   assert.throws(() => defineCraftConfig({ site, license: { enable: true, name: 'CC', url: 'javascript:bad' } }));
+  for (const settings of [{ float: 1 }, { pageInterval: -1 }, { pageInterval: Infinity }])
+    assert.throws(() => defineCraftConfig({ site, components: { book: { settings } } }), /book.settings/);
   const tiltConfig = (defaultOn) =>
     defineCraftConfig({ site, components: { tilt: { settings: { defaultOn } } } });
   assert.ok(tiltConfig(false).enabled.includes('tilt'));
@@ -541,6 +544,25 @@ for (const source of ['desk', 'shelf', 'map', 'letter']) {
   const trip = { source };
   reverseFlight(trip);
   assert.equal(flightFrame(trip, 0, 1), undefined);
+}
+// Idle turns use the same leaf and the same hinge as the first frame of a flight.
+assert.deepEqual(deskIdle(4.3, { float: false, pageInterval: 0 }), { lift: 0, roll: 0, turn: 0 });
+assert.ok(deskIdle(1).lift > deskIdle(3).lift);
+assert.equal(deskIdle(3).turn, 0);
+assert.equal(deskIdle(5.2).turn, 0);
+assert.equal(deskIdle(4.3, { pageInterval: 0 }).turn, 0);
+assert.ok(deskIdle(4.3, { float: false }).turn > 0);
+for (const time of [3.9, 4.3, 4.7]) {
+  const idle = deskIdle(time);
+  assert.ok(idle.turn > 0 && idle.turn < 1);
+  const rest = deskPose(640, 360, 1, 316, 270, undefined, idle);
+  const start = deskPose(640, 360, 1, 316, 270, { progress: 0, ratio: 1 }, idle);
+  assert.deepEqual(rest, start);
+  const fan = deskPose(640, 360, 1, 316, 270, { progress: 0.55, ratio: 1 }, idle);
+  assert.equal(Math.abs(fan.roll), 0);
+  assert.ok(fan.idleTurn === 0 || fan.idleTurn === 1);
+  assert.equal(fan.turns.filter(t => t > 0 && t < 1).length, 5);
+  for (const night of [true, false]) drawDeskBook(ctx, rest, night, 0);
 }
 const mini = deskPose(640, 360, 1, 316, 270);
 const half = deskPose(640, 360, 1, 316, 270, { ratio: 1, progress: 0.55 });

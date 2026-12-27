@@ -13,7 +13,7 @@ export { resolveProjects } from '../src/craft/projects.ts';
 export { inscription } from '../src/craft/runes.ts';
 export { clockSize, drawClock, clockRows, clockInk } from '../src/craft/clock.ts';
 export { localMinute, uptime } from '../src/craft/time.ts';
-export { deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
+export { deskIdle, deskPose, drawDeskBook } from '../src/craft/desk-book.ts';
 export { Library, initial } from '../src/craft/scene.ts';
 export { defineCraftConfig } from '../src/craft/config.ts';
 export { letterDocument, normalizeFriends, normalizePost } from '../src/craft/content.ts';
