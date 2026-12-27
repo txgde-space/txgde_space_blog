@@ -717,7 +717,7 @@ article {
 }
 /* Keep the current row marked as the list turns away or returns. */
 .titles .item:is([aria-busy='true'], .selected-post),
-dialog.turning-post .titles .item:focus {
+dialog.turning-post .titles .returning-to {
   cursor: progress;
   background: linear-gradient(90deg, #c7783342, #d88e4020);
   box-shadow: inset 3px 0 #be612d;
@@ -953,6 +953,7 @@ body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
 .turned-paper, .paper-curl { transform-origin: 0 0; }
 .paper-curl { z-index: 5; }
 dialog.turning :is(.reading-spread, .titles) { pointer-events: none; }
+dialog.turning-post .titles .returning-to { pointer-events: auto; cursor: pointer; }
 dialog.turning .turn button[data-preview]::after { display: none; }
 .reading-page article[aria-busy=true] {
   cursor: progress;
@@ -1348,7 +1349,7 @@ audio {
 }
 
 .room.approaching #world {
-  cursor: default !important;
+  cursor: pointer !important;
 }
 /* The room and its darkening layer stay on the camera's final frame. */
 dialog.arrived::backdrop {

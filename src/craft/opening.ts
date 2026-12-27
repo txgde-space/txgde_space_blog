@@ -27,14 +27,28 @@ export type Opening = {
 export type Flight = Omit<Opening, 'ratio' | 'progress'> & {
   mode: string;
   selection: number;
-  start?: number;
+  progress?: number;
+  lastFrame?: number;
+  finishing?: boolean;
 };
 const durations = { letter: [1080, 720], map: [1150, 540], desk: [920, 1050], shelf: [1210, 850] };
 export function flightFrame(flight: Flight, now: number, ratio: number, speed = 1): Opening | undefined {
-  flight.start ??= now;
-  const elapsed = (now - flight.start) * speed / durations[flight.source][flight.returning ? 1 : 0];
-  if (elapsed >= 1) return;
-  return { ...flight, progress: flight.returning ? 1 - elapsed : elapsed, ratio };
+  // Advance from the last painted pose. Reversing never resets either the
+  // camera or the prop, even when the two directions have different speeds.
+  const elapsed = Math.max(0, now - (flight.lastFrame ?? now));
+  flight.lastFrame = now;
+  const duration = durations[flight.source][flight.returning ? 1 : 0] / speed;
+  const step = elapsed / (flight.finishing ? Math.min(150, duration) : duration);
+  const from = flight.progress ?? (flight.returning ? 1 : 0);
+  const progress = from + (flight.returning ? -step : step);
+  flight.progress = progress;
+  if (flight.returning ? progress <= 1e-8 : progress >= 1 - 1e-8) return;
+  return { ...flight, progress, ratio };
+}
+export function reverseFlight(flight: Flight) {
+  flight.progress ??= flight.returning ? 1 : 0;
+  flight.returning = !flight.returning;
+  flight.finishing = false;
 }
 export function closeFlight({ source, row, spine, title, night }: Opening, view: MapView): Flight {
   return {

@@ -16,6 +16,7 @@ const {
     paperAngle,
     closeFlight,
     flightFrame,
+    reverseFlight,
     parsePlaylist,
     attachPlayer,
     catalog,
@@ -499,6 +500,27 @@ for (const [w, h] of [
   const left = deskPose(640, 360, 1, 316, 270, middle);
   const right = deskPose(640, 360, 1, 316, 270, { progress: 0.55, ratio: 1 });
   assert.deepEqual(left.turns, right.turns);
+}
+// Reversals preserve the displayed pose across different in/out speeds.
+for (const source of ['desk', 'shelf', 'map', 'letter']) {
+  for (const speed of [0.25, 1, 4]) {
+    const trip = { source };
+    flightFrame(trip, 0, 1, speed);
+    const now = 500 / speed;
+    const mid = flightFrame(trip, now, 1, speed).progress;
+    reverseFlight(trip);
+    assert.equal(flightFrame(trip, now, 1, speed).progress, mid);
+    const next = now + 80 / speed;
+    const back = flightFrame(trip, next, 1, speed).progress;
+    assert.ok(back > 0 && back < mid);
+    reverseFlight(trip);
+    assert.equal(flightFrame(trip, next, 1, speed).progress, back);
+    assert.ok(flightFrame(trip, next + 10 / speed, 1, speed).progress > back);
+    assert.equal(flightFrame(trip, next + 1300 / speed, 1, speed), undefined);
+  }
+  const trip = { source };
+  reverseFlight(trip);
+  assert.equal(flightFrame(trip, 0, 1), undefined);
 }
 const mini = deskPose(640, 360, 1, 316, 270);
 const half = deskPose(640, 360, 1, 316, 270, { ratio: 1, progress: 0.55 });
@@ -1365,6 +1387,8 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal($('.item b').textContent, entries[0].title);
   assert.ok(!dlg.open && $('.room').classList.contains('approaching'));
   document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
+  frame(2550);
+  assert.ok(dlg.inert && shell.classList.contains('approaching'));
   frame(3010);
   assert.ok(!dlg.inert && !dlg.classList.contains('desk'));
   assert.ok(!dlg.open && !$('.room').classList.contains('approaching'));
@@ -1416,7 +1440,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   canvas.onpointerup(ev);
   frame(6630);
   frame(6990);
+  escape();
+  frame(7070);
+  assert.ok(!dlg.open && shell.classList.contains('approaching'));
+  canvas.onpointerdown(ev);
+  canvas.onpointerup(ev);
   frame(7330);
+  timeOffset += 200;
   frame(7620);
   assert.ok(!dlg.open);
   frame(7830);
@@ -1536,6 +1566,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(19100);
   assert.ok(dlg.open && dlg.dataset.view === 'letter' && pinsHidden());
   await click('.close');
+  frame(19200);
+  frame(19400);
+  await useProp('letter');
+  frame(19750);
+  assert.ok(dlg.open && dlg.dataset.view === 'letter');
+  await click('.close');
+  timeOffset += 600;
   frame(19200);
   frame(19600);
   assert.ok(pinsHidden() && !dlg.open);

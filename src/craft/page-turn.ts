@@ -38,17 +38,50 @@ export function turnAxis(from: number, to: number, coverFrom: number, coverTo: n
 
 export function bookTurns(reduced: MediaQueryList, speed = 1) {
   let finish: (() => void) | undefined;
-  let openingProgress: number | undefined;
+  type Turn = {
+    content: HTMLElement;
+    direction: number;
+    resizeBook: boolean;
+    progress: number;
+    scrollTop: number;
+    undo?: () => void;
+    next?: () => void;
+    finishing?: boolean;
+  };
+  let active: Turn | undefined;
   const cancel = () => finish?.();
   reduced.addEventListener?.('change', cancel);
 
-  function turn(content: HTMLElement, direction: number, render: () => void, resizeBook = false) {
-    // Esc during an opening reverses the same fold from its current position.
+  // Reversals take over the current fold. A different action gets the next
+  // spread after a short settle, without discarding a half-painted page.
+  function defer(next: () => void, content?: HTMLElement, direction = 0) {
+    if (!active || (active.content === content && active.direction === -direction)) return false;
+    active.next = next;
+    return true;
+  }
+
+  function undo() {
+    if (!active?.undo) return false;
+    active.undo();
+    return true;
+  }
+
+  function turn(
+    content: HTMLElement, direction: number, render: (reversing: boolean) => void, resizeBook = false,
+    undoTurn?: () => void,
+  ) {
     const reverse = direction < 0;
-    const start = resizeBook && reverse ? 1 - (openingProgress ?? 1) : 0;
+    const previous = active?.direction === -direction && active.resizeBook === resizeBook &&
+      (resizeBook || active.content === content) ? active : undefined;
+    const start = previous ? 1 - previous.progress : 0;
+    const scrollTop = content.scrollTop;
+    const show = () => {
+      render(!!previous);
+      if (previous && !resizeBook) content.scrollTop = previous.scrollTop;
+    };
     cancel();
-    if (start >= 0.99) return render();
-    if (!direction || reduced.matches || !content.offsetWidth || !content.offsetHeight) return render();
+    if (start >= 0.99 || !direction || reduced.matches || !content.offsetWidth || !content.offsetHeight)
+      return show();
     const section = content.closest('section')!;
     const page = section.parentElement!;
     const host = page.parentElement!;
@@ -57,7 +90,7 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     const coverWidth = host.offsetWidth, coverHeight = host.offsetHeight;
     const curl = document.createElement('canvas');
     const c = curl.getContext('2d');
-    if (!c) return render();
+    if (!c) return show();
     curl.className = 'paper-curl';
     curl.setAttribute('aria-hidden', 'true');
     const scroll = ['article', '.chapter-links', '.titles', '.chapters', '.filters input'].map(
@@ -68,7 +101,7 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     );
     const old = departingPage(page, section, content);
     host.classList.add('turning');
-    render();
+    show();
     // Measure both layouts once in book coordinates, even on a rotated phone.
     // Fit the previous sheet to the new paper, then resize the whole cover
     // with a transform so long posts never reflow during the animation.
@@ -95,10 +128,14 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
       tab.hidden = false;
       tab.inert = reverse;
     }
+    const row = returning ? page.querySelector('.titles .item:focus') : null;
+    row?.classList.add('returning-to');
     host.append(old, curl);
     const interrupt = (event: MouseEvent) => {
-      if (openingProgress !== undefined && (event.target as Element).closest('.back')) return;
-      cancel();
+      const target = event.target as Element;
+      if (target === host || target.closest('.back, .close, .turn button, .pagination button, .returning-to')) return;
+      if (target.closest('button, a, input')) cancel();
+      else current.finishing = true;
     };
     host.addEventListener('click', interrupt, true);
     for (const { selector, top, left } of scroll) {
@@ -110,14 +147,23 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     const night = document.documentElement.classList.contains('night');
     const duration = resizeBook ? 680 : section.id === 'listing' ? 600 : 710;
     let id = 0;
-    const started = performance.now();
+    const current: Turn = {
+      content, direction, resizeBook, progress: start, scrollTop, undo: previous ? undefined : undoTurn,
+    };
+    active = current;
+    let last = performance.now();
     const frame = (now: number) => {
-      const t = Math.min(1, start + Math.max(0, now - started) * speed / duration);
-      if (t === 1) return cancel();
+      const ms = current.next || current.finishing ? Math.min(120, duration / speed) : duration / speed;
+      const t = Math.min(1, current.progress + Math.max(0, now - last) / ms);
+      current.progress = t;
+      last = now;
+      if (t >= 1 - 1e-8) {
+        cancel();
+        return current.next?.();
+      }
       const progress = reverse ? 1 - t : t;
       const fold = progress * progress * (3 - 2 * progress);
       if (resizeBook) {
-        if (!reverse) openingProgress = progress;
         const travel = reverse ? 1 - fold : fold;
         const sx = x.scale + (1 - x.scale) * travel;
         const sy = y.scale + (1 - y.scale) * travel;
@@ -134,7 +180,7 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     finish = () => {
       finish = undefined;
       cancelAnimationFrame(id);
-      openingProgress = undefined;
+      active = undefined;
       if (resizeBook) host.style.removeProperty('scale');
       if (tab) {
         tab.hidden = reverse;
@@ -143,11 +189,12 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
         tab.style.removeProperty('translate');
       }
       host.removeEventListener('click', interrupt, true);
+      row?.classList.remove('returning-to');
       curl.remove();
       old.remove();
       host.classList.remove('turning', 'turning-post');
     };
-    frame(started);
+    frame(last);
   }
-  return { turn, cancel };
+  return { turn, cancel, defer, undo };
 }

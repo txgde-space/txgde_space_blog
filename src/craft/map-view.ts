@@ -70,13 +70,13 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
     dragged = false;
     root.classList.remove('dragging');
   }
-  function open(size: Size) {
+  function open(size: Size, restore?: MapView) {
     release();
     vertical = size.vertical;
     panel.style.setProperty('--chart-width', size.width + 'px');
     panel.style.setProperty('--chart-height', size.height + 'px');
     points = anchors(flags.length, vertical);
-    show(fitMap(points, vertical));
+    show(restore ?? fitMap(points, vertical));
   }
   function zoomAt(factor: number, p: Point) {
     stop();

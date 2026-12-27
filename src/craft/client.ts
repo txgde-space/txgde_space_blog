@@ -16,6 +16,7 @@ import {
   chartSize,
   closeFlight,
   flightFrame,
+  reverseFlight,
   type Flight,
   type Opening,
 } from './opening';
@@ -415,8 +416,9 @@ function renderList() {
 function turnPage(delta: number) {
   const next = pageIndex + delta;
   if (next < 0 || next * perPage >= matching.length) return;
+  if (turns.defer(() => turnPage(delta), titles, delta)) return;
   pageIndex = next;
-  turns.turn(titles, delta, renderList);
+  turns.turn(titles, delta, renderList, false, () => turnPage(-delta));
 }
 function list(mode: string, resume = false, selection = -1, preview = false) {
   turns.cancel();
@@ -473,9 +475,9 @@ const chart = has('map')
       paintChartView(c, room.terrain(), view, ratio, state.night);
     })
   : undefined;
-function drawAtlas() {
+function drawAtlas(view?: Opening['view']) {
   const size = chartSize(canvas.clientWidth, canvas.clientHeight);
-  chart?.open(size);
+  chart?.open(size, view);
 }
 if (chart) get('.home-base').onclick = () => panel.close();
 for (const flag of all('.port,.home-base')) {
@@ -525,9 +527,11 @@ function selectPost(i: number) {
 }
 async function read(i: number, direction = 0, initial?: HTMLElement) {
   if (!books[i]) return;
+  if (direction && turns.defer(() => read(i, direction), reader, direction)) return;
+  const previous = book;
   const p = books[i],
     id = ++loadId;
-  turns.cancel();
+  if (!direction && !pendingItem?.classList.contains('returning-to')) turns.cancel();
   if (direction) reader.setAttribute('aria-busy', 'true');
   // Let the current page remain readable while an adjacent post is in flight.
   const title = make('h1', p.title);
@@ -592,8 +596,11 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
   reader.removeAttribute('aria-busy');
   if (direction) saveScroll();
   const selectedItem = pendingItem;
+  // Reuse the outgoing view counter when a turn is undone. Counting the
+  // same page again would inflate its views on every direction change.
+  const outgoingMeta = panel.querySelector('.turned-paper article > .byline');
   pendingItem = undefined;
-  turns.turn(fromList ? titles : reader, fromList ? 1 : direction, () => {
+  turns.turn(fromList ? titles : reader, fromList ? 1 : direction, (reversing) => {
     if (fromList || direction) showPost();
     const content = contents.get(i);
     if (!content) return;
@@ -605,7 +612,8 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     if (initial) {
       const counter = document.querySelector('[data-page-counter]');
       if (counter) meta.append(counter);
-    } else if (!pages)
+    } else if (reversing && outgoingMeta) meta.replaceWith(outgoingMeta);
+    else if (!pages)
       meta.dispatchEvent(
         new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical, views: t('次阅读') } }),
       );
@@ -614,12 +622,16 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
     if (initial && location.hash) goToHash(location.hash.slice(1));
-  }, fromList);
+  }, fromList, direction ? () => read(previous, -direction) : undefined);
   if (selectedItem?.closest('.turned-paper')) selectedItem.classList.add('selected-post');
   selectedItem?.removeAttribute('aria-busy');
 }
-get('.close').onclick = () => panel.close();
+function closePanel() {
+  if (!turns.defer(closePanel)) panel.close();
+}
+get('.close').onclick = closePanel;
 function returnToList() {
+  if (turns.defer(returnToList, titles, -1)) return;
   const current = book;
   saveScroll();
   turns.turn(reader, -1, () => {
@@ -685,26 +697,48 @@ function searchFromPanel() {
   listTitle = homeTitle;
   list('search');
 }
-panel.addEventListener('close', () => {
-  if (panel.open) return;
-  cancelSelection();
-  address('/', homeTitle);
+// Keep the existing DOM and navigation state until the cover reaches the
+// room. A second tap can then reopen the same page without another page view.
+let resumePanel: (() => void) | undefined;
+function clearPanel() {
+  resumePanel = undefined;
   landingGroup = undefined;
   resumeAfterSearch = undefined;
   fullText = undefined;
   listPath = '/posts/';
   listTitle = homeTitle;
+  outline.clear();
+  book = -1;
+}
+panel.addEventListener('close', () => {
+  if (panel.open) return;
+  cancelSelection();
+  const path = location.pathname + location.search + location.hash;
+  const title = document.title;
+  address('/', homeTitle);
   window.clearTimeout?.(uptimeTimer);
   lastStatic = '';
   last = undefined;
   scheduleFrame();
   turns.cancel();
   reader.removeAttribute('aria-busy');
+  const indexOpen = bookIndex.isOpen();
   bookIndex.setOpen(false, false);
   saveScroll();
   if (anchored && !reduced.matches) {
     // The base camera is independent of the animation, including any user zoom or pan.
     flight = closeFlight(anchored, chart?.current() ?? wholeMap);
+    resumePanel = () => {
+      resumePanel = undefined;
+      panel.inert = false;
+      roomUI.classList.add('inspecting');
+      panel.showModal();
+      address(path, title);
+      if (panel.dataset.view === 'friends') drawAtlas(anchored?.view);
+      if (indexOpen) bookIndex.setOpen(true);
+      else if (panel.dataset.view === 'reading') reader.focus({ preventScroll: true });
+      else get('.close').focus({ preventScroll: true });
+    };
     if (flight.source === 'desk') {
       // Keep the actual article on the closing book until the ink fades.
       panel.inert = true;
@@ -716,12 +750,11 @@ panel.addEventListener('close', () => {
   roomUI.classList.remove('inspecting');
   chart?.release();
   anchored = undefined;
-  if (flight?.source !== 'desk') outline.clear();
-  book = -1;
+  if (!flight) clearPanel();
   loadId++;
 });
 panel.addEventListener('click', (e) => {
-  if (e.target === panel) panel.close();
+  if (e.target === panel) closePanel();
 });
 reader.addEventListener('click', (e) => {
   const href = (e.target as Element).closest('a')?.getAttribute('href');
@@ -835,7 +868,8 @@ function holdCamera(opening: Opening) {
 }
 function arrive(trip: Flight) {
   holdCamera({ ...trip, progress: 1, ratio });
-  if (trip.source === 'letter') {
+  if (resumePanel) resumePanel();
+  else if (trip.source === 'letter') {
     open('letter', trip.title);
     const sheet = get('#letter article');
     sheet.scrollTop = 0;
@@ -853,7 +887,7 @@ function arrive(trip: Flight) {
 }
 function stopFlight() {
   if (!panel.open) {
-    if (flight?.source === 'desk') outline.clear();
+    if (resumePanel) clearPanel();
     panel.classList.remove('desk');
     panel.inert = false;
   }
@@ -1025,14 +1059,24 @@ function reset() {
 }
 // Escape unwinds one layer. The close and overview buttons remain direct exits.
 function stepBack() {
-  if (flight) return stopFlight();
+  if (flight) {
+    // Esc always goes back. A second Esc quickens the remaining return.
+    if (flight.returning) flight.finishing = true;
+    else reverseFlight(flight);
+    return;
+  }
   if (!panel.open) return focus?.fromShelf ? focusShelf('all') : reset();
   if (bookIndex.isOpen()) return bookIndex.setOpen(false);
   if (pendingItem) return cancelSelection();
-  if (outline.dismiss()) return;
+  if (reader.hasAttribute('aria-busy')) {
+    reader.removeAttribute('aria-busy');
+    loadId++;
+    return;
+  }
+  if (turns.undo() || outline.dismiss()) return;
   if (panel.dataset.view === 'reading') return returnToList();
   if (resumeAfterSearch) return resumeAfterSearch();
-  panel.close();
+  closePanel();
 }
 // Also handle native dialog dismissal (e.g. a platform back gesture).
 panel.addEventListener('cancel', (event) => {
@@ -1171,8 +1215,16 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
     tooltip.style.top = clamp(y + 18, 8, layoutHeight - tooltip.offsetHeight - 8) + 'px';
   }
 }
+let flightTap: { trip: Flight; id: number; x: number; y: number } | undefined;
 canvas.onpointerdown = (e) => {
-  if (flight) return;
+  flightTap = undefined;
+  if (flight) {
+    if (e.button === 0) {
+      flightTap = { trip: flight, id: e.pointerId, x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+    }
+    return;
+  }
   pointer.origin = point(e).x;
   pointer.pan = focusX - 320 + destPan;
   pointer.drag = false;
@@ -1202,6 +1254,13 @@ canvas.onpointermove = (e) => {
   }
 };
 canvas.onpointerup = (e) => {
+  if (flightTap?.id === e.pointerId) {
+    const tap = flightTap;
+    flightTap = undefined;
+    if (flight && flight === tap.trip && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8)
+      reverseFlight(flight);
+    return;
+  }
   if (pointer.id !== e.pointerId) return;
   pointer.id = -1;
   if (!pointer.drag && e.button === 0) {
@@ -1213,6 +1272,7 @@ canvas.onpointerup = (e) => {
   pointer.drag = false;
 };
 canvas.onpointercancel = () => {
+  flightTap = undefined;
   pointer.id = -1;
   pointer.drag = false;
 };
@@ -1223,9 +1283,20 @@ canvas.onpointerleave = () => {
 };
 // Preserve the point beneath the fingers as their midpoint moves, in logical room coordinates.
 type Point = { x: number; y: number };
+let pinching = false;
 function zoomRoom(from: Point, to: Point, factor: number) {
   fade.cancel();
-  if (loading || panel.open || flight) return;
+  if (loading || panel.open) return;
+  if (flight && !flight.returning) reverseFlight(flight);
+  // A pinch interrupts a programmed focus move at the visible camera, not
+  // the target it has yet to reach. Wheel deltas still accumulate smoothly.
+  if (focus?.camera || (touching() && !pinching)) {
+    z = state.zoom;
+    focusX = state.cx;
+    focusY = state.cy;
+    destPan = state.pan;
+  }
+  pinching = touching();
   const old = z;
   z = clamp(z * factor, 1, Math.max(old, 4));
   if (z === 1) return reset();
@@ -1243,6 +1314,8 @@ const touching = attachPinch(
   roomUI,
   point,
   () => {
+    flightTap = undefined;
+    pinching = false;
     pointer.id = -1;
     pointer.drag = false;
   },
@@ -1251,7 +1324,7 @@ const touching = attachPinch(
 canvas.addEventListener(
   'wheel',
   (e) => {
-    if (panel.open || flight) return;
+    if (panel.open) return;
     e.preventDefault();
     const p = point(e);
     zoomRoom(p, p, Math.exp(-e.deltaY * 0.001));
@@ -1449,7 +1522,8 @@ function frame(now: number) {
     state.mx = Math.abs(lookX - state.mx) < 0.0001 ? lookX : state.mx + (lookX - state.mx) * ease;
     state.my = Math.abs(lookY - state.my) < 0.0001 ? lookY : state.my + (lookY - state.my) * ease;
   }
-  const direct = slow || touching() || pointer.drag;
+  if (!touching()) pinching = false;
+  const direct = slow || pinching || pointer.drag;
   const travel = dt * options.animation.cameraSpeed;
   state.pan = movePan(state.pan, destPan, travel, direct);
   state.zoom = moveZoom(state.zoom, z, travel, direct);
