@@ -7,7 +7,7 @@ import { posts } from '../../lib/posts';
 export function getStaticPaths() {
   return posts.map(({ slug }, index) => ({ params: { slug }, props: { index } }));
 }
-const { entry, Content, headings } = posts[Astro.props.index];
+const { entry, Content, headings, date, updated, author } = posts[Astro.props.index];
 ---
 
 <Site title={entry.title} description={entry.description} destination={{ kind: 'post', url: entry.url }}>
@@ -25,7 +25,7 @@ const { entry, Content, headings } = posts[Astro.props.index];
     )}
     <article class="prose">
       <Content />
-          <License />
+      <License title={entry.title} {date} {updated} {author} />
     </article>
   </div>
 </Site>

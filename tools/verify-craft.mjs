@@ -1049,6 +1049,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   } else assert.equal(reads.length, 0);
   const allPosts = entries.map((_, i) => i);
   checkNeighbors(allPosts, 0);
+  const credit = $('#reading .post-license');
+  assert.equal(!!credit, !!theme.license?.enable);
+  if (credit) {
+    assert.equal(credit.querySelector('dd').textContent, entries[0].title);
+    assert.equal(credit.querySelector('a[rel=bookmark]').getAttribute('href'), new URL(entries[0].url, theme.site.url).href);
+    assert.equal(credit.querySelector('a[rel~=license]').textContent.trim(), theme.license.name);
+  }
   const sections = [...document.querySelectorAll('#reading article .prose :is(h1,h2,h3,h4,h5,h6)')];
   const links = [...document.querySelectorAll('.chapter-links button')];
   assert.ok(sections.length > 1);

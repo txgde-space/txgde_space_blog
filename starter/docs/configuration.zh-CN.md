@@ -57,7 +57,7 @@ export default {
 | `features` | 按组件 ID 开关对应物件（如 `{ cat: false }`）。其中 `music`、`notice`、`projects` 需要填了对应数据才会出现，其余默认开启。关掉书房里的入口不会删除文章页，直接访问网址依然能看。 |
 | `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
 
-模板示例在文章末尾显示下方许可。请按自己的文章授权修改它。主题源码仍遵循 MIT 许可。
+文末信息框显示标题、作者、创建时间、原文链接和版权声明。可在 Markdown 中用 `author` 覆盖默认作者。填写 `updated` 且与创建时间不同，才会显示更新时间。请按自己的文章授权修改它。主题源码仍遵循 MIT 许可。
 
 ```ts
 license: {

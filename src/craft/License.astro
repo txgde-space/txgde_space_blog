@@ -1,21 +1,57 @@
 ---
 import theme from './theme';
-const { license } = theme;
+import { licenseParts, translate } from './i18n';
+
+interface Props {
+  title: string;
+  date: string;
+  updated?: string;
+  author?: string;
+}
+const { title, date, updated, author } = Astro.props;
+const { site, profile, license } = theme;
+const permalink = new URL(Astro.url.pathname, site.url);
+const displayURL = decodeURI(permalink.href);
+const by = author?.trim() || profile?.name || site.title;
+const created = date.replace('T', ' ');
+const revised = updated?.replace('T', ' ');
+const [before, after] = licenseParts(site.lang);
+const text = (key: string) => translate(key, site.lang);
 ---
 
 {license?.enable && (
   <aside class="post-license" data-pagefind-ignore>
-    <a rel="license noopener" target="_blank" href={license.url}>
-      {license.name}
-    </a>
+    <dl>
+      <dt data-credit="标题">{text('标题')}</dt>
+      <dd>{title}</dd>
+      <dt data-credit="作者">{text('作者')}</dt>
+      <dd>{by}</dd>
+      <dt data-credit="创建于">{text('创建于')}</dt>
+      <dd>
+        <time datetime={date.replace(' ', 'T')}>{created}</time>
+      </dd>
+      {revised && revised !== created && (
+        <Fragment>
+          <dt data-credit="更新于">{text('更新于')}</dt>
+          <dd>
+            <time datetime={revised.replace(' ', 'T')}>{revised}</time>
+          </dd>
+        </Fragment>
+      )}
+      <dt data-credit="链接">{text('链接')}</dt>
+      <dd>
+        <a rel="bookmark" href={permalink.href} title={displayURL}>
+          {displayURL}
+        </a>
+      </dd>
+      <dt data-credit="版权声明">{text('版权声明')}</dt>
+      <dd>
+        {before}
+        <a rel="license noopener" target="_blank" href={license.url}>
+          {license.name}
+        </a>
+        {after}
+      </dd>
+    </dl>
   </aside>
 )}
-<style>
-  .post-license {
-    margin-block: 2em 0.75em;
-    border-top: 1px dashed currentColor;
-    padding-top: 0.85em;
-    font-size: 0.85em;
-    text-align: end;
-  }
-</style>

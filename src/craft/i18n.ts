@@ -47,6 +47,9 @@ export function translate(source: string, lang: string, count?: number) {
 }
 let current = 'zh-CN';
 export const t = (source: string) => translate(source, current);
+export function licenseParts(lang = current) {
+  return translate('本文章采用 {license} 进行许可。', lang).split('{license}');
+}
 export const countLabel = (source: string, count: number) =>
   translate(source, current, count).replaceAll('{n}', String(count));
 export const postCount = (count: number) => countLabel('{n} 篇', count);

@@ -3,6 +3,8 @@ import type { MarkdownInstance } from 'astro';
 interface Meta {
   title: string;
   date: string;
+  author?: string;
+  updated?: string;
   description: string;
   tags?: string[];
   categories?: string[];
@@ -42,6 +44,8 @@ export const posts = Object.values(files)
       title,
       description,
       date,
+      author: m.frontmatter.author,
+      updated: m.frontmatter.updated,
       day,
       path,
       categories,

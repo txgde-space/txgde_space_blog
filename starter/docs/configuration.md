@@ -57,7 +57,7 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 | `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a room prop never removes post pages or blocks direct URLs. |
 | `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
 
-The example displays this license under posts. Choose the terms for your own writing. Theme code remains under MIT.
+The card at the end of each post shows its title, author, publication date, permalink and license. Set optional Markdown fields `author` to override the profile name and `updated` to show a revision date when it differs from the publication date. Choose the terms for your own writing. Theme code remains under MIT.
 
 ```ts
 license: {

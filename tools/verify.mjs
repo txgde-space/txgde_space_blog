@@ -116,6 +116,10 @@ for (const file of files) {
   if (license.length) {
     assert.equal(license.text(), theme.license.name);
     assert.equal(license.attr('href'), theme.license.url);
+    const credit = license.closest('.post-license');
+    assert.equal(credit.find('[rel=bookmark]').attr('href'), page('link[rel=canonical]').attr('href'));
+    assert.equal(credit.find('dd').first().text().trim(), page('[data-pagefind-body] h1').text().trim());
+    assert.equal(credit.find('time').first().text().trim().slice(0, 10), page('[data-pagefind-body] time').first().attr('datetime'));
   }
   assert.equal(page('script[data-footer-script]').length, theme.footer.scripts.length);
   assert.equal(page('.craft-footer script').length, 0);

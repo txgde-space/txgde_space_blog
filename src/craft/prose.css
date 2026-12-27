@@ -41,3 +41,58 @@
 .prose th { background: #b5763924; }
 .prose tr:nth-child(even) { background: #b5763912; }
 .prose hr { border: 0; border-top: 1px dashed #ac7646; margin-block: 1.5em; }
+
+/* Article routes and the room load the same stylesheet, even on offline page turns. */
+.prose .post-license {
+  margin-block: 2em 1em;
+  padding: 0.9em 1.2em;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  font-size: clamp(14px, 0.92em, 17px);
+  line-height: 1.6;
+}
+.post-license dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.35em 1.2em;
+}
+.post-license dt {
+  font-weight: 700;
+}
+.post-license dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.post-license a[rel~="license"] {
+  font-weight: 700;
+  white-space: normal;
+}
+.post-license a[rel="bookmark"] {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
+}
+.post-license a[rel="bookmark"]:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.post-license a:hover {
+  text-decoration-thickness: 2px;
+}
+@container craft (max-width: 740px) or (max-height: 480px) {
+  .prose .post-license {
+    padding: 0.7em 0.9em;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .post-license dl {
+    gap: 0.24em 0.8em;
+  }
+}

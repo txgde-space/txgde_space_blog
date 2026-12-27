@@ -1,6 +1,15 @@
-import { t } from './i18n';
+import { licenseParts, t } from './i18n';
 
 export function enhanceProse(root: HTMLElement) {
+  // The fetched HTML uses the site's default locale. Only translate the credit labels.
+  const credit = root.querySelector<HTMLElement>(':scope > .post-license');
+  if (credit) {
+    for (const field of credit.querySelectorAll<HTMLElement>('dt[data-credit]'))
+      field.textContent = t(field.dataset.credit!);
+    const link = credit.querySelector('a[rel~=license]');
+    const [before, after] = licenseParts();
+    if (link) link.parentElement!.replaceChildren(before, link, after ?? '');
+  }
   for (const pre of root.querySelectorAll<HTMLElement>('pre.astro-code')) {
     const block = document.createElement('div');
     block.className = 'code-block';

@@ -53,7 +53,7 @@ const toc = p.headings;
         </div>
         <div class="prose">
           <Content />
-          <License />
+          <License title={p.title} date={p.date} updated={p.updated} author={p.author} />
         </div>
         <div class="row-tags">
           {p.tags.map((t) => (

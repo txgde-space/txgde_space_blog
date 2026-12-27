@@ -22,6 +22,9 @@ export const posts = Object.entries(files)
     return {
       slug,
       entry,
+      date: String(date),
+      updated: typeof meta.updated === 'string' ? meta.updated : undefined,
+      author: typeof meta.author === 'string' ? meta.author : undefined,
       headings: m.getHeadings(),
       Content: m.Content,
       time: Date.parse(String(date)) || Date.parse(entry.day),
