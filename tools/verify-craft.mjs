@@ -885,7 +885,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame((now += 48));
   checkShelf(0);
   await click('.shelf-index');
+  // A cold request should keep the book open on its list and be cancellable.
+  const pendingTitle = $('.item');
+  pendingTitle.click();
+  assert.equal(dlg.dataset.view, 'listing');
+  assert.equal(pendingTitle.getAttribute('aria-busy'), 'true');
+  escape();
+  await flush();
+  assert.equal(pendingTitle.getAttribute('aria-busy'), null);
+  assert.ok(dlg.open && dlg.dataset.view === 'listing');
   await click('.item');
+  assert.equal(dlg.dataset.view, 'reading');
   escape();
   escape(true);
   assert.ok(dlg.open && dlg.dataset.view === 'listing');

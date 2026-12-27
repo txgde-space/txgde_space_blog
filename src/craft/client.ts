@@ -242,14 +242,19 @@ let screen = 'shelf',
 const contents = new Map<number, { body: HTMLElement; canonical: string }>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
+const paper = get('#panel > .paper');
 const sections = all('#panel .paper > section');
 function showSection(section: string) {
   panel.dataset.view = section;
+  // A turning leaf keeps its own layout while the live paper changes size.
+  paper.dataset.sheet = section;
   for (const el of sections) el.hidden = el.id !== section;
 }
 function open(section: string, title: string) {
   fade.cancel();
   const changingView = panel.open && panel.dataset.view !== section;
+  const withinBook = (section === 'reading' && panel.dataset.view === 'listing') ||
+    (section === 'listing' && panel.dataset.view === 'reading');
   roomUI.classList.add('inspecting');
   outline.clear();
   showSection(section);
@@ -261,7 +266,7 @@ function open(section: string, title: string) {
   back.hidden = section !== 'reading';
   get('#panel-title').textContent = title;
   if (!panel.open) panel.showModal();
-  if (changingView && !reduced.matches) {
+  if (changingView && !withinBook && !reduced.matches) {
     const entering = section === 'reading' ? '9px' : '-9px';
     get('#' + section).animate?.(
       [
@@ -300,7 +305,15 @@ function chooseIndex(row: number) {
   chapters.scrollTop = 0;
 }
 let fullText: Set<string> | undefined;
+let pendingItem: HTMLElement | undefined;
+function cancelSelection() {
+  if (!pendingItem) return;
+  pendingItem.removeAttribute('aria-busy');
+  pendingItem = undefined;
+  loadId++;
+}
 function renderList() {
+  cancelSelection();
   turns.cancel();
   const query = input.value.trim().toLowerCase();
   const group = groups(indexRow)[selected];
@@ -490,7 +503,9 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     reader.replaceChildren(title, meta, status);
     reader.scrollTop = 0;
   }
-  if (!direction) showPost();
+  // A list remains readable until the entire incoming spread is ready.
+  const fromList = !initial && !direction && !!pendingItem;
+  if (!direction && !fromList) showPost();
   try {
     const cached = contents.get(i);
     if (cached) {
@@ -539,8 +554,10 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
   if (id !== loadId || !panel.open) return;
   reader.removeAttribute('aria-busy');
   if (direction) saveScroll();
-  turns.turn(reader, direction, () => {
-    if (direction) showPost();
+  const selectedItem = pendingItem;
+  pendingItem = undefined;
+  turns.turn(fromList ? titles : reader, fromList ? 1 : direction, () => {
+    if (fromList || direction) showPost();
     const content = contents.get(i);
     if (!content) return;
     remember(p.url);
@@ -560,16 +577,20 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
     if (initial && location.hash) goToHash(location.hash.slice(1));
-  });
+  }, fromList);
+  if (selectedItem?.closest('.turned-paper')) selectedItem.classList.add('selected-post');
+  selectedItem?.removeAttribute('aria-busy');
 }
 get('.close').onclick = () => panel.close();
 function returnToList() {
   const current = book;
   saveScroll();
-  address(listPath, listTitle);
-  list(screen, true);
-  if (screen !== 'search')
-    titles.querySelector<HTMLElement>('[data-read="' + current + '"]')?.focus({ preventScroll: true });
+  turns.turn(reader, -1, () => {
+    address(listPath, listTitle);
+    list(screen, true);
+    if (screen !== 'search')
+      titles.querySelector<HTMLElement>('[data-read="' + current + '"]')?.focus({ preventScroll: true });
+  }, true);
 }
 back.onclick = returnToList;
 // Ctrl+K borrows the same dialog. Restore the underlying view without a second page view.
@@ -629,6 +650,7 @@ function searchFromPanel() {
 }
 panel.addEventListener('close', () => {
   if (panel.open) return;
+  cancelSelection();
   address('/', homeTitle);
   landingGroup = undefined;
   resumeAfterSearch = undefined;
@@ -684,6 +706,7 @@ input.oninput = () => {
   const include = (urls: string[]) => {
     if (
       revision !== searchRevision ||
+      pendingItem ||
       !panel.open ||
       screen !== 'search' ||
       panel.dataset.view !== 'listing' ||
@@ -928,6 +951,10 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
   }
   if (el.dataset.read !== undefined) {
+    if (el === pendingItem) return;
+    cancelSelection();
+    pendingItem = el;
+    el.setAttribute('aria-busy', 'true');
     categoryScroll = titles.scrollTop;
     read(Number(el.dataset.read));
   } else if (el.dataset.index !== undefined) {
@@ -962,6 +989,7 @@ function stepBack() {
   if (flight) return stopFlight();
   if (!panel.open) return focus?.fromShelf ? focusShelf('all') : reset();
   if (bookIndex.isOpen()) return bookIndex.setOpen(false);
+  if (pendingItem) return cancelSelection();
   if (outline.dismiss()) return;
   if (panel.dataset.view === 'reading') return returnToList();
   if (resumeAfterSearch) return resumeAfterSearch();

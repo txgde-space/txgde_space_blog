@@ -466,20 +466,20 @@ dialog[data-view='reading'] {
   max-width: none;
   max-height: 97cqh;
 }
-dialog[data-view='reading'] .paper {
+dialog .paper[data-sheet='reading'] {
   height: min(calc(97cqh - 20px), 1240px);
   max-height: none;
 }
 /* The section name is printed on the leaf. The corner tabs attach to the
    cover, so the reader can still leave or close the book during either turn. */
-dialog[data-view='reading'] .binding {
+dialog .paper[data-sheet='reading'] .binding {
   justify-content: center;
   padding: 5px 60px;
   background: linear-gradient(#c17a332b, transparent);
   color: #713621;
   border-bottom: 3px double #bd8244;
 }
-dialog[data-view='reading'] .binding .panel-title {
+dialog .paper[data-sheet='reading'] .binding .panel-title {
   font-size: 17px;
   line-height: 32px;
   text-shadow: 0 1px #ffefc5;
@@ -488,8 +488,8 @@ dialog[data-view='reading'] .binding .panel-title {
   overflow: hidden;
   letter-spacing: 0.09em;
 }
-dialog[data-view='reading'] .binding .panel-title::before,
-dialog[data-view='reading'] .binding .panel-title::after {
+dialog .paper[data-sheet='reading'] .binding .panel-title::before,
+dialog .paper[data-sheet='reading'] .binding .panel-title::after {
   content: '';
   display: inline-block;
   vertical-align: middle;
@@ -499,7 +499,7 @@ dialog[data-view='reading'] .binding .panel-title::after {
   background: #b26e34;
   margin: 0 12px 3px;
 }
-dialog[data-view='reading'] .binding button {
+dialog .paper[data-sheet='reading'] .binding button {
   position: absolute;
   z-index: 6;
   top: 0;
@@ -549,7 +549,7 @@ dialog[data-view='listing'] {
   background: #873824;
   padding: 8px;
 }
-dialog:is([data-view='listing'], [data-view='friends']) .binding {
+dialog .paper:is([data-sheet='listing'], [data-sheet='friends']) .binding {
   position: absolute;
   inset: 0 0 auto;
   z-index: 3;
@@ -559,7 +559,7 @@ dialog:is([data-view='listing'], [data-view='friends']) .binding {
   border: 0;
 }
 /* Keep the corner clasp above the outgoing sheet in both directions. */
-dialog[data-view='listing'] .binding { z-index: 6; }
+dialog .paper[data-sheet='listing'] .binding { z-index: 6; }
 dialog:is([data-view='listing'], [data-view='friends']) .close {
   pointer-events: auto;
   position: absolute;
@@ -569,14 +569,14 @@ dialog:is([data-view='listing'], [data-view='friends']) .close {
     inset 0 3px #eda757,
     0 3px #422017;
 }
-dialog:is([data-view='listing'], [data-view='friends']) .binding .panel-title {
+dialog .paper:is([data-sheet='listing'], [data-sheet='friends']) .binding .panel-title {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
   overflow: hidden;
 }
-dialog[data-view='listing'] .paper {
+dialog .paper[data-sheet='listing'] {
   box-shadow:
     0 3px #edbc72,
     0 5px #7a3f25,
@@ -734,6 +734,21 @@ article {
   padding: clamp(9px, 1.85cqh, 18px) 4px;
   text-align: left;
   border-bottom: 1px dashed #ae7744;
+}
+/* The selected line stays marked on the outgoing page. */
+.titles .item:is([aria-busy='true'], .selected-post) {
+  cursor: progress;
+  background: linear-gradient(90deg, #c7783342, #d88e4020);
+  box-shadow: inset 3px 0 #be612d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .paper:not(.turned-paper) .item[aria-busy='true'] i {
+    animation: waiting-ink 700ms 180ms ease-in-out infinite alternate;
+  }
+  @keyframes waiting-ink { to { opacity: .35; } }
+  dialog.opening-post .binding :is(.back, .outline-toggle) {
+    animation: ink-in 180ms 360ms ease-out both;
+  }
 }
 .item b {
   font-size: 16px;
@@ -956,6 +971,8 @@ body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
   z-index: 4;
 }
 .turned-paper { will-change: clip-path; }
+.turned-paper .item { transition: none; }
+.turned-paper, .paper-curl { transform-origin: 0 0; }
 .paper-curl { z-index: 5; }
 dialog.turning :is(.reading-spread, .titles) { pointer-events: none; }
 dialog.turning .turn button[data-preview]::after { display: none; }
@@ -1542,7 +1559,7 @@ dialog.arrived::backdrop {
   display: none;
 }
 @container craft (max-width: 820px) {
-  dialog[data-view='reading'] .binding {
+  dialog .paper[data-sheet='reading'] .binding {
     padding-inline: min(132px, 31cqw);
   }
   .binding .outline-toggle {
@@ -1571,8 +1588,8 @@ dialog.arrived::backdrop {
 }
 
 @container craft (max-height: 520px) {
-  dialog[data-view='reading'] .binding { padding-block: 2px; }
-  dialog[data-view='reading'] .binding button { height: 35px; }
+  dialog .paper[data-sheet='reading'] .binding { padding-block: 2px; }
+  dialog .paper[data-sheet='reading'] .binding button { height: 35px; }
   .turn {
     gap: 6px;
     padding: 3px 10px 5px;

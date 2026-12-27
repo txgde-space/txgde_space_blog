@@ -29,17 +29,23 @@ export function departingPage(page: HTMLElement, section: HTMLElement, content: 
 
 export function bookTurns(reduced: MediaQueryList) {
   let finish: (() => void) | undefined;
+  let openingProgress: number | undefined;
   const cancel = () => finish?.();
   reduced.addEventListener?.('change', cancel);
 
-  function turn(content: HTMLElement, direction: number, render: () => void) {
+  function turn(content: HTMLElement, direction: number, render: () => void, resizeBook = false) {
+    // Esc during an opening reverses the same fold from its current position.
+    const reverse = direction < 0;
+    const start = resizeBook && reverse ? 1 - (openingProgress ?? 1) : 0;
     cancel();
+    if (start >= 0.99) return render();
     if (!direction || reduced.matches || !content.offsetWidth || !content.offsetHeight) return render();
     const section = content.closest('section')!;
     const page = section.parentElement!;
     const host = page.parentElement!;
     const width = page.offsetWidth,
       height = page.offsetHeight;
+    const coverWidth = host.offsetWidth, coverHeight = host.offsetHeight;
     const curl = document.createElement('canvas');
     const c = curl.getContext('2d');
     if (!c) return render();
@@ -49,12 +55,6 @@ export function bookTurns(reduced: MediaQueryList) {
     c.scale(scale, scale);
     curl.className = 'paper-curl';
     curl.setAttribute('aria-hidden', 'true');
-    const bounds = {
-      left: page.offsetLeft + 'px',
-      top: page.offsetTop + 'px',
-      width: width + 'px',
-      height: height + 'px',
-    };
     const scroll = ['article', '.chapter-links', '.titles', '.chapters', '.filters input'].map(
       (selector) => {
         const el = section.querySelector(selector);
@@ -62,38 +62,60 @@ export function bookTurns(reduced: MediaQueryList) {
       },
     );
     const old = departingPage(page, section, content);
+    render();
+    // Measure both layouts once in book coordinates, even on a rotated phone.
+    // Fit the previous sheet to the new paper, then resize the whole cover
+    // with a transform so long posts never reflow during the animation.
+    const scaleX = coverWidth / host.offsetWidth, scaleY = coverHeight / host.offsetHeight;
+    const bounds = {
+      left: page.offsetLeft + 'px',
+      top: page.offsetTop + 'px',
+      width: width + 'px',
+      height: height + 'px',
+      transform: resizeBook ? 'scale(' + page.offsetWidth / width + ',' + page.offsetHeight / height + ')' : '',
+    };
     Object.assign(old.style, bounds);
     Object.assign(curl.style, bounds);
-    render();
     host.classList.add('turning');
+    if (resizeBook && !reverse) host.classList.add('opening-post');
     host.append(old, curl);
-    // A click on a tab or another turn should take effect immediately.
-    host.addEventListener('click', cancel, true);
+    const interrupt = (event: MouseEvent) => {
+      if (openingProgress !== undefined && (event.target as Element).closest('.back')) return;
+      cancel();
+    };
+    host.addEventListener('click', interrupt, true);
     for (const { selector, top, left } of scroll) {
       const el = old.querySelector(selector);
       if (el && top) el.scrollTop = top;
       if (el && left) el.scrollLeft = left;
     }
 
-    const reverse = direction < 0;
     const night = document.documentElement.classList.contains('night');
-    const duration = section.id === 'listing' ? 600 : 710;
+    const duration = resizeBook ? (reverse ? 580 : 680) : section.id === 'listing' ? 600 : 710;
     let id = 0;
     const started = performance.now();
     const frame = (now: number) => {
-      const t = Math.max(0, Math.min(1, (now - started) / duration));
+      const t = Math.min(1, start + Math.max(0, now - started) / duration);
       if (t === 1) return cancel();
       const eased = t * t * (3 - 2 * t);
+      if (resizeBook) {
+        if (!reverse) openingProgress = t;
+        const x = scaleX + (1 - scaleX) * eased;
+        const y = scaleY + (1 - scaleY) * eased;
+        host.style.scale = x + ' ' + y;
+      }
       old.style.clipPath = paintCurl(c, width, height, reverse ? 1 - eased : eased, night, reverse);
       id = requestAnimationFrame(frame);
     };
     finish = () => {
       finish = undefined;
       cancelAnimationFrame(id);
-      host.removeEventListener('click', cancel, true);
+      openingProgress = undefined;
+      if (resizeBook) host.style.removeProperty('scale');
+      host.removeEventListener('click', interrupt, true);
       curl.remove();
       old.remove();
-      host.classList.remove('turning');
+      host.classList.remove('turning', 'opening-post');
     };
     frame(started);
   }

@@ -28,6 +28,12 @@ export function foldGeometry(w: number, h: number, progress: number) {
   }
 
   const radius = Math.min(w, h) * 0.135 * Math.sin(progress * Math.PI);
+  function fold(x: number, y: number) {
+    const d = nx * x + ny * y - offset;
+    const bow = radius * Math.sin((Math.PI * d) / span);
+    const reach = 2 * d - bow;
+    return { x: x - nx * reach, y: y - ny * reach - bow * 0.65 };
+  }
   const edge = [];
   for (let i = 0; i < back.length; i++) {
     const a = back[i],
@@ -35,16 +41,10 @@ export function foldGeometry(w: number, h: number, progress: number) {
     const segments = a.distance || b.distance ? 16 : 1;
     for (let j = 0; j < segments; j++) {
       const t = j / segments;
-      const d = a.distance + (b.distance - a.distance) * t;
-      const bow = radius * Math.sin((Math.PI * d) / span);
-      const reach = 2 * d - bow;
-      edge.push({
-        x: a.x + (b.x - a.x) * t - nx * reach,
-        y: a.y + (b.y - a.y) * t - ny * reach - bow * 0.65,
-      });
+      edge.push(fold(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
     }
   }
-  return { face, back, edge, nx, ny, offset, radius };
+  return { face, back, edge, nx, ny, offset, radius, fold };
 }
 
 // The live DOM carries the printed face. Draw only the exposed reverse side,
@@ -60,7 +60,7 @@ export function paintCurl(
   c.clearRect(0, 0, w, h);
   if (progress <= 0) return reverse ? 'inset(100%)' : 'none';
   if (progress >= 1) return reverse ? 'none' : 'inset(100%)';
-  const { face, back, edge, nx, ny, offset, radius } = foldGeometry(w, h, progress);
+  const { face, back, edge, nx, ny, offset, radius, fold } = foldGeometry(w, h, progress);
   const gradient = (from: number, to: number) =>
     c.createLinearGradient(
       nx * (offset + from),
@@ -97,6 +97,27 @@ export function paintCurl(
   c.strokeStyle = night ? '#deab7270' : '#fff5cbcf';
   c.lineWidth = 1.3;
   c.stroke();
+
+  // The two inset rules bend with the sheet. Their stepped corner gives the
+  // eye a fixed point on the paper as the crease sweeps across the book.
+  c.clip();
+  const unit = Math.min(4, Math.min(w, h) / 145);
+  const line = (x: number, y: number) => {
+    const p = fold(w - x, h - y);
+    c.lineTo(p.x, p.y);
+  };
+  c.strokeStyle = night ? '#ffce8c52' : '#9453224d';
+  for (const inset of [3, 4.25]) {
+    const m = inset * unit;
+    c.beginPath();
+    for (let j = 16; j >= 0; j--) line(m, m + 4 * unit + (h * j) / 16);
+    line(m + 2 * unit, m + 4 * unit);
+    line(m + 2 * unit, m + 2 * unit);
+    line(m + 4 * unit, m + 2 * unit);
+    for (let j = 0; j <= 16; j++) line(m + 4 * unit + (w * j) / 16, m);
+    c.lineWidth = inset === 3 ? 1.5 : 0.8;
+    c.stroke();
+  }
   c.restore();
   // Keep the live page unclipped in both directions. On a reverse turn the
   // departing page occupies the opposite half-plane behind the lifted leaf.
