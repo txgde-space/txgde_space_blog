@@ -1079,6 +1079,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   checkOverview();
   room.draw(buffer.getContext('2d'), initial(), 1280, 720, names);
   await useProp('archive');
+  assert.ok(dlg.open && dlg.dataset.view === 'listing');
+  assert.equal($('.tabs [aria-pressed=true]').dataset.index, '2');
+  assert.equal($('.chapters button[data-group="0"] span').textContent, library.all[2][0].label);
+  await click('.close');
+  frame((now += 48));
+  await click('.shelf-signs [data-act=row2]');
   frame((now += 48));
   checkShelf(2);
   await click('.shelf-signs [data-act=row1]');

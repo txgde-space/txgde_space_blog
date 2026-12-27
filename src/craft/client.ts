@@ -445,7 +445,7 @@ function list(mode: string, resume = false, selection = -1, preview = false) {
   filters.hidden = mode !== 'search';
   if (preview) showSection('listing');
   else open('listing', t('目录'));
-  bookIndex.setOpen(!resume && mode.startsWith('row') && selection === -1);
+  bookIndex.setOpen(!resume && (mode === 'archive' || mode.startsWith('row')) && selection === -1);
   renderList();
   titles.scrollTop = categoryScroll;
   if (selected >= 0)

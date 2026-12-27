@@ -19,7 +19,7 @@ export default {
     hit(7, 239, 169, 26);
   },
   pinLabel: '年度归档',
-  activate({ focusShelf }) {
-    focusShelf(2);
+  activate({ list }) {
+    list('archive');
   },
 } satisfies CraftComponent;
