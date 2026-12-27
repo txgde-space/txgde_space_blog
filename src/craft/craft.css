@@ -447,12 +447,12 @@ dialog section {
   overscroll-behavior: contain;
 }
 dialog[data-view='reading'] {
-  width: min(97cqw, var(--reader-width, 1500px));
+  width: min(97cqw, var(--reader-width, max(1500px, 94cqw)));
   max-width: none;
   max-height: 97cqh;
 }
 dialog .paper[data-sheet='reading'] {
-  height: min(calc(97cqh - 20px), var(--reader-height, 1240px));
+  height: min(calc(97cqh - 20px), var(--reader-height, 97cqh));
   max-height: none;
 }
 /* The section name is printed on the leaf. The corner tabs attach to the
@@ -527,7 +527,7 @@ dialog a:focus-visible {
   color: #8c6542;
 }
 dialog[data-view='listing'] {
-  width: min(97cqw, 1200px);
+  width: var(--book-width, 90cqw);
   max-width: none;
   max-height: 96cqh;
   background: #873824;
@@ -571,7 +571,7 @@ dialog .paper[data-sheet='listing'] {
   display: grid;
   grid-template-columns: 36% 64%;
   padding: 0;
-  height: min(800px, 89cqh);
+  height: calc(var(--book-height, 92cqh) - 28px);
   background: var(--day-paper, #ffe9b8);
 }
 .leaf {
@@ -1431,8 +1431,15 @@ dialog.arrived::backdrop {
   }
 }
 
+@container craft (min-width: 1650px) and (min-height: 900px) {
+  .reading-spread article { font-size: var(--reader-size, clamp(17px, 1cqw, 24px)); }
+  .listing-page, .item b { font-size: clamp(16px, 1cqw, 23px); }
+  .leaf h2 { font-size: clamp(24px, 1.36cqw, 32px); }
+  .chapters b, .item small { font-size: clamp(15px, .83cqw, 19px); }
+  .item { padding-block: clamp(18px, 2cqh, 40px); }
+}
 .reading-spread {
-  --outline-width: clamp(220px, 23%, 310px);
+  --outline-width: clamp(220px, 23%, clamp(310px, 17cqw, 480px));
   --arrow-size: 42px;
   overflow: clip;
   flex: 1;

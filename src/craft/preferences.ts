@@ -41,10 +41,11 @@ export function preferences(input: Preferences) {
     outlineOpen: flag('reader.outlineOpen', reader?.outlineOpen),
     drawerWidth: range('reader.drawerWidth', reader?.drawerWidth, 820, 600, 1400),
   };
-  const style: Record<string, string | number> = {
-    '--reader-width': range('reader.maxWidth', reader?.maxWidth, 1500, 680, 3000) + 'px',
-    '--reader-height': range('reader.maxHeight', reader?.maxHeight, 1240, 320, 2400) + 'px',
-  };
+  const style: Record<string, string | number> = {};
+  if (reader?.maxWidth !== undefined)
+    style['--reader-width'] = range('reader.maxWidth', reader.maxWidth, 1500, 680, 3000) + 'px';
+  if (reader?.maxHeight !== undefined)
+    style['--reader-height'] = range('reader.maxHeight', reader.maxHeight, 1240, 320, 2400) + 'px';
   if (reader?.fontSize !== undefined)
     style['--reader-size'] = range('reader.fontSize', reader.fontSize, 17, 12, 28) + 'px';
   const font = appearance?.fontFamily;

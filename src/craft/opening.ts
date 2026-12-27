@@ -7,8 +7,8 @@ export const compactBook = (width: number, height: number) => width <= 960 || he
 // Outer dimensions of the listing dialog, including its frame (craft.css).
 export function bookSize(w: number, h: number, ratio: number) {
   return {
-    targetW: Math.min(w * 0.97, 1200 * ratio),
-    targetH: Math.min(h * 0.89 + 28 * ratio, 828 * ratio, h * 0.96),
+    targetW: Math.min(w * 0.97, Math.max(1200 * ratio, w * 0.9)),
+    targetH: Math.min(h * 0.89 + 28 * ratio, h * 0.96),
   };
 }
 
@@ -87,11 +87,8 @@ function patch(c: Ctx, s: Surface, u: number, v: number, w: number, h: number, c
 export const wallMap = { x: 504, y: 119, w: 100, h: 62 };
 
 export function chartSize(width: number, height: number) {
-  const vertical = width < 720 && height >= width;
-  const w = vertical
-    ? Math.min(width * 0.95, height * 0.56)
-    : Math.min(width * 0.95, height * 1.53, 1280);
-  return { vertical, width: w, height: w * (vertical ? 175 / 110 : 128 / 218) };
+  const vertical = height > width;
+  return { vertical, width: width * (compactBook(width, height) ? 0.95 : 0.92), height: height * 0.9 };
 }
 
 // Draw from the very same pixels as the wall chart. Unroll the cropped ends on narrow screens.
@@ -104,8 +101,9 @@ export function chartSurface(
   h: number,
   view: MapView = wholeMap,
 ) {
+  // The normalized terrain and the HTML markers share the same viewport.
   const sw = terrain.width / view.zoom;
-  const sh = Math.min(terrain.height / view.zoom, (sw * h) / w);
+  const sh = terrain.height / view.zoom;
   c.drawImage(
     terrain,
     terrain.width * view.x - sw / 2,

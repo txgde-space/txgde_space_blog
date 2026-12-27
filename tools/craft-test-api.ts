@@ -1,7 +1,7 @@
 export { departingPage, turnAxis } from '../src/craft/page-turn.ts';
 export { foldGeometry, paintCurl } from '../src/craft/paper-curl.ts';
 export { cameraAxis } from '../src/craft/room-motion.ts';
-export { paperAngle, closeFlight, flightFrame, reverseFlight } from '../src/craft/opening.ts';
+export { bookSize, chartSize, paperAngle, closeFlight, flightFrame, reverseFlight } from '../src/craft/opening.ts';
 export { tiltTracker } from '../src/craft/components/tilt/index.ts';
 export { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 export { catalog } from '../src/craft/catalog.ts';

@@ -138,18 +138,22 @@ export class Library {
   enabled: Tool[];
   overrides: Record<string, ComponentOptions>;
   friendCount: number;
-  verticalMap = false;
+  mapSize = { width: 327, height: 192, vertical: false };
   projects: Frame[] = [];
   rackPosition = 0;
   projectArrows: { x: number; y: number; w: number; h: number }[] = [];
   projectSlots: { x: number; y: number; w: number; h: number }[] = [];
   desk?: DeskPose;
   terrain() {
-    const vertical = this.verticalMap;
+    const { width, height, vertical } = this.mapSize;
+    // Keep pixels square as the map changes shape. Bucket the resolution
+    // and replace the old raster instead of caching every window size.
+    const rows = vertical ? 280 : 192;
+    const cols = Math.max(112, Math.min(768, Math.round((rows * width) / (height * 8)) * 8));
     const key = vertical ? 'portrait' : 'landscape';
     const cached = this.cache.get(key);
-    if (cached) return cached;
-    const surface = vertical ? this.make(176, 280) : this.make(327, 192);
+    if (cached?.width === cols) return cached;
+    const surface = this.make(cols, rows);
     paintAtlas(surface.getContext('2d')!, anchors(this.friendCount, vertical), 0);
     this.cache.set(key, surface);
     return surface;

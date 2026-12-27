@@ -14,6 +14,7 @@ import { connectOutline } from './outline';
 import {
   paintChartView,
   shelfCamera,
+  bookSize,
   chartSize,
   closeFlight,
   flightFrame,
@@ -484,8 +485,7 @@ const chart = has('map')
     })
   : undefined;
 function drawAtlas(view?: Opening['view']) {
-  const size = chartSize(canvas.clientWidth, canvas.clientHeight);
-  chart?.open(size, view);
+  chart?.open(room.mapSize, view);
 }
 if (chart) get('.home-base').onclick = () => panel.close();
 for (const flag of all('.port,.home-base')) {
@@ -918,7 +918,7 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
   const trip: Flight = {
     source,
     night: state.night,
-    view: source === 'map' ? chart?.fit(room.verticalMap) : undefined,
+    view: source === 'map' ? chart?.fit(room.mapSize.vertical) : undefined,
     spine,
     hoverPull: spine && state.hover === spine.id ? state.pull : 0,
     row,
@@ -1172,9 +1172,12 @@ function size() {
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
-  room.verticalMap = chartSize(w, h).vertical;
+  const bookBox = bookSize(w, h, 1);
+  panel.style.setProperty('--book-width', bookBox.targetW + 'px');
+  panel.style.setProperty('--book-height', bookBox.targetH + 'px');
+  room.mapSize = chartSize(w, h);
   if (flight?.source === 'desk') measureDesk(flight);
-  if (flight?.source === 'map') flight.view = chart?.fit(room.verticalMap);
+  if (flight?.source === 'map') flight.view = chart?.fit(room.mapSize.vertical);
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();
   }

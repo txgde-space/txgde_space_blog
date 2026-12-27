@@ -13,6 +13,8 @@ const {
     turnAxis,
     foldGeometry,
     paintCurl,
+    bookSize,
+    chartSize,
     paperAngle,
     closeFlight,
     flightFrame,
@@ -465,6 +467,23 @@ for (const [width, height, ratio] of [[1800, 1013, 1800 / 2560], [1280, 720, 1],
   }
   assert.deepEqual(sample(0.5, true), frames[6]);
 }
+// Animation and interactive surfaces use logical dimensions, including when
+// the canvas is downsampled for large displays.
+for (const [w, h] of [[844, 390], [1920, 1080], [3440, 1440], [3840, 2160]]) {
+  const chart = chartSize(w, h);
+  for (const ratio of [0.5, 1, 2]) {
+    const book = bookSize(w * ratio, h * ratio, ratio);
+    for (const [width, height] of [[chart.width, chart.height], [book.targetW / ratio, book.targetH / ratio]]) {
+      assert.ok(width >= w * 0.89 && width <= w * 0.98);
+      assert.ok(height >= h * 0.89 && height <= h * 0.97);
+    }
+  }
+}
+const caps = defineCraftConfig({ site, reader: { maxWidth: 1111, maxHeight: 777 } });
+assert.equal(caps.style['--reader-width'], '1111px');
+assert.equal(caps.style['--reader-height'], '777px');
+assert.equal(defineCraftConfig({ site }).style['--reader-width'], undefined);
+
 // A wider reader and unequal cover padding must not shift the crease on return.
 for (const [list, post, listCover, postCover] of [[1176, 1480, 1200, 1500], [804, 916, 828, 936], [795, 799, 819, 819]]) {
   const open = turnAxis(list, post, listCover, postCover, false);
