@@ -381,7 +381,8 @@ await assert.rejects(resolveProjects({ items: [{ name: 'invalid', url: 'javascri
 await assert.rejects(resolveProjects({ github: 'invalid/name' }));
 await assert.rejects(resolveProjects({ limit: -1 }));
 await assert.rejects(resolveProjects({ interval: -1 }));
-assert.deepEqual(await resolveProjects({ items: theme.projects.fallback }), theme.projects.fallback);
+const configuredProjects = theme.projects.items ?? theme.projects.fallback;
+assert.deepEqual(await resolveProjects({ items: configuredProjects }), configuredProjects);
 const interrupted = new RackScroll(5, 6);
 interrupted.tick(6, false, false);
 interrupted.move(-1, false);
@@ -425,7 +426,8 @@ const room = new Library(
   sceneOptions.components,
 );
 room.switchable = sceneOptions.windows.length > 1;
-room.projects = theme.projects.fallback;
+// Exercise overflow independently of how many projects the author publishes.
+room.projects = Array.from({ length: 5 }, (_, i) => ({ ...manual[0], name: 'Sample ' + i }));
 const page = createCanvas(640, 360);
 const ctx = page.getContext('2d');
 for (const [w, h, ratio] of [
@@ -595,11 +597,11 @@ assert.ok(playerRoom.hits.some((h) => h.id === 'music'));
 assert.ok(!playerRoom.hits.some((h) => h.id === 'window'));
 assert.deepEqual(playerRoom.projectSlots, []);
 assert.deepEqual(playerRoom.projectArrows, []);
-playerRoom.projects = theme.projects.fallback.slice(0, 3);
+playerRoom.projects = room.projects.slice(0, 3);
 playerRoom.draw(ctx, initial(), 640, 360, names);
 assert.equal(playerRoom.projectSlots.length, 3);
 assert.deepEqual(playerRoom.projectArrows, []);
-playerRoom.projects = theme.projects.fallback.slice(0, 4);
+playerRoom.projects = room.projects.slice(0, 4);
 playerRoom.draw(ctx, initial(), 640, 360, names);
 assert.equal(playerRoom.projectSlots.length, 3);
 assert.equal(playerRoom.projectArrows.length, 2);
@@ -870,14 +872,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal($('.shelf-signs button').textContent.trim(), '文章分类');
   assert.equal($('.pin[data-act=book]').textContent.trim(), '最新文章');
   const frames = [...document.querySelectorAll('.project-rack a')];
-  assert.ok(frames.length > 3);
+  assert.ok(frames.length);
+  const scrollable = frames.length > 3;
+  const firstSlots = frames.slice(0, 3).map((_, i) => i);
   const visibleProjects = () =>
     frames
       .filter((a) => !a.hidden)
       .sort((a, b) => parseFloat(a.style.transform.slice(10)) - parseFloat(b.style.transform.slice(10)))
       .map((a) => frames.indexOf(a));
-  assert.deepEqual(visibleProjects(), [0, 1, 2]);
-  assert.ok(!$('.rack-prev').hidden && !$('.rack-next').hidden);
+  assert.deepEqual(visibleProjects(), firstSlots);
+  for (const selector of ['.rack-prev', '.rack-next'])
+    assert.equal($(selector)?.hidden, scrollable ? false : undefined);
   for (const frame of frames) {
     assert.ok(frame.dataset.label && frame.dataset.icon);
     assert.ok(frame.href.startsWith('https://github.com/txgde-space/'));
@@ -890,12 +895,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     $(selector).click();
     await flush();
   };
-  await click('.rack-prev');
-  frame(130);
-  assert.deepEqual(visibleProjects(), [frames.length - 1, 0, 1]);
-  await click('.rack-next');
-  frame(160);
-  assert.deepEqual(visibleProjects(), [0, 1, 2]);
+  if (scrollable) {
+    await click('.rack-prev');
+    frame(130);
+    assert.deepEqual(visibleProjects(), [frames.length - 1, 0, 1]);
+    await click('.rack-next');
+    frame(160);
+    assert.deepEqual(visibleProjects(), firstSlots);
+  }
   const items = () => Array.from(document.querySelectorAll('.item'), (b) => Number(b.dataset.read));
   function checkNeighbors(list, position) {
     assert.equal($('.headline').textContent, entries[list[position]].title);
@@ -961,12 +968,15 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(shell.dataset.focus, 'projects');
   assert.ok(!dlg.open && !projectPin.hidden && !$('.overview').hidden);
   const detail = $('[data-focus-panel=projects]');
-  assert.ok(!detail.hidden && !$('.rack-next').hidden);
+  assert.ok(!detail.hidden && (!scrollable || !$('.rack-next').hidden));
   const rackPose = () => frames.map((a) => a.style.transform);
   const focusedRack = rackPose();
-  const middle = frames[1];
-  const [x, y] = middle.style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
-  assert.ok(Math.abs(x + parseFloat(middle.style.width) / 2 - 640) < 1 && y > 0);
+  const centers = firstSlots.map((i) => {
+    const [x, y] = frames[i].style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
+    assert.ok(y > 0);
+    return x + parseFloat(frames[i].style.width) / 2;
+  });
+  assert.ok(Math.abs((centers[0] + centers.at(-1)) / 2 - 640) < 1);
   await click('[data-focus-panel=projects]');
   assert.equal(dlg.dataset.view, 'projects');
   assert.equal($('#panel-title').textContent, '项目展示');
@@ -1566,7 +1576,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.home-base');
   assert.ok($('.room').classList.contains('approaching'));
   checkReturn(12830, mapView, 540);
-  assert.equal(visibleProjects().length, 3);
+  assert.deepEqual(visibleProjects(), firstSlots);
   assert.ok(!$('.room').classList.contains('approaching'));
   reduced = true;
   await click('.tool[data-act=lamp]');
@@ -1596,11 +1606,13 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.ok(!document.documentElement.classList.contains('night'));
   frame(17200);
   reduced = false;
-  await click('.rack-next');
-  frame(17300);
-  assert.equal(visibleProjects().length, 0);
-  for (const time of [17400, 17500, 17600, 17700]) frame(time);
-  assert.deepEqual(visibleProjects(), [1, 2, 3]);
+  if (scrollable) {
+    await click('.rack-next');
+    frame(17300);
+    assert.equal(visibleProjects().length, 0);
+    for (const time of [17400, 17500, 17600, 17700]) frame(time);
+    assert.deepEqual(visibleProjects(), [1, 2, 3]);
+  } else assert.deepEqual(visibleProjects(), firstSlots);
   await useProp('letter');
   frame(18000);
   frame(18600);
