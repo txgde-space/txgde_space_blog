@@ -65,17 +65,10 @@ export default {
     limit: 8,
     interval: 6,
     // 将 fallback 改为 items 即可固定展示内容和顺序，跳过 GitHub 请求。
-    fallback: [
-      {
-        name: 'txgde_space_blog',
-        shortName: '博客源码',
-        icon: 'book',
-        url: 'https://github.com/txgde-space/txgde_space_blog',
-        description: '个人博客的文章和站点源码。',
-      },
+    items: [
       {
         name: 'Aquasim-visual-web',
-        shortName: '水下仿真',
+        shortName: '仿真可视化',
         icon: 'prism',
         url: 'https://github.com/txgde-space/Aquasim-visual-web',
         description: 'Aqua-Sim / ns-3 水声网络仿真的可视化与回放。',
@@ -86,20 +79,6 @@ export default {
         icon: 'circuit',
         url: 'https://github.com/txgde-space/serial_debug_tool',
         description: '用 SwiftUI 和 AppKit 编写的 macOS 串口调试工具。',
-      },
-      {
-        name: 'aqua-sim-ng',
-        shortName: '水声网络',
-        icon: 'beacon',
-        url: 'https://github.com/txgde-space/aqua-sim-ng',
-        description: '基于 ns-3 的 Aqua-Sim 水声网络仿真模块。',
-      },
-      {
-        name: 'GPS_Time_Sync',
-        shortName: '卫星校时',
-        icon: 'clock',
-        url: 'https://github.com/txgde-space/GPS_Time_Sync',
-        description: '利用 GPS 时间进行时钟同步。',
       },
     ],
   },
