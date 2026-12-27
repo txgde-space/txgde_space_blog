@@ -1621,11 +1621,15 @@ dialog[data-view='letter'] .binding .panel-title {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#letter {
-  padding: 0;
+/* Let the focusable article own scrolling. Nested scroll containers with
+   overscroll containment swallow wheel and touch input over the text. */
+#letter, #document-page {
+  display: flex;
+  flex-direction: column;
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
 }
+#letter { padding: 0; }
 #letter article {
   padding: 12px clamp(18px, 4cqw, 48px) 32px;
   background: linear-gradient(90deg, transparent 0 2%, #b169392b 2% 2.2%, transparent 2.2%);
@@ -1642,7 +1646,6 @@ dialog[data-view='letter'] .binding .panel-title {
 }
 
 dialog[data-view='document-page'] { width: min(820px, 93cqw); }
-#document-page { overflow-y: auto; min-height: 0; }
 #document-page .social { display: flex; gap: 16px; margin-top: 1em; }
 #document-page img { max-width: 100%; }
 :is(.titles, article) .craft-credits {

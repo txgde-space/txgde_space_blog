@@ -801,7 +801,9 @@ function arrive(trip: Flight) {
   holdCamera({ ...trip, progress: 1, ratio });
   if (trip.source === 'letter') {
     open('letter', trip.title);
-    letter!.scrollTop = 0;
+    const sheet = get('#letter article');
+    sheet.scrollTop = 0;
+    sheet.focus({ preventScroll: true });
     const url = letter!.dataset.url!;
     if (books.some((p) => p.url === url)) remember(url);
   } else if (trip.source === 'map') {
