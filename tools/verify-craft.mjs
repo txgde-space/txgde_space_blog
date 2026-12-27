@@ -804,7 +804,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     }),
     requestAnimationFrame: (fn) => (raf = fn),
     location: new URL('http://localhost/'),
-    fetch: async (url) => new Response(read('dist' + decodeURIComponent(url) + 'index.html')),
+    fetch: async (url) => {
+      assert.ok(url.endsWith('/reader.json'), 'Use just the article body inside the room');
+      return new Response(read('dist' + decodeURIComponent(url)));
+    },
   };
   let readyFont;
   if (!reduced)
@@ -1025,14 +1028,21 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame((now += 48));
   checkShelf(0);
   await click('.shelf-index');
-  // A cold request should keep the book open on its list and be cancellable.
+  // A cold request starts the turn immediately and must still be cancellable.
   const pendingTitle = $('.item');
   pendingTitle.click();
-  assert.equal(dlg.dataset.view, 'listing');
-  assert.equal(pendingTitle.getAttribute('aria-busy'), 'true');
+  if (reduced || $('#local-pages')) {
+    assert.equal(dlg.dataset.view, 'listing');
+    assert.equal(pendingTitle.getAttribute('aria-busy'), 'true');
+  } else {
+    assert.equal(dlg.dataset.view, 'reading');
+    assert.ok($('#reading article p[aria-busy]'));
+  }
+  const beforeCancel = reads.length;
   escape();
   await flush();
   assert.equal(pendingTitle.getAttribute('aria-busy'), null);
+  assert.equal(reads.length, beforeCancel);
   assert.ok(dlg.open && dlg.dataset.view === 'listing');
   await click('.item');
   assert.equal(dlg.dataset.view, 'reading');

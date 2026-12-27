@@ -109,7 +109,8 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     const x = turnAxis(width, page.offsetWidth, coverWidth, host.offsetWidth, returning);
     const y = turnAxis(height, page.offsetHeight, coverHeight, host.offsetHeight, returning);
     const foldWidth = x.fold, foldHeight = y.fold;
-    const scale = Math.min(1.5, devicePixelRatio, 1500 / foldWidth);
+    // This layer contains only the shaded fold. Keep text at native resolution.
+    const scale = Math.min(devicePixelRatio, 1.25, Math.sqrt(1_400_000 / (foldWidth * foldHeight)));
     curl.width = Math.ceil(foldWidth * scale);
     curl.height = Math.ceil(foldHeight * scale);
     c.scale(scale, scale);

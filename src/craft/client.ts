@@ -1,5 +1,6 @@
 import { hintText } from './hints';
 import { cameraAxis, roomFade } from './room-motion';
+import { articleCache } from './article-cache';
 import { bookTurns } from './page-turn';
 import { attachBookIndex } from './book-index';
 import { attachPinch } from './room-gesture';
@@ -278,9 +279,9 @@ let screen = 'shelf',
   book = -1,
   categoryScroll = 0,
   loadId = 0;
-const contents = new Map<number, { body: HTMLElement; canonical: string }>();
 const bundled = get('#local-pages');
 const pages: string[] | undefined = bundled ? JSON.parse(bundled.textContent!) : undefined;
+const articles = articleCache(books, pages);
 const paper = get('#panel > .paper');
 const sections = all('#panel .paper > section');
 function showSection(section: string) {
@@ -395,6 +396,13 @@ function renderList() {
     if (!pages) btn.setAttribute('href', p.url);
     btn.className = 'item';
     btn.dataset.read = String(i);
+    btn.onfocus = btn.onpointerdown = () => articles.warm(i);
+    btn.onpointerenter = () => {
+      const timer = window.setTimeout(() => {
+        if (btn.isConnected && btn.matches(':hover')) articles.warm(i);
+      }, 65);
+      btn.onpointerleave = () => window.clearTimeout(timer);
+    };
     btn.append(
       make('i', String(pageIndex * perPage + pos + 1).padStart(2, '0')),
       make('b', p.title),
@@ -505,6 +513,8 @@ function goToHash(anchor: string) {
 function linkArticle(selector: string, target: number | undefined) {
   const button = get<HTMLButtonElement>(selector);
   button.disabled = target === undefined;
+  button.onfocus = button.onpointerenter = button.onpointerdown =
+    target === undefined ? null : () => articles.warm(target);
   if (target === undefined) {
     button.onclick = null;
     button.removeAttribute('aria-label');
@@ -527,6 +537,7 @@ function selectPost(i: number) {
 }
 async function read(i: number, direction = 0, initial?: HTMLElement) {
   if (!books[i]) return;
+  if (direction && reader.querySelector(':scope > .byline + p[aria-busy]')) return;
   if (direction && turns.defer(() => read(i, direction), reader, direction)) return;
   const previous = book;
   const p = books[i],
@@ -544,44 +555,31 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     reader.replaceChildren(title, meta, status);
     reader.scrollTop = 0;
   }
-  // A list remains readable until the entire incoming spread is ready.
   const fromList = !initial && !direction && !!pendingItem;
+  const selectedItem = pendingItem;
+  const outgoingMeta = panel.querySelector('.turned-paper article > .byline');
+  let content = articles.take(i);
+  // On a cold click the visible leaf can already start turning over the
+  // real headline and date. Never restart that turn when the body arrives.
+  const early = fromList && !content && !pages && !reduced.matches;
+  function turn(render: (reversing: boolean) => void) {
+    pendingItem = undefined;
+    turns.turn(fromList ? titles : reader, fromList ? 1 : direction, (reversing) => {
+      if (fromList || direction) showPost();
+      render(reversing);
+    }, fromList, direction ? () => read(previous, -direction) : undefined);
+    if (selectedItem?.closest('.turned-paper')) selectedItem.classList.add('selected-post');
+    selectedItem?.removeAttribute('aria-busy');
+  }
   if (!direction && !fromList) showPost();
   try {
-    const cached = contents.get(i);
-    if (cached) {
-      contents.delete(i);
-      contents.set(i, cached);
-    } else {
-      // A direct visit already has both the HTML and a real page view.
-      let doc: Document | HTMLElement = initial ?? document;
-      if (!initial) {
-        const res = pages ? new Response(pages[i]) : await fetch(p.url);
-        if (!res.ok) throw Error();
-        doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    if (!content) {
+      if (initial) content = articles.direct(i, initial);
+      else {
+        const loading = articles.load(i);
+        if (early) turn(() => status.setAttribute('aria-busy', 'true'));
+        content = await loading;
       }
-      const el = doc.querySelector<HTMLElement>('.reading .prose');
-      if (!el) throw Error();
-      el.querySelectorAll('script,style,iframe,object,embed').forEach((node) => node.remove());
-      el.querySelectorAll('a[href]').forEach((node) => {
-        const href = node.getAttribute('href')!;
-        if (!href.startsWith('#'))
-          node.setAttribute('href', new URL(href, new URL(p.url, location.href)).href);
-      });
-      el.querySelectorAll('img').forEach((img) => {
-        img.loading = 'lazy';
-        const src = img.getAttribute('src');
-        if (src && !pages) img.src = new URL(src, new URL(p.url, location.href)).href;
-      });
-      // Keep a small reading history without retaining each parsed page's layout and scripts.
-      if (id !== loadId || !panel.open) return;
-      if (contents.size >= 6) contents.delete(contents.keys().next().value!);
-      contents.set(i, {
-        body: document.adoptNode?.(el) ?? el,
-        canonical:
-          (initial ? document : doc).querySelector('link[rel="canonical"]')?.getAttribute('href') ||
-          p.url,
-      });
     }
   } catch {
     if (id !== loadId || !panel.open) return;
@@ -593,16 +591,10 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     }
   }
   if (id !== loadId || !panel.open) return;
+  status.removeAttribute('aria-busy');
   reader.removeAttribute('aria-busy');
   if (direction) saveScroll();
-  const selectedItem = pendingItem;
-  // Reuse the outgoing view counter when a turn is undone. Counting the
-  // same page again would inflate its views on every direction change.
-  const outgoingMeta = panel.querySelector('.turned-paper article > .byline');
-  pendingItem = undefined;
-  turns.turn(fromList ? titles : reader, fromList ? 1 : direction, (reversing) => {
-    if (fromList || direction) showPost();
-    const content = contents.get(i);
+  function fill(reversing: boolean) {
     if (!content) return;
     remember(p.url);
     const prose = content.body.cloneNode(true) as HTMLElement;
@@ -617,14 +609,21 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
       meta.dispatchEvent(
         new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical, views: t('次阅读') } }),
       );
-    if (!initial) address(p.url, p.title + ' · ' + homeTitle);
+    if (!initial) {
+      address(p.url, p.title + ' · ' + homeTitle);
+      // Wait until the turn settles. Do not warm a whole list or a direct visit.
+      const next = matching[matching.indexOf(i) + 1];
+      if (next !== undefined) window.setTimeout(() => {
+        if (id === loadId && panel.open && !document.hidden) articles.warm(next);
+      }, 800 / options.animation.turnSpeed);
+    }
     outline.build();
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
     if (initial && location.hash) goToHash(location.hash.slice(1));
-  }, fromList, direction ? () => read(previous, -direction) : undefined);
-  if (selectedItem?.closest('.turned-paper')) selectedItem.classList.add('selected-post');
-  selectedItem?.removeAttribute('aria-busy');
+  }
+  if (early) fill(false);
+  else turn(fill);
 }
 function closePanel() {
   if (!turns.defer(closePanel)) panel.close();
@@ -736,6 +735,7 @@ panel.addEventListener('close', () => {
       address(path, title);
       if (panel.dataset.view === 'friends') drawAtlas(anchored?.view);
       if (indexOpen) bookIndex.setOpen(true);
+      else if (panel.dataset.view === 'reading' && reader.querySelector(':scope > .byline + p[aria-busy]')) void read(book);
       else if (panel.dataset.view === 'reading') reader.focus({ preventScroll: true });
       else get('.close').focus({ preventScroll: true });
     };

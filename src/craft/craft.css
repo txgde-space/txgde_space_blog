@@ -385,6 +385,10 @@ dialog::backdrop {
   background: #170a1b94;
   backdrop-filter: blur(4px);
 }
+/* Keep the room dim without blurring the viewport on every page-turn frame. */
+dialog:is([data-view="listing"], [data-view="reading"])::backdrop {
+  backdrop-filter: none;
+}
 dialog[open]:not(.arrived) {
   animation: open 280ms cubic-bezier(.22,.74,.27,1);
 }
@@ -948,7 +952,8 @@ body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
   overflow: clip;
   z-index: 4;
 }
-.turned-paper { will-change: clip-path; }
+dialog.turning-post { will-change: transform; }
+.turned-paper { will-change: transform, clip-path; contain: paint; }
 .turned-paper .item { transition: none; }
 .turned-paper, .paper-curl { transform-origin: 0 0; }
 .paper-curl { z-index: 5; }
