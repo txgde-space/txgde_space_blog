@@ -109,18 +109,18 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         <canvas aria-hidden="true" hidden></canvas>
       </div>
     )}
-    <main class="room" inert aria-label="方块书房" data-i18n>
+    <main class="room" inert aria-label={site.title}>
       <canvas
         id="world"
         data-i18n
         aria-label={[
-          '方块书房',
+          '互动场景',
           options.windows.length > 1 && '点窗户切换窗景',
-          enabled.includes('shelf') && '点书架浏览分类和标签',
-          enabled.includes('book') && '点桌上的书查看最新文章',
-          enabled.includes('search') && '点放大镜搜索',
-          enabled.includes('compass') && '点指南针查看关于我',
-          letter && '点信封读信',
+          enabled.includes('shelf') && '按分类、标签或年份浏览文章',
+          enabled.includes('book') && '查看最新文章',
+          enabled.includes('search') && '搜索文章',
+          enabled.includes('compass') && '查看个人资料',
+          letter && '打开指定文章',
         ]
           .filter(Boolean)
           .join('，')}
@@ -135,7 +135,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             {words.join(' ')} <em>{accent}</em>
           </span>
         </div>
-        <nav aria-label="书房工具" data-i18n>
+        <nav aria-label="站点工具" data-i18n>
           {theme.toolbar.filter(available).map(({ id, icon: symbol, label }) => (
             <button
               class:list={['tool', { fullscreen: id === 'full' }]}
@@ -194,10 +194,10 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             <div class="book-mark" aria-hidden="true"></div>
             <div class="index-heading">
               <h2 id="index-label" data-i18n>
-                藏书索引
+                文章索引
               </h2>
               <button class="hide-index" data-i18n>
-                返回书目 →
+                返回列表 →
               </button>
             </div>
             <div class="tabs">

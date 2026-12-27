@@ -13,12 +13,12 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 
 - Automatic sitemap, robots.txt, structured data and social cards. Standalone Markdown images are centered between paragraphs.
 - Built with Astro as a pure static site
-- Interactive Canvas pixel-art study room on the home page
+- Interactive Canvas pixel art on the home page
 - Automatic landscape layout on phones, with a short rotation hint, larger books and compact reading controls
-- Pinch to frame the room, tilt your phone for parallax and return to the same view after reading
+- Pinch to frame the scene, tilt your phone for parallax and return to the same view after reading
 - Switch between English and Simplified Chinese or add a language pack under `src/craft/locales/`.
 - [Configure the reader, colors, motion and object positions](docs/configuration.md#display-and-interaction-settings). Analytics are opt-in.
-- Post links open the reader in the room. Browse `/posts/`, `/categories/`, `/tags/` or `/archives/`, read without JavaScript, or subscribe via `/rss.xml`.
+- Post links open the reader directly. Browse `/posts/`, `/categories/`, `/tags/` or `/archives/`, read without JavaScript, or subscribe via `/rss.xml`.
 - Light / dark mode with 4 built-in parallax window scenes
 - Three-tier bookshelf (categories, tags, years) and instant search (`/`)
 - Zoomable friend-link map, project frames (manual or GitHub sync), and online playlist jukebox
@@ -35,7 +35,7 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
    npm ci
    npm run dev
    ```
-2. Edit [`craft.config.ts`](craft.config.ts) to customize your site profile, friend links, and room features (see the [Configuration Guide](docs/configuration.md); never put private keys or tokens in `craft.config.ts`). Tune the room, colors, motion, reader, layout and components in [config/](config/). Set the post license in `license`. See the [migration table](docs/configuration.md#upgrading-from-earlier-versions) when upgrading.
+2. Edit [`craft.config.ts`](craft.config.ts) to customize your site profile, friend links, and features (see the [Configuration Guide](docs/configuration.md); never put private keys or tokens in `craft.config.ts`). Tune the scene, colors, motion, reader, layout and components in [config/](config/). Set the post license in `license`. See the [migration table](docs/configuration.md#upgrading-from-earlier-versions) when upgrading.
 3. Add or edit Markdown posts in `src/content/posts/`.
 4. Update `site.url` in `craft.config.ts`, build with `npm run check`, and deploy `./dist/` to Vercel, Cloudflare Pages, Netlify, or any static host.
 

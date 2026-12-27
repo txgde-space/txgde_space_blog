@@ -935,9 +935,16 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     assert.ok($(arrow + ' svg.page-arrow'));
   assert.equal($('.filters input').getAttribute('placeholder'), 'Search titles, tags or summaries…');
   assert.equal($('.fit-map').textContent.trim(), 'Fit');
+  assert.equal($('.home-base').title, 'Close map');
+  assert.equal($('#index-label').textContent.trim(), 'Post index');
+  assert.equal($('header nav').getAttribute('aria-label'), 'Site tools');
+  assert.equal(shell.getAttribute('aria-label'), theme.site.title);
   assert.equal($('#books').textContent, original);
   language.click();
   assert.equal(storage.get('craft:language'), 'zh-CN');
+  assert.equal($('.home-base').title, '关闭地图');
+  assert.equal($('#index-label').textContent.trim(), '文章索引');
+  assert.equal($('header nav').getAttribute('aria-label'), '站点工具');
   assert.equal($('.shelf-signs button').textContent.trim(), '文章分类');
   assert.equal($('.pin[data-act=book]').textContent.trim(), '最新文章');
   const frames = [...document.querySelectorAll('.project-rack a')];

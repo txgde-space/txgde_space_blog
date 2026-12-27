@@ -2,7 +2,7 @@
 
 🌏 **English** / [简体中文](configuration.zh-CN.md)
 
-AstroCraft generates a static site with Astro—no database or backend needed. Each post URL (`/posts/<slug>/`) opens the reader in the study. The list (`/posts/`), categories (`/categories/`), tags (`/tags/`) and archive (`/archives/`) open the corresponding book. Closing the book returns to `/`. Each route includes readable static HTML for browsers without JavaScript. The feed remains at `/rss.xml`. It assumes root-path (`/`) hosting by default.
+AstroCraft generates a static site with Astro—no database or backend needed. Each post URL (`/posts/<slug>/`) opens the reader directly. The list (`/posts/`), categories (`/categories/`), tags (`/tags/`) and archive (`/archives/`) open the matching post list. Closing the list returns to `/`. Each route includes readable static HTML for browsers without JavaScript. The feed remains at `/rss.xml`. It assumes root-path (`/`) hosting by default.
 
 ## Local Setup & Build
 
@@ -27,7 +27,7 @@ Before deploying for the first time:
 import type { CraftConfig } from './src/craft/config.ts';
 
 export default {
-  site: { title: 'Mountain Study', url: 'https://example.org' },
+  site: { title: 'Mountain Notes', url: 'https://example.org' },
   navigation: [{ name: 'RSS', url: '/rss.xml', icon: 'beacon' }],
   features: { music: false, map: false },
 } satisfies CraftConfig;
@@ -54,7 +54,7 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 | `friends` | Map entries `{ name, url, avatar?, description?, label? }[]` surrounding the author. |
 | `letter` | Set `url` to a local post and use `label` for the hover hint. |
 | `music` | Desk jukebox settings. Appears once `api` is set. `volume` is `0`–`1` (default `0.4`); `loop` toggles playlist looping (default `true`). |
-| `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a room prop never removes post pages or blocks direct URLs. |
+| `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a component never removes post pages or blocks direct URLs. |
 | `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
 
 The card at the end of each post shows its title, author, publication date, permalink and license. Set optional Markdown fields `author` to override the profile name and `updated` to show a revision date when it differs from the publication date. Choose the terms for your own writing. Theme code remains under MIT.
@@ -92,7 +92,7 @@ export default {
 } satisfies AdvancedConfig['reader'];
 ```
 
-- Leave `appearance` empty for the built-in palette. `fontFamily` takes a CSS font stack available to the browser. Pixel titles retain their own font. Use `#RRGGBB` for paper, body text and accents, or `#RRGGBBAA` for a translucent room tint.
+- Leave `appearance` empty for the built-in palette. `fontFamily` takes a CSS font stack available to the browser. Pixel titles retain their own font. Use `#RRGGBB` for paper, body text and accents, or `#RRGGBBAA` for a translucent scene tint.
 - `turnSpeed` controls page turns. `cameraSpeed` controls focus and object travel. Each ranges from 0.25 to 4 and defaults to 1. Larger values are faster. `enabled: false` skips animations and disables tilt and the rotation hint. System reduced motion remains effective. `scene.loading` controls the loading prompt separately.
 - The book, article and map follow the viewport. Optionally cap the article frame width with `maxWidth` (680–3000 px) and its inner height with `maxHeight` (320–2400 px). The bottom-right button shows reading progress and scrolls back to the top. Set `showProgress: false` to hide it. Omit `fontSize` for responsive type or set 12–28 px. The desktop outline starts open. Saved reader preferences override the default. At or below `drawerWidth` (default 820 px, range 600–1400), the outline opens as a drawer.
 - `layout` takes offsets recorded as `[right, down]` on a 640 × 360 canvas. Use negative values for left or up. Drawers and spines move with the shelf. Moving the desk also shifts its props. The book and envelope offsets are relative to the desk. Labels, hit areas and cameras follow. Use `components.<id>.offset` for individual props. Preview for overlaps.
@@ -119,35 +119,35 @@ Keep placeholders intact. Missing translations fall back to Chinese. Omit `i18n.
 Set the following scene options in `config/scene.ts`.
 
 - `lighting`: `'day'`, `'night'`, or `'auto'`. `'auto'` follows the OS color scheme on first visit; once a visitor clicks the lamp button, their choice is saved and takes priority. Night mode lights up lanterns and candles and switches the reader panel to a dark palette.
-- **Language**. Use `i18n.defaultLocale: 'en'` for English or `'zh-CN'` for Simplified Chinese (default). Select **EN** or **中** in the top right to switch instantly. The room, post archive and standalone reader share the `craft:language` preference in local storage. If storage is blocked, the room still switches for the current visit. Set `features.language` to `false` to use only the configured default. If you supply `scene.toolbar`, include `'language'` to show the button.
+- **Language**. Use `i18n.defaultLocale: 'en'` for English or `'zh-CN'` for Simplified Chinese (default). Select **EN** or **中** in the top right to switch instantly. The home page, post archive and standalone reader share the `craft:language` preference in local storage. If storage is blocked, the language still changes for the current visit. Set `features.language` to `false` to use only the configured default. If you supply `scene.toolbar`, include `'language'` to show the button.
 - The switch changes interface text, including the shelf signs, search, page controls and reading time. Posts, tags, category names, project names, friend descriptions, custom links and `label` keep their original text. To localize a component, mark its own UI copy with `data-i18n` and use `t()` for dynamic text in `src/craft/i18n.ts`.
-- Pinch in the room to zoom around the midpoint of your fingers. Move both fingers together to frame the view. The map has separate zoom controls. Closing a book restores your framing.
+- Pinch on the home page to zoom around the midpoint of your fingers. Move both fingers together to frame the view. The map has separate zoom controls. Closing a book restores your framing.
 - **Tilt parallax** uses device orientation on supported touchscreens over HTTPS. Hold the device comfortably while enabling the phone icon in the top right. When permission is required, tap the icon to request it. The first reading sets the neutral angle. Turning the phone to landscape recalibrates it, even with rotation lock on. Orientation readings stay in the browser and are paused while the page is hidden. Set `features.tilt` to `false` to keep only pointer parallax. Turning off `scene.parallax` or enabling reduced motion disables tilt. Pinch zoom still works.
 - In `config/components.ts`, set `book.settings.float` to toggle the gentle bob and tilt (default `true`). Set `book.settings.pageInterval` to the number of seconds between idle page turns (default `7`, use `0` to disable). The two settings work independently. Idle turns never navigate between posts. Reduced motion keeps the book still.
 - Set `map.settings.seed` in `config/components.ts`. An empty string, `null` or an omitted seed picks a random world once per page load. Use an integer from 0 to 4294967295 (for example `164`) for a fixed world. Zero is valid. Resizing, zooming and reopening the map preserve the terrain. The seed has no on-screen control.
 - Villages avoid water and beaches and use local materials. Pan to explore beyond the settlements. Choose **Fit** to return to all friends. With a fixed seed, appending to `friends` preserves existing world coordinates. Changing URLs or reordering links can move villages.
 - `components.tilt.settings.defaultOn` defaults to `true`. Use `false` to start with tilt off while keeping the phone button. A reader’s saved choice takes priority. Browsers requiring permission wait for a tap on the phone button before requesting access.
 - In portrait, a pixel phone shows how to turn the device 90° to the left. The hint appears once per page load and disappears on touch, in landscape or after 3.6 seconds. Reduced motion keeps the phone still. Set `features: { 'rotate-hint': false }` to hide the hint while keeping the landscape layout.
-- `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the room, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
-- `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax. The animation appears only if the font is still pending 180 ms after the first room frame. The percentage tracks animated tiles. The room opens as soon as the font loads or fails, with a 1.5 s timeout. Reduced motion skips the animation.
+- `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the scene, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
+- `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax. The animation appears only if the font is still pending 180 ms after the first frame. The percentage tracks animated tiles. The scene appears as soon as the font loads or fails, with a 1.5 s timeout. Reduced motion skips the animation.
 - Set `pins` and `toolbar` in `config/scene.ts` to ordered arrays of component IDs to override the defaults.
 
-How interactions work in the room:
+### Home page interactions
 
 - Clicking the open desk book flips to the latest posts list. Clicking the bookcase header focuses the whole shelf; clicking row signs or the bottom drawer focuses categories, popular tags, or years. Clicking a specific spine pulls out that book, and the bottom-right button opens the complete index across all tags.
-- At room widths up to 960 px or heights up to 480 px the index becomes a drawer. Tap **Index** or swipe right from the left edge. Choose an entry, swipe left, tap outside the drawer or press `Esc` to dismiss it. **Full index** opens the drawer directly.
+- At viewport widths up to 960 px or heights up to 480 px the index becomes a drawer. Tap **Index** or swipe right from the left edge. Choose an entry, swipe left, tap outside the drawer or press `Esc` to dismiss it. **Full index** opens the drawer directly.
 - In the post list and reader, Next curls the lower right corner toward the upper left. Previous unfolds it along the same path. The header, outline, text and footer turn together. Use the arrow beside Contents to collapse the outline and the arrow on the left edge to reopen it. Back and Close remain on the frame during the turn. The current post stays visible until its replacement is ready. Reduced motion skips the paper animation. Changing scenery shows the new scene name at the top center.
 - Click the desk magnifier or press `/` to search (`features.search: false` disables both). The reader sidebar builds a table of contents from Markdown `h1`–`h6` headings (if a post has no headings, the article body expands to full width) and includes previous/next post links with title previews on hover.
 - The bookshelf label stays visible when focusing a row. Click it to see the whole shelf. Select **Projects** to center the rack, open individual links from the frames or choose **All projects** for the list.
 - Tap the scene or press `Esc` while opening a book, the map or the letter to reverse the motion. Tap again during closing to reopen at the same reading position or map view. While paging through a list or switching posts, use the opposite arrow or `Esc` to undo the turn.
-- Press `Esc` to go back one level. It dismisses an open outline or index drawer first, returns from a post to its list and page, then returns to the previous camera view. If you focused a row from the whole shelf, `Esc` returns to the whole shelf. Leaving a `Ctrl+K` or `⌘K` search restores the previous view. Use × to close the panel directly and **Room** to reset the camera. The desk book turns five leaves to the right on opening and turns them back to the left when closed. Drag the friend map to pan, and pinch or hold `Ctrl` + scroll wheel to zoom. If `prefers-reduced-motion` is enabled on the visitor's OS, page flips and camera moves jump straight to the target state.
+- Press `Esc` to go back one level. It dismisses an open outline or index drawer first, returns from a post to its list and page, then returns to the previous camera view. If you focused a row from the whole shelf, `Esc` returns to the whole shelf. Leaving a `Ctrl+K` or `⌘K` search restores the previous view. Use × to close the panel directly and **Reset view** to reset the camera. The desk book turns five leaves to the right on opening and turns them back to the left when closed. Drag the friend map to pan, and pinch or hold `Ctrl` + scroll wheel to zoom. If `prefers-reduced-motion` is enabled on the visitor's OS, page flips and camera moves jump straight to the target state.
 - Day/night preference, scroll position per post, and reading history live in `localStorage`. History can be cleared from the windowsill clock panel.
 
 ## Built-in Components & Positioning
 
 ### Component IDs
 
-| Component ID | Room Prop | Component ID | Room Prop |
+| Component ID | Object | Component ID | Object |
 | :--- | :--- | :--- | :--- |
 | `shelf` | Left bookcase (categories, tags, years) | `archive` | Lower bookcase drawer (yearly archive) |
 | `book` | Open desk book (recent posts) | `map` | Wall friend-link map |
@@ -371,7 +371,7 @@ Two things to keep in mind:
 ## Static Files & Offline Single-File Bundle
 
 - Put local images and icons in `public/` and reference them with `/` paths (e.g., `/avatar.png`), or use full `http(s)://` URLs. Contact links also take `mailto:`.
-- After running `npm run check`, `npm run craft:pack` (or `node tools/craft-pack.mjs ./AstroCraft.html`) bundles the study room, every published post, stylesheets, fonts, and local images (as Base64 data URIs) into a single `.html` file.
+- After running `npm run check`, `npm run craft:pack` (or `node tools/craft-pack.mjs ./AstroCraft.html`) bundles the home page, every published post, stylesheets, fonts, and local images (as Base64 data URIs) into a single `.html` file.
 - External image hosts, RSS, and remote audio aren't bundled into that file. Also note that opening a local file over `file://` may cause strict CORS endpoints to reject requests from a null origin.
 
 ## Extending the Theme
@@ -398,7 +398,7 @@ export default {
 } satisfies CraftComponent;
 ```
 
-2. Add `Panel.astro` next to it (e.g., `<p>Leave a note.</p>`). Clicking the hitbox opens that panel inside the room's modal frame.
+2. Add `Panel.astro` next to it (e.g., `<p>Leave a note.</p>`). Clicking the hitbox opens that panel in a dialog.
 3. For persistent HUD elements, create `Overlay.astro` instead. Both files receive `id`, `settings`, `theme`, and `entries` on `Astro.props`.
 
 ### Adding a Window Scene
@@ -406,12 +406,12 @@ export default {
 Scenes live in `src/craft/scenery/<id>/index.ts`. Copy an existing folder like `snow/` to `desert/` and default-export a `WindowScene` object:
 
 - Provide a `title`, three static layer functions cached per day/night state (`sky`, `distant`, `near`, taking `(ctx, night)`), and a per-frame `animate(c, t, night)` function (`t` is elapsed seconds, fixed at `0` under `prefers-reduced-motion`).
-- The room canvas is `640 × 360` and the window cutout sits at `x: 190–453`, `y: 37–222` (`distant` and `near` offscreen buffers are `300` px tall). Paint slightly past the window edges so pointer parallax doesn't reveal empty canvas, keeping focal elements near the center.
+- The scene canvas is `640 × 360` and the window cutout sits at `x: 190–453`, `y: 37–222` (`distant` and `near` offscreen buffers are `300` px tall). Paint slightly past the window edges so pointer parallax doesn't reveal empty canvas, keeping focal elements near the center.
 - After removing a scene, check `window` in `config/scene.ts`.
 
 ### Source File Pointers
 
-If you want to tweak built-in room internals under `src/craft/`:
+The scene source files are in `src/craft/`.
 
 - Desk book layout & pixel runes: `desk-book.ts`, `runes.ts`
 - Camera zoom, map pan/zoom, search magnifier: `opening.ts`, `map-view.ts`, `magnifier.ts`
@@ -419,10 +419,10 @@ If you want to tweak built-in room internals under `src/craft/`:
 
 ## Using Inside an Existing Astro Site
 
-To mount the study room as a page inside an existing Astro blog, reuse `src/craft/Room.astro`:
+To mount the interactive scene as a page inside an existing Astro blog, reuse `src/craft/Room.astro`:
 
 1. Pass `theme`, newest-first `entries`, and optional `friends` to `<Room>` (use the `tracking` slot for analytics scripts if needed).
-2. Format your posts with `normalizePost(frontmatter, url, minutes)`. Opening a post inside the room fetches its same-origin URL and pulls `.reading .prose` out of the HTML, so keep that selector around your article body on standalone post pages.
+2. Format your posts with `normalizePost(frontmatter, url, minutes)`. Opening a post in the reader fetches its same-origin URL and pulls `.reading .prose` out of the HTML, so keep that selector around your article body on standalone post pages.
 3. Pass a flat array or groups with `list` to `normalizeFriends(data)`. Each friend needs `name` and `url`.
 
 > Config grouping and author profile fields were inspired by [Fuwari](https://github.com/saicaca/fuwari/blob/main/src/config.ts); pagination and feature toggles were inspired by [AstroPaper](https://github.com/satnaing/astro-paper/blob/main/astro-paper.config.ts).

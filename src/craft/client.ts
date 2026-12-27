@@ -841,7 +841,7 @@ function frameFocus() {
   }
   const row = focus.row;
   if (shelfIndex && row !== undefined)
-    shelfIndex.textContent = t(row === 'all' ? '完整书目' : ['全部分类', '全部标签', '全部年份'][row]);
+    shelfIndex.textContent = t(row === 'all' ? '完整索引' : ['全部分类', '全部标签', '全部年份'][row]);
 }
 function focusRoom(id: string, camera: Camera, row?: number | 'all') {
   fade.cancel();
@@ -1559,7 +1559,7 @@ function frame(now: number) {
       loading = undefined;
       enterRoom();
       landing.replaceChildren();
-      if (!destination && canvas.width / canvas.height < 1.38) tell(t('左右拖动，看看书架和地图'));
+      if (!destination && canvas.width / canvas.height < 1.38) tell(t('左右拖动，查看更多内容'));
     }
     return;
   }
