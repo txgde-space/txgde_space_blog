@@ -7,19 +7,22 @@ type Ctx = CanvasRenderingContext2D;
 // Each chunk moves from stone to light to grass as the front passes it.
 const radius = 20;
 const side = radius * 2 + 1;
-const chunks = Array.from({ length: side * side }, (_, i) => {
-  const x = (i % side) - radius,
-    y = Math.floor(i / side) - radius;
-  const noise = (Math.imul(i + 83, 2654435761) >>> 16) / 65536;
-  const distance = Math.max(Math.abs(x), Math.abs(y));
-  const rank =
-    distance +
-    Math.min(Math.abs(x), Math.abs(y)) * 0.12 +
-    noise * 2.3 +
-    Math.sin(x * 0.46 + y * 0.67) +
-    Math.cos(y * 0.51);
-  return { x, y, rank, noise };
-}).sort((a, b) => a.rank - b.rank);
+function createChunks() {
+  return Array.from({ length: side * side }, (_, i) => {
+    const x = (i % side) - radius,
+      y = Math.floor(i / side) - radius;
+    const noise = (Math.imul(i + 83, 2654435761) >>> 16) / 65536;
+    const distance = Math.max(Math.abs(x), Math.abs(y));
+    const rank =
+      distance +
+      Math.min(Math.abs(x), Math.abs(y)) * 0.12 +
+      noise * 2.3 +
+      Math.sin(x * 0.46 + y * 0.67) +
+      Math.cos(y * 0.51);
+    return { x, y, rank, noise };
+  }).sort((a, b) => a.rank - b.rank);
+}
+let tiles: ReturnType<typeof createChunks> | undefined;
 
 // Seven rows of five pixels. Keep the percentage crisp before web fonts load.
 const glyphs: Record<string, number[]> = {
@@ -53,6 +56,7 @@ export function drawGeneration(c: Ctx, panorama: HTMLCanvasElement, progress: nu
 
   const unit = Math.max(1, Math.floor(Math.min(w / 68, h / 88)));
   const size = side * unit;
+  const chunks = tiles ??= createChunks();
   const count = Math.floor(progress * chunks.length);
   const percent = Math.floor((count * 100) / chunks.length);
   const text = percent + '%';
@@ -97,7 +101,7 @@ export function prepareWorld(room: HTMLElement, night: boolean, id: SceneryId) {
   const cover = document.querySelector<HTMLElement>('#generation');
   const surface = cover?.querySelector('canvas');
   let backdrop: HTMLCanvasElement | undefined;
-  let started: number | undefined, completed: number | undefined;
+  let started: number | undefined;
   let fontReady = !document.fonts;
   const ready = () => {
     fontReady = true;
@@ -108,35 +112,27 @@ export function prepareWorld(room: HTMLElement, night: boolean, id: SceneryId) {
   return (now: number, world: HTMLCanvasElement, reduced: boolean) => {
     started ??= now;
     const elapsed = now - started;
-    const settled = fontReady || elapsed > 1500;
-    if (!surface || !cover || reduced) {
-      if (!settled) return false;
-    } else {
-      if (!backdrop) {
-        backdrop = document.createElement('canvas');
-        backdrop.width = 336;
-        backdrop.height = 189;
-        paintPanorama(backdrop.getContext('2d')!, night, id);
-        cover.querySelector('span')?.remove();
-      }
-      if (surface.width !== world.width) surface.width = world.width;
-      if (surface.height !== world.height) surface.height = world.height;
-      const progress = Math.min(elapsed / 950, settled ? 1 : 0.96);
-      const percent = drawGeneration(surface.getContext('2d')!, backdrop, progress);
-      cover.setAttribute('aria-valuenow', String(percent));
-      surface.hidden = false;
-      if (progress < 1) return false;
-      completed ??= now;
-      const fade = (now - completed - 90) / 170;
-      if (fade < 0) return false;
+    // Never hold a ready frame for the animation. A stalled font falls back
+    // to the system face, and fast loads skip all panorama and tile work.
+    if (fontReady || elapsed >= 1500) {
       room.removeAttribute('inert');
-      if (fade < 1) {
-        cover.style.opacity = String(1 - fade);
-        return false;
-      }
+      cover?.remove();
+      return true;
     }
-    room.removeAttribute('inert');
-    cover?.remove();
-    return true;
+    if (!cover || !surface || reduced || elapsed < 180) return false;
+    if (!backdrop) {
+      backdrop = document.createElement('canvas');
+      backdrop.width = 336;
+      backdrop.height = 189;
+      paintPanorama(backdrop.getContext('2d')!, night, id);
+      cover.querySelector('span')?.remove();
+    }
+    if (surface.width !== world.width) surface.width = world.width;
+    if (surface.height !== world.height) surface.height = world.height;
+    const progress = Math.min(0.96, elapsed / 1500);
+    const percent = drawGeneration(surface.getContext('2d')!, backdrop, progress);
+    cover.setAttribute('aria-valuenow', String(percent));
+    surface.hidden = false;
+    return false;
   };
 }

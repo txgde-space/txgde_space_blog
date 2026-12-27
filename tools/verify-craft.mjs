@@ -123,6 +123,16 @@ assert.equal(defineCraftConfig({ site, scene: { loading: false } }).loading, fal
   assert.equal(boot(1700, {}, false), true);
   assert.ok(!room.hasAttribute('inert'));
 }
+// A cached font and a failed font both reveal the first usable frame without drawing the loader.
+for (const load of [() => Promise.resolve([]), () => Promise.reject(new Error('offline'))]) {
+  const { document } = parseHTML('<div id="generation"><canvas hidden></canvas></div><main inert></main>');
+  const room = document.querySelector('main');
+  document.fonts = { load };
+  const boot = prepareWorld(room, false, 'valley');
+  await Promise.resolve();
+  assert.equal(boot(0, {}, false), true);
+  assert.ok(!document.querySelector('#generation') && !room.hasAttribute('inert'));
+}
 // The sun rises on the left, reaches the top at noon and sets on the right.
 assert.equal(clockSize.w / clockSize.h, 14 / 15);
 const dial = createCanvas(clockSize.w, clockSize.h).getContext('2d');
@@ -679,6 +689,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     location: new URL('http://localhost/'),
     fetch: async (url) => new Response(read('dist' + decodeURIComponent(url) + 'index.html')),
   };
+  let readyFont;
+  if (!reduced)
+    document.fonts = { load: () => new Promise((resolve) => { readyFont = resolve; }) };
   const module = $('script[type=module]');
   const script = module.getAttribute('src')
     ? read('dist' + module.getAttribute('src'))
@@ -689,26 +702,28 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   layoutWidth = 1280;
   if (!reduced) {
     raf(100);
+    raf(270);
+    assert.ok(shell.hasAttribute('inert') && loadingCanvas.hidden);
+    raf(300);
     assert.ok(shell.hasAttribute('inert') && !loadingCanvas.hidden);
     const start = splash.toBuffer('image/png');
     layoutWidth = 420;
     raf(600);
-    assert.equal($('#generation').getAttribute('aria-valuenow'), '52');
+    const progress = Number($('#generation').getAttribute('aria-valuenow'));
+    assert.ok(progress > 0 && progress < 100);
     assert.equal(loadingCanvas.width, 420);
     assert.equal(canvas.width, 420);
-    layoutWidth = 1280;
     assert.ok(!start.equals(splash.toBuffer('image/png')));
-    assert.ok(shell.hasAttribute('inert'));
-    raf(1050);
-    assert.equal($('#generation').getAttribute('aria-valuenow'), '100');
+    layoutWidth = 1280;
+    raf(630);
     assert.equal(loadingCanvas.width, 1280);
     assert.ok(shell.hasAttribute('inert'));
-    raf(1200);
-    assert.ok(!shell.hasAttribute('inert') && Number($('#generation').style.opacity) < 1);
+    readyFont();
+    await Promise.resolve();
+    raf(646);
+    assert.ok(!shell.hasAttribute('inert') && !$('#generation'));
     assert.ok($('.pin:not([hidden])').style.transform);
     assert.ok($('.shelf-signs button').style.transform);
-    raf(1320);
-    assert.ok(!$('#generation'));
     reduced = true;
   }
   frame(100);

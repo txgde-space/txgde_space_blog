@@ -79,15 +79,21 @@ a:focus-visible {
   place-items: center;
   background: #151321;
 }
+/* Hide even the three dots on a warm load, before the client starts. */
 #generation span {
+  animation: reveal-loader 180ms step-end;
   width: 8px;
   height: 8px;
   background: #a1ed71;
   box-shadow: -14px 0 #53933c, 14px 0 #53933c;
 }
+@keyframes reveal-loader {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
 @media (prefers-reduced-motion: no-preference) {
   #generation span {
-    animation: preparing 700ms steps(3) infinite alternate;
+    animation: reveal-loader 180ms step-end, preparing 700ms 180ms steps(3) infinite alternate;
   }
   @keyframes preparing {
     from { opacity: 0.4; }
