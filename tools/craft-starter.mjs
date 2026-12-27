@@ -30,6 +30,7 @@ const packages = [
 ];
 const pkg = {
   name: 'astro-craft',
+  license: 'MIT',
   version: '0.1.0',
   private: true,
   type: 'module',
@@ -69,7 +70,7 @@ function visit(key) {
 }
 lock.name = pkg.name;
 lock.version = pkg.version;
-lock.packages[''] = { name: pkg.name, version: pkg.version, dependencies: pkg.dependencies, engines };
+lock.packages[''] = { name: pkg.name, version: pkg.version, license: pkg.license, dependencies: pkg.dependencies, engines };
 visit('');
 for (const key of Object.keys(lock.packages)) if (!required.has(key)) delete lock.packages[key];
 fs.writeFileSync(path.join(out, 'package-lock.json'), JSON.stringify(lock, null, 2) + '\n');

@@ -70,4 +70,10 @@ See the [Configuration Guide](docs/configuration.md) for configuration options a
 
 Inspired by [Astro](https://astro.build/), [Fuwari](https://github.com/saicaca/fuwari), [AstroPaper](https://github.com/satnaing/astro-paper), and [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus).
 
+## License
+
+AstroCraft is available under the [MIT License](LICENSE). You can use, modify, and distribute the theme, including commercially. Keep the copyright and license notices with copies or substantial portions of the theme.
+
+You choose the license for your own posts and media. Third-party dependencies and fonts retain their respective licenses.
+
 <sub>AstroCraft is an independent, unofficial theme and is not affiliated with Mojang or Microsoft.</sub>

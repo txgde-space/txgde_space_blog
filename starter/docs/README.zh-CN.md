@@ -70,4 +70,10 @@ slug: first-post # 可选，省略时默认使用文件名作为路径
 
 感谢 [Astro](https://astro.build/)、[Fuwari](https://github.com/saicaca/fuwari)、[AstroPaper](https://github.com/satnaing/astro-paper) 与 [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus)。
 
+## 开源许可
+
+AstroCraft 采用 [MIT 许可证](../LICENSE)。你可以使用、修改和分发主题，也可以用于商业项目。分发主题副本或其中的实质性部分时，请保留版权声明和许可声明。
+
+你可以自行决定原创文章和图片的授权方式。第三方依赖和字体沿用各自的许可证。
+
 <sub>AstroCraft 为非官方独立创作主题，与 Mojang 或 Microsoft 无关。</sub>
