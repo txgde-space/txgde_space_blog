@@ -1,4 +1,4 @@
-export { departingPage } from '../src/craft/page-turn.ts';
+export { departingPage, turnAxis } from '../src/craft/page-turn.ts';
 export { foldGeometry, paintCurl } from '../src/craft/paper-curl.ts';
 export { cameraAxis } from '../src/craft/room-motion.ts';
 export { paperAngle, closeFlight, flightFrame } from '../src/craft/opening.ts';

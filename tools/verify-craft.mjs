@@ -10,6 +10,7 @@ const {
     tiltTracker,
     cameraAxis,
     departingPage,
+    turnAxis,
     foldGeometry,
     paintCurl,
     paperAngle,
@@ -437,6 +438,21 @@ for (const [w, h, ratio] of [
   const start = w / ratio <= 960 || h / ratio <= 480 ? pose.hinge : pose.hinge - pose.left;
   assert.ok(Math.abs(start + pose.hinge + pose.right - w) < 0.01);
   assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
+}
+// A wider reader and unequal cover padding must not shift the crease on return.
+for (const [list, post, listCover, postCover] of [[1176, 1480, 1200, 1500], [804, 916, 828, 936], [795, 799, 819, 819]]) {
+  const open = turnAxis(list, post, listCover, postCover, false);
+  const back = turnAxis(post, list, postCover, listCover, true);
+  assert.equal(open.fold, list);
+  assert.equal(back.fold, open.fold);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const a = open.scale * (1 - t) + t;
+    const b = back.scale * t + (1 - t);
+    assert.ok(Math.abs(open.fit * a - back.fit * b) < 1e-6);
+    const start = ((postCover - post) / 2 + open.inset) * a;
+    const end = ((listCover - list) / 2 + back.inset) * b;
+    assert.ok(Math.abs(start - end) < 1e-6);
+  }
 }
 // The old face shrinks from bottom right to top left on all aspect ratios.
 for (const [w, h] of [

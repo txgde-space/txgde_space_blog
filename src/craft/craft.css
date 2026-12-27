@@ -480,7 +480,8 @@ dialog .paper[data-sheet='reading'] .binding .panel-title::after {
   background: #b26e34;
   margin: 0 12px 3px;
 }
-dialog .paper[data-sheet='reading'] .binding button {
+dialog .paper[data-sheet='reading'] .binding button,
+dialog.turning-post .paper .binding button {
   position: absolute;
   z-index: 6;
   top: 0;
@@ -488,11 +489,10 @@ dialog .paper[data-sheet='reading'] .binding button {
   height: 39px;
   box-shadow: inset 0 3px #eda757, inset 0 -3px #68271d, 0 3px #422017;
 }
-dialog[data-view='reading'] :is(.back, .close) {
-  width: 42px;
-}
-dialog[data-view='reading'] .back { left: 0; }
-dialog[data-view='reading'] .back svg { width: 19px; height: 17px; }
+dialog:is([data-view='reading'], .turning-post) :is(.back, .close) { width: 42px; }
+dialog:is([data-view='reading'], .turning-post) .back { left: 0; }
+dialog.turning-post .binding .back { transition: none; }
+dialog:is([data-view='reading'], .turning-post) .back svg { width: 19px; height: 17px; }
 dialog[data-view='reading'] .close { right: 0; }
 .reading-page {
   display: flex;
@@ -715,8 +715,9 @@ article {
   text-align: left;
   border-bottom: 1px dashed #ae7744;
 }
-/* The selected line stays marked on the outgoing page. */
-.titles .item:is([aria-busy='true'], .selected-post) {
+/* Keep the current row marked as the list turns away or returns. */
+.titles .item:is([aria-busy='true'], .selected-post),
+dialog.turning-post .titles .item:focus {
   cursor: progress;
   background: linear-gradient(90deg, #c7783342, #d88e4020);
   box-shadow: inset 3px 0 #be612d;
@@ -726,9 +727,6 @@ article {
     animation: waiting-ink 700ms 180ms ease-in-out infinite alternate;
   }
   @keyframes waiting-ink { to { opacity: .35; } }
-  dialog.opening-post .binding .back {
-    animation: ink-in calc(180ms / var(--turn-speed, 1)) calc(360ms / var(--turn-speed, 1)) ease-out both;
-  }
 }
 .item b {
   font-size: 16px;
@@ -1562,7 +1560,8 @@ dialog:not(.compact-outline) .outline-toggle[aria-expanded='true'] ~ article {
 
 @container craft (max-height: 520px) {
   dialog .paper[data-sheet='reading'] .binding { padding-block: 2px; }
-  dialog .paper[data-sheet='reading'] .binding button { height: 35px; }
+  dialog .paper[data-sheet='reading'] .binding button,
+  dialog.turning-post .paper .binding button { height: 35px; }
   .turn {
     gap: 6px;
     padding: 3px 10px 5px;

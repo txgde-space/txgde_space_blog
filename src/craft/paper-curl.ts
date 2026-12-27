@@ -122,5 +122,7 @@ export function paintCurl(
   // Keep the live page unclipped in both directions. On a reverse turn the
   // departing page occupies the opposite half-plane behind the lifted leaf.
   const visible = reverse ? back : face;
-  return 'polygon(' + visible.map(({ x, y }) => x + 'px ' + y + 'px').join(',') + ')';
+  // The article and index can have different intrinsic sizes. Percentages
+  // keep the clipping line on the canvas crease after either sheet is fitted.
+  return 'polygon(' + visible.map(({ x, y }) => (100 * x) / w + '% ' + (100 * y) / h + '%').join(',') + ')';
 }

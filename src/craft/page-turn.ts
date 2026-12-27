@@ -27,6 +27,15 @@ export function departingPage(page: HTMLElement, section: HTMLElement, content: 
   return copy;
 }
 
+// Run once per axis. The list supplies the fold geometry and the reader
+// supplies the inset, even when the two covers have different padding.
+export function turnAxis(from: number, to: number, coverFrom: number, coverTo: number, returning: boolean) {
+  const scale = coverFrom / coverTo;
+  const fold = returning ? to : from;
+  const fit = returning ? from / scale : to;
+  return { scale, fold, fit, inset: (to - fit) / 2 };
+}
+
 export function bookTurns(reduced: MediaQueryList, speed = 1) {
   let finish: (() => void) | undefined;
   let openingProgress: number | undefined;
@@ -49,10 +58,6 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     const curl = document.createElement('canvas');
     const c = curl.getContext('2d');
     if (!c) return render();
-    const scale = Math.min(1.5, devicePixelRatio, 1500 / width);
-    curl.width = Math.ceil(width * scale);
-    curl.height = Math.ceil(height * scale);
-    c.scale(scale, scale);
     curl.className = 'paper-curl';
     curl.setAttribute('aria-hidden', 'true');
     const scroll = ['article', '.chapter-links', '.titles', '.chapters', '.filters input'].map(
@@ -62,22 +67,34 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
       },
     );
     const old = departingPage(page, section, content);
+    host.classList.add('turning');
     render();
     // Measure both layouts once in book coordinates, even on a rotated phone.
     // Fit the previous sheet to the new paper, then resize the whole cover
     // with a transform so long posts never reflow during the animation.
-    const scaleX = coverWidth / host.offsetWidth, scaleY = coverHeight / host.offsetHeight;
-    const bounds = {
-      left: page.offsetLeft + 'px',
-      top: page.offsetTop + 'px',
-      width: width + 'px',
-      height: height + 'px',
-      transform: resizeBook ? 'scale(' + page.offsetWidth / width + ',' + page.offsetHeight / height + ')' : '',
-    };
-    Object.assign(old.style, bounds);
-    Object.assign(curl.style, bounds);
-    host.classList.add('turning');
-    if (resizeBook && !reverse) host.classList.add('opening-post');
+    const returning = resizeBook && reverse;
+    const x = turnAxis(width, page.offsetWidth, coverWidth, host.offsetWidth, returning);
+    const y = turnAxis(height, page.offsetHeight, coverHeight, host.offsetHeight, returning);
+    const foldWidth = x.fold, foldHeight = y.fold;
+    const scale = Math.min(1.5, devicePixelRatio, 1500 / foldWidth);
+    curl.width = Math.ceil(foldWidth * scale);
+    curl.height = Math.ceil(foldHeight * scale);
+    c.scale(scale, scale);
+    const bounds = (w: number, h: number) => ({
+      left: page.offsetLeft + x.inset + 'px',
+      top: page.offsetTop + y.inset + 'px',
+      width: w + 'px',
+      height: h + 'px',
+      transform: resizeBook ? 'scale(' + x.fit / w + ',' + y.fit / h + ')' : '',
+    });
+    Object.assign(old.style, bounds(width, height));
+    Object.assign(curl.style, bounds(foldWidth, foldHeight));
+    const tab = resizeBook ? page.querySelector<HTMLButtonElement>('.back') : null;
+    if (tab) {
+      host.classList.add('turning-post');
+      tab.hidden = false;
+      tab.inert = reverse;
+    }
     host.append(old, curl);
     const interrupt = (event: MouseEvent) => {
       if (openingProgress !== undefined && (event.target as Element).closest('.back')) return;
@@ -91,20 +108,27 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
     }
 
     const night = document.documentElement.classList.contains('night');
-    const duration = resizeBook ? (reverse ? 580 : 680) : section.id === 'listing' ? 600 : 710;
+    const duration = resizeBook ? 680 : section.id === 'listing' ? 600 : 710;
     let id = 0;
     const started = performance.now();
     const frame = (now: number) => {
       const t = Math.min(1, start + Math.max(0, now - started) * speed / duration);
       if (t === 1) return cancel();
-      const eased = t * t * (3 - 2 * t);
+      const progress = reverse ? 1 - t : t;
+      const fold = progress * progress * (3 - 2 * progress);
       if (resizeBook) {
-        if (!reverse) openingProgress = t;
-        const x = scaleX + (1 - scaleX) * eased;
-        const y = scaleY + (1 - scaleY) * eased;
-        host.style.scale = x + ' ' + y;
+        if (!reverse) openingProgress = progress;
+        const travel = reverse ? 1 - fold : fold;
+        const sx = x.scale + (1 - x.scale) * travel;
+        const sy = y.scale + (1 - y.scale) * travel;
+        host.style.scale = sx + ' ' + sy;
+        if (tab) {
+          const ink = Math.min(1, Math.max(0, (progress * duration - 360) / 180));
+          tab.style.opacity = String(ink);
+          tab.style.translate = '0 ' + 4 * (1 - ink) + 'px';
+        }
       }
-      old.style.clipPath = paintCurl(c, width, height, reverse ? 1 - eased : eased, night, reverse);
+      old.style.clipPath = paintCurl(c, foldWidth, foldHeight, fold, night, reverse);
       id = requestAnimationFrame(frame);
     };
     finish = () => {
@@ -112,10 +136,16 @@ export function bookTurns(reduced: MediaQueryList, speed = 1) {
       cancelAnimationFrame(id);
       openingProgress = undefined;
       if (resizeBook) host.style.removeProperty('scale');
+      if (tab) {
+        tab.hidden = reverse;
+        tab.inert = false;
+        tab.style.removeProperty('opacity');
+        tab.style.removeProperty('translate');
+      }
       host.removeEventListener('click', interrupt, true);
       curl.remove();
       old.remove();
-      host.classList.remove('turning', 'opening-post');
+      host.classList.remove('turning', 'turning-post');
     };
     frame(started);
   }

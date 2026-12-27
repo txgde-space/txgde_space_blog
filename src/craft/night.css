@@ -57,7 +57,8 @@
 .night dialog .paper[data-sheet='reading'] .binding .panel-title { text-shadow: 0 1px #170e16; }
 .night dialog .paper[data-sheet='reading'] .binding .panel-title::before,
 .night dialog .paper[data-sheet='reading'] .binding .panel-title::after { background: #cb8d4b; }
-.night dialog .paper[data-sheet='reading'] .binding button {
+.night dialog .paper[data-sheet='reading'] .binding button,
+.night dialog.turning-post .paper .binding button {
   box-shadow: inset 0 3px #ae784c, inset 0 -3px #42212a, 0 3px #170f1b;
 }
 .night dialog:not([data-view='friends'], [data-view='listing'], [data-view='reading']) .binding {
