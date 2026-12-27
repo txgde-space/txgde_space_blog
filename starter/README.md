@@ -21,7 +21,8 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 - Light / dark mode with 4 built-in parallax window scenes
 - Three-tier bookshelf (categories, tags, years) and instant search (`/`)
 - Zoomable friend-link map, project frames (manual or GitHub sync), and online playlist jukebox
-- Auto-generated table of contents, local reading progress, and browsing history
+- Collapsible table of contents with a saved desktop preference, local reading progress and browsing history
+- Shared footer for posts, the envelope and the site board, configurable in `craft.config.ts`
 - Drop-in directory discovery for custom scenes/components and single-file offline HTML export
 
 ## 🚀 Getting Started

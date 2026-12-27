@@ -64,7 +64,7 @@ html:not(.interactive) body {
 #static-page .archive-row > * {
   margin-right: 0.7rem;
 }
-#static-page .craft-credits {
+#static-page .craft-footer {
   border-top: 1px solid #ae7540;
   padding-top: 1em;
 }

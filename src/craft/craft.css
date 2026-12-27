@@ -1637,13 +1637,13 @@ dialog[data-view='letter'] .binding .panel-title {
 dialog[data-view='document-page'] { width: min(820px, 93cqw); }
 #document-page .social { display: flex; gap: 16px; margin-top: 1em; }
 #document-page img { max-width: 100%; }
-:is(.titles, article) .craft-credits {
+:is(.titles, article) .craft-footer {
   text-align: center;
   padding: 8px 0;
   --muted: #795136;
   --accent: #833815;
 }
-.night :is(.titles, article) .craft-credits {
+.night :is(.titles, article) .craft-footer {
   --muted: #d7b692;
   --accent: #ffcf76;
 }

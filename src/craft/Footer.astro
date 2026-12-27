@@ -1,0 +1,70 @@
+---
+import type { Theme } from './config';
+import { translate } from './i18n';
+
+interface Props {
+  theme: Theme;
+}
+const { site, footer } = Astro.props.theme;
+const { copyright, links, records, poweredBy } = footer;
+---
+
+<footer class="craft-footer" hidden={!copyright && !links.length && !records.length && !poweredBy.length}>
+  {(copyright || links.length > 0) && (
+    <div class="copyright">
+      {copyright && <span>{copyright}</span>}
+      {links.map(({ name, url }, i) => (
+        <span>
+          {(copyright || i > 0) && <span aria-hidden="true">/ </span>}
+          <a href={url} target="_blank" rel="noopener noreferrer"><strong>{name}</strong></a>
+        </span>
+      ))}
+    </div>
+  )}
+  {records.length > 0 && (
+    <nav aria-label={translate('备案信息', site.lang)} data-i18n>
+      {records.map(({ name, url }) => (
+        <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
+      ))}
+    </nav>
+  )}
+  {poweredBy.length > 0 && (
+    <span class="craft-credits" lang="en">
+      Powered by{' '}
+      {poweredBy.map(({ name, url }, i) => (
+        <>{i > 0 && ' & '}<a href={url} target="_blank" rel="noopener noreferrer"><strong>{name}</strong></a></>
+      ))}
+    </span>
+  )}
+</footer>
+
+<style>
+  .craft-footer {
+    margin-top: 1.25em;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted, inherit);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .craft-footer > * + * {
+    margin-top: 4px;
+  }
+  .copyright, nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 0.55em;
+  }
+  nav {
+    column-gap: 1.25em;
+  }
+  .craft-credits {
+    display: block;
+  }
+  .craft-footer a {
+    color: var(--accent, currentColor);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

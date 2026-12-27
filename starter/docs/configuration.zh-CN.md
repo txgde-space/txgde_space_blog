@@ -54,7 +54,8 @@ export default {
 | `projects` | 右墙项目展示架，可手填列表，也可在构建时自动拉取 GitHub 公开仓库。 |
 | `friends` | 友链列表，每项为 `{ name, link, avatar?, description? }`。地图以作者头像为中心向外连线，没填头像时回退到站点图标或名字首字。 |
 | `music` | 桌面唱片机配置，填好 `api` 歌单地址后出现。`volume` 范围 `0`–`1`（默认 `0.4`），`loop` 控制列表循环（默认 `true`）。 |
-| `siteInfo` | 友链地图下方的站点木牌，可填建站时间 `since`、备案链接 `records` 和统计服务 `counter`。不配此项就不挂木牌。 |
+| `siteInfo` | 设置木牌的建站时间 `since` 和统计服务 `counter`。省略此项可隐藏木牌。 |
+| `footer` | 设置版权、RSS 与站点地图链接、备案信息和 Powered by。 |
 
 ### 场景与交互
 
@@ -223,14 +224,36 @@ projects: {
 ```ts
 siteInfo: {
   since: '2026-01-01T00:00:00+08:00',
+},
+```
+
+- `since` 需要带时区的 ISO 8601 时间字符串。
+- 如果站点接了 Vercount 统计，可以在 `siteInfo` 里加上 `counter: 'vercount'`（面板里留好了 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个位置），再从 `src/pages/index.astro` 的 `<Room>` 组件通过 `tracking` 插槽引入你自己的统计脚本。模板默认不带任何第三方统计代码。
+
+### 统一页脚（`footer`）
+
+文章正文、信封、站点木牌、单页、文章列表末页和无脚本页面共用这份配置。关闭木牌也会保留其他位置的页脚。
+
+```ts
+footer: {
+  copyright: '© {year} {author}. All Rights Reserved.',
+  links: [
+    { name: 'RSS', url: '/rss.xml' },
+    { name: 'Sitemap', url: '/sitemap.xml' },
+  ],
+  poweredBy: [
+    { name: 'Astro', url: 'https://astro.build/' },
+    { name: 'AstroCraft', url: 'https://github.com/txgde-space/astro-craft' },
+  ],
   records: [
     { name: '替换为自己的备案号', url: 'https://beian.miit.gov.cn/' },
   ],
 },
 ```
 
-- `since` 需要带时区的 ISO 8601 时间字符串。
-- 如果站点接了 Vercount 统计，可以在 `siteInfo` 里加上 `counter: 'vercount'`（面板里留好了 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个位置），再从 `src/pages/index.astro` 的 `<Room>` 组件通过 `tracking` 插槽引入你自己的统计脚本。模板默认不带任何第三方统计代码。
+- `copyright` 支持纯文本。`{year}` 是构建年份，`{author}` 取自 `profile.name`，未填写时使用 `site.title`。设为 `''` 可隐藏。
+- `links`、`records` 和 `poweredBy` 按数组顺序显示，设为 `[]` 可分别隐藏。链接可用站内绝对路径或 HTTP(S) 网址。
+- 省略 `links` 时自动使用已配置的 `navigation.rss` 和 `/sitemap.xml`。省略 `poweredBy` 时显示 Astro 和 AstroCraft。未设置 `footer.records` 时仍读取旧版 `siteInfo.records`。
 
 ### 底部链接栏（`scene.linkBar`）
 

@@ -25,7 +25,18 @@ export type CraftConfig = {
     verification?: { google?: string; bing?: string; baidu?: string };
   };
   projects?: Projects;
-  siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
+  siteInfo?: {
+    since?: string;
+    counter?: 'vercount';
+    /** @deprecated Use footer.records. */
+    records?: Link[];
+  };
+  footer?: {
+    copyright?: string;
+    records?: Link[];
+    links?: Link[];
+    poweredBy?: Link[];
+  };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
   navigation?: { rss?: string; links?: Link[] };
   letter?: { url: string; label?: string };
@@ -89,9 +100,32 @@ export function defineCraftConfig(input: CraftConfig) {
     ...(profile?.links ?? []),
     ...(navigation?.links ?? []),
     ...(scene?.linkBar ?? []),
-    ...(input.siteInfo?.records ?? []),
   ])
     safeURL(item.url, true);
+  const copyright = input.footer?.copyright ?? '© {year} {author}. All Rights Reserved.';
+  if (typeof copyright !== 'string') throw Error('footer.copyright 需要字符串');
+  const footer = {
+    copyright: copyright.replace(/\{(year|author)\}/g, (_, key) =>
+      key === 'year' ? String(new Date().getFullYear()) : profile?.name || site.title,
+    ),
+    records: input.footer?.records ?? input.siteInfo?.records ?? [],
+    links: input.footer?.links ?? [
+      ...(navigation?.rss ? [{ name: 'RSS', url: navigation.rss }] : []),
+      { name: 'Sitemap', url: '/sitemap.xml' },
+    ],
+    poweredBy: input.footer?.poweredBy ?? [
+      { name: 'Astro', url: 'https://astro.build/' },
+      { name: 'AstroCraft', url: 'https://github.com/txgde-space/astro-craft' },
+    ],
+  };
+  for (const key of ['records', 'links', 'poweredBy'] as const) {
+    if (!Array.isArray(footer[key])) throw Error('footer.' + key + ' 需要链接数组');
+    for (const link of footer[key]) {
+      if (!link?.name?.trim() || typeof link.url !== 'string')
+        throw Error('footer.' + key + ' 需要链接名称和地址');
+      safeURL(link.url);
+    }
+  }
   const start = input.siteInfo?.since;
   if (
     start !== undefined &&
@@ -170,6 +204,7 @@ export function defineCraftConfig(input: CraftConfig) {
     site: { lang: 'zh-CN', showTitleIcon: true, ...site },
     profile,
     siteInfo: input.siteInfo,
+    footer,
     projects: input.projects,
     navigation: navigation ?? {},
     friends: input.friends ?? [],

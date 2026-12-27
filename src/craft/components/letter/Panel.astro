@@ -1,11 +1,17 @@
 ---
 import type { MarkdownInstance } from 'astro';
+import Footer from '../../Footer.astro';
+import type { Theme } from '../../config';
 interface Props {
+  theme: Theme;
   letter: { Content: MarkdownInstance<Record<string, unknown>>['Content'] };
 }
 const { Content: LetterContent } = Astro.props.letter;
 ---
 
-<article class="prose" tabindex="0">
-  <LetterContent />
+<article tabindex="0">
+  <div class="prose">
+    <LetterContent />
+  </div>
+  <Footer theme={Astro.props.theme} />
 </article>

@@ -49,6 +49,16 @@ const {
 const site = { title: 'Lake', url: 'https://example.org' };
 {
   assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
+  const legacy = [{ name: 'Example record', url: 'https://example.org/' }];
+  const defaults = defineCraftConfig({ site, siteInfo: { records: legacy } }).footer;
+  assert.deepEqual(defaults.records, legacy);
+  assert.equal(defaults.copyright, '© ' + new Date().getFullYear() + ' Lake. All Rights Reserved.');
+  assert.deepEqual(defaults.links.map((link) => link.url), ['/sitemap.xml']);
+  const empty = { records: [], copyright: '', links: [], poweredBy: [] };
+  assert.deepEqual(defineCraftConfig({ site, siteInfo: { records: legacy }, footer: empty }).footer, empty);
+  for (const key of ['records', 'links', 'poweredBy'])
+    assert.throws(() => defineCraftConfig({ site, footer: { [key]: [{ name: 'X', url: 'javascript:bad' }] } }));
+  assert.throws(() => defineCraftConfig({ site, footer: { copyright: 7 } }));
   const seo = { image: '/cover.png', verification: { google: 'example-code', bing: '', baidu: '' } };
   assert.deepEqual(defineCraftConfig({ site, seo }).seo, seo);
   assert.throws(() => defineCraftConfig({ site, seo: { image: 'javascript:void(0)' } }));
@@ -1014,7 +1024,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   } else assert.equal(reads.length, 0);
   const allPosts = entries.map((_, i) => i);
   checkNeighbors(allPosts, 0);
-  const sections = [...document.querySelectorAll('article .prose :is(h1,h2,h3,h4,h5,h6)')];
+  const sections = [...document.querySelectorAll('#reading article .prose :is(h1,h2,h3,h4,h5,h6)')];
   const links = [...document.querySelectorAll('.chapter-links button')];
   assert.ok(sections.length > 1);
   assert.deepEqual(
@@ -1043,6 +1053,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(scrolled, 1);
   assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(links[2].getAttribute('aria-current'), 'location');
+  assert.equal(links.filter((el) => el.hasAttribute('aria-current')).length, 1);
   layoutWidth = 1280;
   resize.forEach((handler) => handler());
   assert.ok($('.chapter-nav').hidden);
@@ -1265,7 +1276,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   );
   assert.deepEqual(
     [...document.querySelectorAll('#notice nav a')].map((a) => a.getAttribute('href')),
-    theme.siteInfo.records.map((r) => r.url),
+    theme.footer.records.map((r) => r.url),
   );
   assert.ok($('#busuanzi_value_site_uv') && $('#busuanzi_value_site_pv'));
   assert.ok(!$('#notice .offline').hidden);
@@ -1275,6 +1286,16 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(dlg.dataset.view, 'letter');
   assert.equal($('#panel-title').textContent, '交换友链指南');
   assert.equal($('#letter').dataset.url, theme.letter.url);
+  for (const selector of ['#letter article', '#notice']) {
+    const footer = $(selector + ' .craft-footer');
+    assert.ok(footer.textContent.includes(theme.footer.copyright));
+    assert.deepEqual(
+      [...footer.querySelectorAll('a')].map((a) => new URL(a.getAttribute('href'), theme.site.url).href),
+      [...theme.footer.links, ...theme.footer.records, ...theme.footer.poweredBy].map(
+        (link) => new URL(link.url, theme.site.url).href,
+      ),
+    );
+  }
   assert.match($('#letter .prose').textContent, /tongxuguang23@icloud.com/);
   assert.ok(!$('#letter a[href^="mailto:"]'));
   assert.ok(!$('#letter').hidden && $('#compass').hidden);

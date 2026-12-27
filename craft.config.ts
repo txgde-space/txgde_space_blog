@@ -71,6 +71,17 @@ export default {
   siteInfo: {
     since: '2021-10-17T11:45:14+08:00',
     counter: 'vercount',
+  },
+  footer: {
+    copyright: '© {year} {author}. All Rights Reserved.',
+    links: [
+      { name: 'RSS', url: '/rss.xml' },
+      { name: 'Sitemap', url: '/sitemap.xml' },
+    ],
+    poweredBy: [
+      { name: 'Astro', url: 'https://astro.build/' },
+      { name: 'AstroCraft', url: 'https://github.com/txgde-space/astro-craft' },
+    ],
     records: [
       { name: '豫ICP备20024242号-3', url: 'https://beian.miit.gov.cn/' },
       {

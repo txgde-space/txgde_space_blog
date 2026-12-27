@@ -54,7 +54,8 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 | `projects` | Wall project frames—either a manual list or fetched from public GitHub repos during build. |
 | `friends` | Friend links (`{ name, link, avatar?, description? }[]`), drawn around the author's avatar on a zoomable map. Falls back to site favicon or first character if `avatar` is omitted. |
 | `music` | Desk jukebox settings. Appears once `api` is set. `volume` is `0`–`1` (default `0.4`); `loop` toggles playlist looping (default `true`). |
-| `siteInfo` | Wooden board below the friend map showing site uptime (`since`), footer/license links (`records`), and optional counter (`counter`). Leave `siteInfo` out to hide the board. |
+| `siteInfo` | Set the site board's start time (`since`) and counter. Omit to hide the board. |
+| `footer` | Configure copyright, RSS and sitemap links, registration records and credits. |
 
 ### Scene & Controls
 
@@ -223,14 +224,36 @@ The windowsill clock runs on the visitor's local time (hover for `HH:MM`, click 
 ```ts
 siteInfo: {
   since: '2026-01-01T00:00:00+08:00',
+},
+```
+
+- `since` must be an ISO 8601 timestamp with a timezone offset.
+- If you use Vercount analytics, add `counter: 'vercount'` to `siteInfo` (which exposes `#busuanzi_value_site_pv` and `#busuanzi_value_site_uv` in the panel) and pass your script into `<Room>` via the `tracking` slot in `src/pages/index.astro`. No tracking scripts ship with the template by default.
+
+### Shared footer (`footer`)
+
+Articles, the envelope, site board, standalone pages, the last page of a list and the no-script view share one footer. Hiding the board leaves the other footers in place.
+
+```ts
+footer: {
+  copyright: '© {year} {author}. All Rights Reserved.',
+  links: [
+    { name: 'RSS', url: '/rss.xml' },
+    { name: 'Sitemap', url: '/sitemap.xml' },
+  ],
+  poweredBy: [
+    { name: 'Astro', url: 'https://astro.build/' },
+    { name: 'AstroCraft', url: 'https://github.com/txgde-space/astro-craft' },
+  ],
   records: [
     { name: 'Footer / Registration Link', url: 'https://beian.miit.gov.cn/' },
   ],
 },
 ```
 
-- `since` must be an ISO 8601 timestamp with a timezone offset.
-- If you use Vercount analytics, add `counter: 'vercount'` to `siteInfo` (which exposes `#busuanzi_value_site_pv` and `#busuanzi_value_site_uv` in the panel) and pass your script into `<Room>` via the `tracking` slot in `src/pages/index.astro`. No tracking scripts ship with the template by default.
+- `copyright` accepts plain text. `{year}` is the build year. `{author}` uses `profile.name` and falls back to `site.title`. Use `''` to hide the line.
+- `links`, `records` and `poweredBy` follow array order. Use `[]` to hide any group. URLs can be root-relative or HTTP(S).
+- Omit `links` to use `navigation.rss` when configured and `/sitemap.xml`. Credits default to Astro and AstroCraft. The legacy `siteInfo.records` setting still works when `footer.records` is absent.
 
 ### Bottom Link Bar (`scene.linkBar`)
 

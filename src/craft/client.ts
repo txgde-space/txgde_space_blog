@@ -40,7 +40,7 @@ landing.remove();
 const destination: Destination | undefined = landing.dataset.destination
   ? JSON.parse(landing.dataset.destination)
   : undefined;
-const credit = landing.querySelector('.craft-credits')!;
+const footer = landing.querySelector('.craft-footer')!;
 const homeTitle = landing.dataset.site!;
 const entryTitle = document.title;
 const entryPath = location.pathname + location.search;
@@ -374,7 +374,7 @@ function renderList() {
     msg.className = 'empty';
     titles.append(msg);
   }
-  if (pageIndex === total - 1 && matching.length) titles.append(credit.cloneNode(true));
+  if (pageIndex === total - 1 && matching.length) titles.append(footer.cloneNode(true));
   titles.scrollTop = 0;
 }
 function turnPage(delta: number) {
@@ -566,7 +566,7 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     const prose = content.body.cloneNode(true) as HTMLElement;
     enhanceProse(prose);
     status.replaceWith(prose);
-    reader.append(credit.cloneNode(true));
+    reader.append(footer.cloneNode(true));
     if (initial) {
       const counter = document.querySelector('[data-page-counter]');
       if (counter) meta.append(counter);
@@ -1362,7 +1362,7 @@ function enterRoom() {
     act('map');
   } else {
     const page = get('#document-page article');
-    page.append(landing.querySelector('.static-content')!, credit.cloneNode(true));
+    page.append(landing.querySelector('.static-content')!, footer.cloneNode(true));
     open('document-page', landing.dataset.title || homeTitle);
   }
 }

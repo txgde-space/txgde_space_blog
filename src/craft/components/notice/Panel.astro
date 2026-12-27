@@ -1,5 +1,5 @@
 ---
-import Credits from '../../Credits.astro';
+import Footer from '../../Footer.astro';
 import type { Theme } from '../../config';
 interface Props {
   theme: Theme;
@@ -51,16 +51,7 @@ const info = theme.siteInfo!;
     访问数据仅在正式站显示
   </p>
 )}
-{info.records && info.records.length > 0 && (
-  <nav aria-label="备案信息" data-i18n>
-    {info.records.map(({ name, url }) => (
-      <a href={url} target="_blank" rel="noopener noreferrer">
-        {name} ↗
-      </a>
-    ))}
-  </nav>
-)}
-<Credits />
+<Footer {theme} />
 
 <style>
   :global(#notice) {
@@ -128,18 +119,5 @@ const info = theme.siteInfo!;
   }
   .offline {
     margin: 9px 0 0;
-  }
-  nav {
-    display: grid;
-    justify-items: center;
-    margin-top: 20px;
-    gap: 10px;
-  }
-  a {
-    font-size: 14px;
-    color: var(--accent);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    overflow-wrap: anywhere;
   }
 </style>

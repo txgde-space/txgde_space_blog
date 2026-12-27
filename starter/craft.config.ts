@@ -12,6 +12,18 @@ export default {
   },
   // 示例建站时间，部署前请替换为实际时间或移除 siteInfo
   siteInfo: { since: '2026-01-01T00:00:00+08:00' },
+  footer: {
+    copyright: '© {year} {author}. All Rights Reserved.',
+    links: [
+      { name: 'RSS', url: '/rss.xml' },
+      { name: 'Sitemap', url: '/sitemap.xml' },
+    ],
+    poweredBy: [
+      { name: 'Astro', url: 'https://astro.build/' },
+      { name: 'AstroCraft', url: 'https://github.com/txgde-space/astro-craft' },
+    ],
+    records: [], // 备案链接，每项填写 name 和 url
+  },
   // 手动指定展示项目；也可改为 github: '你的用户名' 在构建时拉取公开仓库
   projects: {
     items: [

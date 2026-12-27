@@ -7,7 +7,7 @@ import './night.css';
 import './static.css';
 import './prose.css';
 import Seo from './Seo.astro';
-import Credits from './Credits.astro';
+import Footer from './Footer.astro';
 import type { RoomPage } from './route';
 import type { Theme, Friend } from './config';
 import type { Entry } from './catalog';
@@ -316,7 +316,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       <div class="static-content">
         <slot />
       </div>
-      <Credits />
+      <Footer {theme} />
     </div>
     <script type="application/json" is:inline id="books" set:html={json(entries)}></script>
     <script
