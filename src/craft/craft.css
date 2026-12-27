@@ -982,7 +982,6 @@ body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
 .paper-curl { z-index: 5; }
 dialog.turning :is(.reading-spread, .titles) { pointer-events: none; }
 dialog.turning .turn button[data-preview]::after { display: none; }
-dialog.turning .turned-paper .leaf > * { animation: none; }
 .reading-page article[aria-busy=true] {
   cursor: progress;
 }
@@ -1450,7 +1449,7 @@ dialog.arrived::backdrop {
   .tooltip, .turn button[data-preview]:is(:hover, :focus-visible)::after {
     animation: ink-in 145ms ease-out both;
   }
-  dialog.arrived:not(.desk) .leaf > :not(.book-mark) {
+  dialog.arrived:not(.desk) > .paper:not(.turned-paper) .leaf > :not(.book-mark) {
     animation: ink-in 175ms ease-out both;
   }
   @keyframes ink-in {
