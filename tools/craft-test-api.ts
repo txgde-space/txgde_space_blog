@@ -5,7 +5,8 @@ export { bookSize, chartSize, paperAngle, closeFlight, flightFrame, reverseFligh
 export { tiltTracker } from '../src/craft/components/tilt/index.ts';
 export { parsePlaylist, attachPlayer } from '../src/craft/player.ts';
 export { catalog } from '../src/craft/catalog.ts';
-export { anchors, paintAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+export { createAtlas, fitMap, changeView } from '../src/craft/atlas.ts';
+export { createWorld, resolveSeed } from '../src/craft/terrain.ts';
 export { scenery, paintPanorama, pickWindow } from '../src/craft/scenery/index.ts';
 export { prepareWorld, drawGeneration } from '../src/craft/generation.ts';
 export { RackScroll } from '../src/craft/carousel.ts';

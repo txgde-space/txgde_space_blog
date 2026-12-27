@@ -75,7 +75,7 @@ const room = new Library(
   },
   library.bindings,
   options.enabled,
-  all('.port').length,
+  all('.port').map((link) => link.getAttribute('href')!),
   options.components,
   options.layout,
 );
@@ -482,7 +482,7 @@ if (letter) {
 }
 const flags = all('.port');
 const chart = has('map')
-  ? attachChart(panel, flags, (view) => {
+  ? attachChart(panel, flags, () => room.terrain().points, (view) => {
       if (anchored?.source !== 'map') return;
       anchored.view = view;
       paintChartView(c, room.terrain(), view, ratio, state.night);

@@ -22,8 +22,9 @@ const {
     parsePlaylist,
     attachPlayer,
     catalog,
-    anchors,
-    paintAtlas,
+    createWorld,
+    resolveSeed,
+    createAtlas,
     fitMap,
     changeView,
     scenery,
@@ -261,10 +262,38 @@ assert.deepEqual(
     ['2030', [0]],
   ],
 );
+for (const seed of [0, 164, 0xffffffff]) assert.equal(resolveSeed(seed), seed);
+for (const seed of [-1, 1.5, 0x100000000, '42'])
+  assert.throws(() => defineCraftConfig({ site, components: { map: { settings: { seed } } } }), /map.settings.seed/);
+{
+  const random = Math.random;
+  try {
+    let calls = 0;
+    Math.random = () => ++calls / 8;
+    for (const seed of ['', ' ', undefined, null]) assert.equal(resolveSeed(seed), calls * 2 ** 29);
+    assert.equal(calls, 4);
+  } finally {
+    Math.random = random;
+  }
+}
+const urls = ['https://one.example/', 'https://two.example/', 'https://three.example/'];
+for (let seed = 0; seed < 50; seed++) {
+  const world = createWorld(seed);
+  const towns = world.settle(urls);
+  assert.deepEqual(towns.slice(0, -1), createWorld(seed).settle(urls.slice(0, -1)));
+  for (const [i, { x, y, id }] of towns.entries()) {
+    assert.equal(world.sample(x, y).id, id);
+    for (const t of towns.slice(0, i)) assert.ok(Math.hypot(x - t.x, y - t.y) >= 56);
+    for (let j = -8; j <= 8; j++)
+      for (let k = -11; k <= 11; k++) assert.ok(world.sample(x + k, y + j).id >= 2);
+  }
+}
 for (const vertical of [true, false]) {
   const chart = vertical ? createCanvas(110, 175) : createCanvas(218, 128);
   for (const count of [0, 1, 2, 3, 4, 7, 13, 30]) {
-    const coords = anchors(count, vertical);
+    const atlas = createAtlas(createCanvas, Array.from({ length: count }, (_, i) => 'site-' + i), 164);
+    atlas.project({ width: chart.width, height: chart.height, vertical });
+    const coords = atlas.points;
     assert.equal(coords.length, count);
     const fit = fitMap(coords, vertical);
     for (const [x, y] of coords) {
@@ -273,8 +302,15 @@ for (const vertical of [true, false]) {
     }
     const zoomed = changeView(fit, 2, [0.6, 0.4], [0.6, 0.4]);
     assert.ok(Math.abs(zoomed.x + 0.1 / zoomed.zoom - (0.5 + 0.1 / fit.zoom)) < 1e-8);
-    assert.deepEqual(changeView(zoomed, 0.001, [0.1, 0.7], [0.9, 0.5]), { x: 0.5, y: 0.5, zoom: 1 });
-    paintAtlas(chart.getContext('2d'), coords, 1);
+    const far = changeView(zoomed, 0.001, [0.1, 0.7], [2.9, 0.5]);
+    assert.ok(far.x < 0 && far.zoom === 1);
+    const paint = (view) => {
+      atlas.draw(chart.getContext('2d'), 0, 0, chart.width, chart.height, view);
+      return chart.toBuffer('image/png');
+    };
+    const original = paint(fit);
+    assert.ok(!original.equals(paint(far)));
+    assert.ok(original.equals(paint(fit)));
   }
 }
 const api = 'https://example.org/api/playlist';
@@ -424,9 +460,15 @@ const room = new Library(
   createCanvas,
   library.bindings,
   sceneOptions.enabled,
-  2,
+  theme.friends.map((friend) => friend.url),
   sceneOptions.components,
 );
+const firstAtlas = room.terrain();
+const originalSize = room.mapSize;
+room.mapSize = chartSize(720, 1280);
+assert.equal(room.terrain(), firstAtlas);
+room.mapSize = originalSize;
+assert.equal(room.terrain(), firstAtlas);
 room.switchable = sceneOptions.windows.length > 1;
 // Exercise overflow independently of how many projects the author publishes.
 room.projects = Array.from({ length: 5 }, (_, i) => ({ ...manual[0], name: 'Sample ' + i }));

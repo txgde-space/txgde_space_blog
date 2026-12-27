@@ -1,6 +1,7 @@
 import type { CraftComponent } from '../../component';
 import { board, rivet, rect, type Ctx } from '../../pixels';
-import { chartSurface, wallMap } from '../../opening';
+import { wallMap } from '../../opening';
+import { configuredSeed } from '../../terrain';
 function framedMap(c: Ctx) {
   const { x, y, w, h } = wallMap;
   rect(c, x - 7, y - 3, w + 16, h + 16, '#1b101e88');
@@ -19,6 +20,9 @@ export default {
   label: 'Steves & Alexs',
   layer: 'wall',
   fixed: true,
+  validate({ seed }) {
+    configuredSeed(seed);
+  },
   draw({ c, sprite, hit, room }) {
     sprite(
       'chart',
@@ -32,7 +36,7 @@ export default {
       39,
     );
     const { x, y, w, h } = wallMap;
-    chartSurface(c, room.terrain(), x + 4, y + 4, w - 8, h - 8);
+    room.terrain().draw(c, x + 4, y + 4, w - 8, h - 8);
     hit(x - 10, y - 5, w + 20, h + 11);
   },
   activate({ fly, id, label }) {

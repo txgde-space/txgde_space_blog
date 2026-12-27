@@ -1,11 +1,16 @@
 import { roomPoint } from './viewport';
-import { anchors, changeView, fitMap, wholeMap, type MapView } from './atlas';
+import { changeView, fitMap, wholeMap, type MapView } from './atlas';
 
 type Point = [number, number];
 type Size = { width: number; height: number; vertical: boolean };
 
 // One camera for the terrain and all markers. Keep labels at a readable screen size.
-export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (view: MapView) => void) {
+export function attachChart(
+  panel: HTMLElement,
+  flags: HTMLElement[],
+  coordinates: () => Point[],
+  paint: (view: MapView) => void,
+) {
   const root = panel.querySelector<HTMLElement>('#friends')!;
   const home = root.querySelector<HTMLElement>('.home-base')!;
   const plus = root.querySelector<HTMLButtonElement>('.zoom-in')!;
@@ -13,7 +18,7 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
   const fitButton = root.querySelector<HTMLButtonElement>('.fit-map')!;
   const center: Point = [0.5, 0.5];
   const pointers = new Map<number, Point>();
-  const fit = (vertical: boolean) => fitMap(anchors(flags.length, vertical), vertical);
+  const fit = (vertical: boolean) => fitMap(coordinates(), vertical);
   let view = wholeMap;
   let points: Point[] = [];
   let vertical = false;
@@ -48,7 +53,9 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
   }
   function glide(to: MapView) {
     stop();
-    if (reduced.matches) return show(to);
+    // A long reset should not generate every chunk between the camera and home.
+    if (reduced.matches || Math.max(Math.abs(to.x - view.x), Math.abs(to.y - view.y)) > 1)
+      return show(to);
     const from = view;
     destination = to;
     const start = performance.now();
@@ -75,7 +82,7 @@ export function attachChart(panel: HTMLElement, flags: HTMLElement[], paint: (vi
     vertical = size.vertical;
     panel.style.setProperty('--chart-width', size.width + 'px');
     panel.style.setProperty('--chart-height', size.height + 'px');
-    points = anchors(flags.length, vertical);
+    points = coordinates();
     show(restore ?? fitMap(points, vertical));
   }
   function zoomAt(factor: number, p: Point) {

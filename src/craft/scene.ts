@@ -5,7 +5,8 @@ import { scenery, type SceneryId } from './scenery/index.ts';
 import { envelope } from './envelope.ts';
 import type { Frame } from './rack.ts';
 import { deskIdle, deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
-import { anchors, paintAtlas } from './atlas.ts';
+import { createAtlas, type Atlas } from './atlas.ts';
+import { resolveSeed } from './terrain.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
 import type { Layout } from './preferences';
@@ -137,7 +138,7 @@ export class Library {
   spines: NonNullable<Opening['spine']>[];
   enabled: Tool[];
   overrides: Record<string, ComponentOptions>;
-  friendCount: number;
+  private atlas?: Atlas;
   mapSize = { width: 327, height: 192, vertical: false };
   projects: Frame[] = [];
   rackPosition = 0;
@@ -145,28 +146,18 @@ export class Library {
   projectSlots: { x: number; y: number; w: number; h: number }[] = [];
   desk?: DeskPose;
   terrain() {
-    const { width, height, vertical } = this.mapSize;
-    // Keep pixels square as the map changes shape. Bucket the resolution
-    // and replace the old raster instead of caching every window size.
-    const rows = vertical ? 280 : 192;
-    const cols = Math.max(112, Math.min(768, Math.round((rows * width) / (height * 8)) * 8));
-    const key = vertical ? 'portrait' : 'landscape';
-    const cached = this.cache.get(key);
-    if (cached?.width === cols) return cached;
-    const surface = this.make(cols, rows);
-    paintAtlas(surface.getContext('2d')!, anchors(this.friendCount, vertical), 0);
-    this.cache.set(key, surface);
-    return surface;
+    this.atlas ??= createAtlas(this.make, this.friendUrls, resolveSeed(this.overrides.map?.settings?.seed));
+    this.atlas.project(this.mapSize);
+    return this.atlas;
   }
   constructor(
     make: Factory,
     bindings: Binding[],
     enabled?: Tool[],
-    friendCount = 2,
+    private friendUrls: string[] = [],
     overrides: Record<string, ComponentOptions> = {},
     layout: Layout = {},
   ) {
-    this.friendCount = friendCount;
     this.enabled = enabled ?? Object.keys(components).filter((id) => id !== 'music');
     this.overrides = overrides;
     // Resolve offsets once. The same coordinates drive rendering, hit tests and flights.

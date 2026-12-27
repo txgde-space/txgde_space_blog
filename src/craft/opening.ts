@@ -1,4 +1,4 @@
-import { wholeMap, type MapView } from './atlas.ts';
+import { wholeMap, type Atlas, type MapView } from './atlas.ts';
 import type { State } from './scene.ts';
 
 // Keep the animated leaf and the interactive book on the same side of the breakpoint.
@@ -91,32 +91,7 @@ export function chartSize(width: number, height: number) {
   return { vertical, width: width * (compactBook(width, height) ? 0.95 : 0.92), height: height * 0.9 };
 }
 
-// Draw from the very same pixels as the wall chart. Unroll the cropped ends on narrow screens.
-export function chartSurface(
-  c: Ctx,
-  terrain: HTMLCanvasElement,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  view: MapView = wholeMap,
-) {
-  // The normalized terrain and the HTML markers share the same viewport.
-  const sw = terrain.width / view.zoom;
-  const sh = terrain.height / view.zoom;
-  c.drawImage(
-    terrain,
-    terrain.width * view.x - sw / 2,
-    terrain.height * view.y - sh / 2,
-    sw,
-    sh,
-    x,
-    y,
-    w,
-    h,
-  );
-}
-export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale: number, center: Point) {
+export function liftChart(c: Ctx, terrain: Atlas, m: Opening, scale: number, center: Point) {
   const t = ease(m.progress, 0.4, 1);
   if (t === 0) return;
   const { width, height } = c.canvas;
@@ -134,8 +109,10 @@ export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale:
   c.restore();
   const target = m.view ?? wholeMap;
   const zoom = blend(1, target.zoom, t);
-  const bound = 0.5 / zoom;
-  const centerAt = (v: number) => Math.min(1 - bound, Math.max(bound, blend(0.5, v, t)));
+  // Keep a distant pan in place while folding the map. Flying across
+  // thousands of unseen chunks during a short close would stall the frame.
+  const distant = Math.max(Math.abs(target.x - 0.5), Math.abs(target.y - 0.5)) > 1;
+  const centerAt = (v: number) => distant ? v : blend(0.5, v, t);
   c.save();
   c.globalAlpha = ease(t, 0, 0.09);
   paintChartView(
@@ -152,7 +129,7 @@ export function liftChart(c: Ctx, terrain: HTMLCanvasElement, m: Opening, scale:
 // The last frame and all interactive pan/zoom updates use the same canvas and tint.
 export function paintChartView(
   c: Ctx,
-  terrain: HTMLCanvasElement,
+  terrain: Atlas,
   view: MapView,
   ratio: number,
   night: boolean,
@@ -167,7 +144,7 @@ export function paintChartView(
     size.height * ratio,
   ];
   c.save();
-  chartSurface(c, terrain, x, y, w, h, view);
+  terrain.draw(c, x, y, w, h, view);
   if (night) {
     c.fillStyle = '#10132940';
     c.fillRect(x, y, w, h);

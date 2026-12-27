@@ -124,6 +124,8 @@ export default {
 - 在书房里双指捏合或张开，镜头围绕两指中点缩放。两指一起移动可以调整构图，合书时镜头回到原来的位置。地图打开后有独立的缩放和平移操作。
 - **倾斜视差**在支持设备方向的触屏设备上可用，建议使用 HTTPS。浏览器需要授权时，按平时阅读的角度握好手机，点右上角的手机图标申请权限。首次采样的角度作为基准，转到横屏后会自动重新校准，即使锁定竖屏也能使用。方向数据只在本机处理，页面隐藏时停止监听。设 `features.tilt: false` 可单独关闭手机视差。关闭 `scene.parallax` 或开启系统减少动态效果也会停用倾斜视差，双指缩放仍然可用。
 - 在 `config/components.ts` 中设置 `book.settings.float` 控制桌书的悬浮和轻微倾斜（默认 `true`），`book.settings.pageInterval` 控制空闲时自动翻一页的间隔（默认 7 秒，设为 `0` 关闭）。两项可独立调整。自动翻页只影响桌上的书，不会切换正在阅读的文章。开启减少动态效果时，桌书保持静止。
+- 在 `config/components.ts` 中配置 `map.settings.seed`。留空（`''`）、省略或设为 `null` 时，每次加载页面随机生成一次。填入整数（0–4294967295，例如 `164`）可固定世界，`0` 也是有效种子。缩放、调整窗口或重新打开地图会沿用本次的地形。种子和换图按钮不会出现在页面上。
+- 村庄避开水域与河滩，并按当地地形选材。拖动地图可以继续探索，点「全图」回到全部友链。固定种子时，在 `friends` 末尾追加友链会保留已有村庄的世界坐标。调整顺序或网址可能改变选址。
 - `components.tilt.settings.defaultOn` 默认为 `true`。设为 `false` 可默认关闭视差并保留手机按钮。读者手动切换后，浏览器会优先沿用上次选择。需要授权时，点手机按钮才会发起权限请求。
 - 竖屏进入书房时，像素手机向左转 90° 提示横屏阅读。每次加载最多显示一次，轻触、切到横屏或等待 3.6 秒即可收起。开启减少动态效果时图标保持静止。设置 `features: { 'rotate-hint': false }` 可单独关闭提示。
 - `mobileLandscape` 默认为 `true`。竖屏触控设备宽度不超过 600 CSS 像素时，加载画面、书房、弹窗和触控坐标一起旋转，即使关闭自动旋转也能横屏使用。屏幕已横放时不会再旋转。设为 `false` 可跟随窗口方向。独立文章页仍按窗口宽度排版。
@@ -168,7 +170,7 @@ export default {
 // config/components.ts
 export default {
   pot: { offset: [6, 0], order: 15, label: { day: 'Good morning!', night: 'Good night!' } },
-  map: { name: 'Friends', label: 'Visit my friends' },
+  map: { name: 'Friends', label: 'Visit my friends', settings: { seed: '' } },
   lantern: { label: false },
 };
 ```

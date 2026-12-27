@@ -124,6 +124,8 @@ Set the following scene options in `config/scene.ts`.
 - Pinch in the room to zoom around the midpoint of your fingers. Move both fingers together to frame the view. The map has separate zoom controls. Closing a book restores your framing.
 - **Tilt parallax** uses device orientation on supported touchscreens over HTTPS. Hold the device comfortably while enabling the phone icon in the top right. When permission is required, tap the icon to request it. The first reading sets the neutral angle. Turning the phone to landscape recalibrates it, even with rotation lock on. Orientation readings stay in the browser and are paused while the page is hidden. Set `features.tilt` to `false` to keep only pointer parallax. Turning off `scene.parallax` or enabling reduced motion disables tilt. Pinch zoom still works.
 - In `config/components.ts`, set `book.settings.float` to toggle the gentle bob and tilt (default `true`). Set `book.settings.pageInterval` to the number of seconds between idle page turns (default `7`, use `0` to disable). The two settings work independently. Idle turns never navigate between posts. Reduced motion keeps the book still.
+- Set `map.settings.seed` in `config/components.ts`. An empty string, `null` or an omitted seed picks a random world once per page load. Use an integer from 0 to 4294967295 (for example `164`) for a fixed world. Zero is valid. Resizing, zooming and reopening the map preserve the terrain. The seed has no on-screen control.
+- Villages avoid water and beaches and use local materials. Pan to explore beyond the settlements. Choose **Fit** to return to all friends. With a fixed seed, appending to `friends` preserves existing world coordinates. Changing URLs or reordering links can move villages.
 - `components.tilt.settings.defaultOn` defaults to `true`. Use `false` to start with tilt off while keeping the phone button. A reader’s saved choice takes priority. Browsers requiring permission wait for a tap on the phone button before requesting access.
 - In portrait, a pixel phone shows how to turn the device 90° to the left. The hint appears once per page load and disappears on touch, in landscape or after 3.6 seconds. Reduced motion keeps the phone still. Set `features: { 'rotate-hint': false }` to hide the hint while keeping the landscape layout.
 - `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the room, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
@@ -168,7 +170,7 @@ Run `npm run craft:audit` to see every discovered window scene and component, wh
 // config/components.ts
 export default {
   pot: { offset: [6, 0], order: 15, label: { day: 'Good morning!', night: 'Good night!' } },
-  map: { name: 'Friends', label: 'Visit my friends' },
+  map: { name: 'Friends', label: 'Visit my friends', settings: { seed: '' } },
   lantern: { label: false },
 };
 ```
