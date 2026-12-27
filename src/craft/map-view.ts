@@ -22,6 +22,7 @@ export function attachChart(
   let view = wholeMap;
   let points: Point[] = [];
   let vertical = false;
+  let compact = false;
   let dragged = false;
   let origin: Point = [0, 0];
 
@@ -35,8 +36,21 @@ export function attachChart(
       node.style.top = pos(v, y);
     };
     place(home, center);
-    flags.forEach((node, i) => place(node, points[i]));
-    root.classList.toggle('compact', flags.length > (vertical ? 2 : 4) && zoom < 2.2);
+    flags.forEach((node, i) => {
+      const point = points[i];
+      place(node, point);
+      // A raised flag directly south of home can obscure the site name.
+      // Anchor it beside its village until zoom creates enough clearance.
+      const dx = (point[0] - center[0]) * zoom;
+      const dy = (point[1] - center[1]) * zoom;
+      const beside = Math.abs(dx) < (vertical ? 0.32 : 0.11) && dy > 0 && dy < 0.29;
+      node.classList.toggle('flag-left', beside && dx < 0);
+      node.classList.toggle('flag-right', beside && dx >= 0);
+      // Bias nearby labels away from the central name on small screens.
+      const outward = compact && Math.abs(dx) < 0.21 && Math.abs(dy) < 0.14;
+      node.style.setProperty('--label-x', outward ? (dx < 0 ? '-80%' : '-20%') : '-50%');
+    });
+    root.classList.toggle('compact', compact && zoom < 2.2);
     root.classList.toggle('crowded', flags.length > 10 && zoom < 2.8);
     minus.disabled = zoom <= 1;
     plus.disabled = zoom >= 6;
@@ -80,6 +94,7 @@ export function attachChart(
   function open(size: Size, restore?: MapView) {
     release();
     vertical = size.vertical;
+    compact = flags.length > (vertical || size.height < 500 ? 2 : 4);
     panel.style.setProperty('--chart-width', size.width + 'px');
     panel.style.setProperty('--chart-height', size.height + 'px');
     points = coordinates();

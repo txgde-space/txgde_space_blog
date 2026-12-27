@@ -62,7 +62,7 @@ dialog[data-view='friends'] .paper {
 }
 .flag {
   bottom: 10.8cqh;
-  width: clamp(32px, 9cqh, 57px);
+  width: clamp(28px, 7.5cqh, 48px);
   aspect-ratio: 1;
   background: #473425;
   color: #fff7bb;
@@ -109,7 +109,7 @@ dialog[data-view='friends'] .paper {
   flex-direction: column;
   text-align: center;
   line-height: 1.45;
-  font-size: clamp(12px, 1.5cqw, 16px);
+  font-size: clamp(11px, 1.25cqw, 14px);
   font-weight: 600;
   overflow-wrap: anywhere;
   gap: 2px;
@@ -124,7 +124,7 @@ dialog[data-view='friends'] .paper {
   color: #ffe5a8;
 }
 .legend b {
-  font-size: clamp(15px, 2cqw, 21px);
+  font-size: clamp(14px, 1.65cqw, 18px);
   font-weight: 900;
 }
 .port:is(:hover, :focus-visible) .flag {
@@ -152,21 +152,21 @@ dialog[data-view='friends'] .paper {
 @container craft (max-width: 719px) and (orientation: portrait) {
   .flag {
     bottom: 7cqh;
-    width: clamp(32px, 7.5cqh, 56px);
+    width: clamp(28px, 6.4cqh, 48px);
   }
   .legend {
     top: 3.5cqh;
     max-width: 64cqw;
     line-height: 1.28;
-    font-size: clamp(12px, 3.65cqw, 16px);
+    font-size: clamp(11px, 3.3cqw, 14px);
   }
   .legend b {
-    font-size: clamp(15px, 4.6cqw, 21px);
+    font-size: clamp(14px, 4.2cqw, 18px);
   }
 }
 @container craft (max-height: 450px) and (orientation: landscape) {
   .flag {
-    width: 8cqh;
+    width: max(23px, 7cqh);
     border-width: 2px;
     outline-width: 2px;
   }
@@ -210,7 +210,7 @@ dialog[data-view='friends'] .paper {
   color: #fff2b9;
   background: #19161bdb;
   border: 2px solid #3c2920;
-  font: normal clamp(17px, 3.8cqh, 28px)/1 var(--pixel);
+  font: normal clamp(15px, 3.25cqh, 24px)/1 var(--pixel);
   text-shadow: 2px 2px #120e12;
   padding: 3px 8px 5px;
   box-shadow: 0 2px #feda92;
@@ -225,7 +225,7 @@ dialog[data-view='friends'] .paper {
   .home-base b {
     max-width: 50cqw;
     top: calc(100% + 1cqh);
-    font-size: clamp(16px, 3.5cqh, 24px);
+    font-size: clamp(15px, 3cqh, 21px);
   }
   .chart-nav {
     bottom: 1.8%;
@@ -274,12 +274,12 @@ dialog[data-view='friends'] .paper {
   overflow: hidden;
 }
 .home-base {
-  width: clamp(38px, 10cqh, 72px);
+  width: clamp(32px, 8.5cqh, 60px);
   border: 2px solid #ffdc87;
   box-shadow: 0 0 0 2px #492c1d;
 }
 .home-base b {
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
 }
 .flag {
   bottom: 6.6cqh;
@@ -289,6 +289,7 @@ dialog[data-view='friends'] .paper {
 }
 .legend {
   top: 3.3cqh;
+  transform: translateX(var(--label-x, -50%));
 }
 .chart-nav {
   bottom: max(10px, 2.6%);
@@ -320,26 +321,45 @@ dialog[data-view='friends'] .paper {
   display: none;
 }
 .compact .port:not(:hover, :focus-visible) .flag {
-  width: 32px;
+  width: min(28px, 8cqh);
   bottom: 13px;
 }
 .compact .port:not(:hover, :focus-visible) .legend {
   top: 5px;
-  max-width: 22cqw;
+  max-width: 18cqw;
 }
 .compact .port:not(:hover, :focus-visible) .legend b {
-  font-size: 13px;
+  font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+.ports .port:is(.flag-left, .flag-right) .flag {
+  bottom: 0;
+  left: max(24px, 6cqh);
+  transform: none;
+}
+.ports .port.flag-left .flag {
+  left: auto;
+  right: max(24px, 6cqh);
+}
+.port:is(.flag-left, .flag-right) .flag::after {
+  bottom: 2px;
+  left: -15px;
+  transform: rotate(90deg);
+}
+.port.flag-left .flag::after {
+  left: auto;
+  right: -15px;
+  transform: rotate(-90deg);
 }
 .port:is(:hover, :focus-visible) {
   z-index: 1;
 }
 @container craft (max-width: 719px) and (orientation: portrait) {
   .home-base {
-    width: clamp(36px, 8.2cqh, 60px);
+    width: clamp(32px, 7cqh, 52px);
   }
   .flag {
     bottom: 5cqh;
