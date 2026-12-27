@@ -4,10 +4,51 @@
 
 🌏 [English](../README.md) / **简体中文**
 
+[使用此模板](https://github.com/txgde-space/astro-craft/generate) · [图廊](#图廊) · [配置指南](configuration.zh-CN.md)
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="snow-night.png">
-  <img src="valley-day.png" alt="AstroCraft Preview" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="gallery/zh-CN/snow-night.png">
+  <img src="gallery/zh-CN/valley-day.png" alt="AstroCraft 首页，窗外是风车和湖畔村庄" width="100%">
 </picture>
+
+[风车湖谷 · 日间](gallery/zh-CN/valley-day.png) · [雪松木屋 · 夜间](gallery/zh-CN/snow-night.png)
+
+## 图廊
+
+以下截图使用示例文章、项目和友链。点击图片可查看原图。
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/index.webp"><img src="gallery/zh-CN/index.webp" alt="按分类、标签或年份浏览最新文章" width="100%"></a><br>
+      <strong>文章索引</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/reading.webp"><img src="gallery/zh-CN/reading.webp" alt="Markdown 正文、可折叠目录和阅读进度" width="100%"></a><br>
+      <strong>夜间阅读</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/map.webp"><img src="gallery/zh-CN/map.webp" alt="四个示例站点分布在雪山、森林和沙地之间" width="100%"></a><br>
+      <strong>友链地图</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/projects.webp"><img src="gallery/zh-CN/projects.webp" alt="聚焦项目展示框，左右箭头可切换项目" width="100%"></a><br>
+      <strong>项目展示</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/cherry-day.webp"><img src="gallery/zh-CN/cherry-day.webp" alt="白天窗外的樱花树和溪谷" width="100%"></a><br>
+      <strong>樱花溪谷 · 日间</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="gallery/zh-CN/coast-night.webp"><img src="gallery/zh-CN/coast-night.webp" alt="夜色下的海岸与灯塔" width="100%"></a><br>
+      <strong>海岬灯塔 · 夜间</strong>
+    </td>
+  </tr>
+</table>
 
 ## ✨ 功能特性
 
@@ -21,7 +62,9 @@
 - 文章链接直达正文，支持目录、分类、标签和年度归档。禁用 JavaScript 仍可阅读，也可通过 `/rss.xml` 订阅。
 - 日间 / 夜间模式切换，内置 4 套动态视差窗景
 - 按分类、标签、年份整理的藏书架与 `/` 快捷键搜索
-- 友链地图、项目展示框（支持同步 GitHub 仓库）与在线歌单唱片机
+- 友链地图可拖动探索，村庄按当地地形选址。种子留空时每次刷新会生成新地图，填入整数即可固定地形。
+- 手动选择项目或从 GitHub 同步，超过三个项目时显示轮播箭头。
+- 配置在线歌单后启用唱片机。
 - 文章目录可收起，桌面端记住展开状态，本地记录阅读进度与浏览足迹
 - 文章、信封和站点木牌共用页脚，在 `craft.config.ts` 的 `footer` 中统一设置
 - 窗景与组件目录自动发现，支持导出单文件离线 HTML
@@ -35,7 +78,7 @@
    npm ci
    npm run dev
    ```
-2. 编辑根目录的 [`craft.config.ts`](../craft.config.ts) 自定义站点信息、友链与场景开关（完整说明见[配置指南](configuration.zh-CN.md)，请勿在配置中填入私钥或密码）。 在 [config/](../config/) 中按需调整场景、配色、动效、阅读器、布局和组件。主文件中的 `license` 控制文章末尾的许可链接。升级前请看[迁移表](configuration.zh-CN.md#从旧版升级)。
+2. 编辑根目录的 [`craft.config.ts`](../craft.config.ts) 自定义站点信息、友链与场景开关（完整说明见[配置指南](configuration.zh-CN.md)，请勿在配置中填入私钥或密码）。在 [config/](../config/) 中按需调整场景、配色、动效、阅读器、布局和组件。主文件中的 `license` 控制文章末尾的许可链接。升级前请看[迁移表](configuration.zh-CN.md#从旧版升级)。
 3. 在 `src/content/posts/` 下新建或编辑 Markdown 文章。
 4. 部署前修改 `craft.config.ts` 中的 `site.url`，使用 `npm run check` 构建并将 `dist` 目录发布到 Vercel、Cloudflare Pages、Netlify 等静态托管平台。
 

@@ -2,6 +2,8 @@
 
 [Thou's Craft](https://blog.txgde.space/) 使用 AstroCraft 作为正式首页，文章列表在 [/posts/](https://blog.txgde.space/posts/)。使用 Astro、TypeScript、原生 CSS、Shiki 和 Pagefind。保留 Hexo 原有的文章、友链数据、日期路径和 RSS 地址。推送本仓库的 `source` 分支会触发 Vercel 生产部署。
 
+[查看主题图廊](starter/docs/README.zh-CN.md#图廊) · [English gallery](starter/README.md#gallery)
+
 ## 在本机预览
 
 需要 Node 24。首次检出时执行以下命令。

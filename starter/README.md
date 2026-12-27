@@ -4,10 +4,51 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 
 🌏 **English** / [简体中文](docs/README.zh-CN.md)
 
+[Use this template](https://github.com/txgde-space/astro-craft/generate) · [Gallery](#gallery) · [Configuration guide](docs/configuration.md)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/snow-night.png">
-  <img src="docs/valley-day.png" alt="AstroCraft Preview" width="100%">
+  <img src="docs/valley-day.png" alt="AstroCraft home page with a windmill and a lakeside village" width="100%">
 </picture>
+
+[Windmill Valley · Day](docs/valley-day.png) · [Snowy Cabin · Night](docs/snow-night.png)
+
+## Gallery
+
+These screenshots use sample posts, projects and friends. Select an image to see it at full size.
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/index.webp"><img src="docs/gallery/en/index.webp" alt="Browse recent posts by category, tag or year" width="100%"></a><br>
+      <strong>Post index</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/reading.webp"><img src="docs/gallery/en/reading.webp" alt="A Markdown post with a collapsible outline and reading progress" width="100%"></a><br>
+      <strong>Night reader</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/map.webp"><img src="docs/gallery/en/map.webp" alt="Roads connect four blogs across snowy hills, forests and sand" width="100%"></a><br>
+      <strong>Friend map</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/projects.webp"><img src="docs/gallery/en/projects.webp" alt="Three project frames with arrows to browse more projects" width="100%"></a><br>
+      <strong>Project carousel</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/cherry-day.webp"><img src="docs/gallery/en/cherry-day.webp" alt="Daylight through the window over Cherry Creek" width="100%"></a><br>
+      <strong>Cherry Creek · Day</strong>
+    </td>
+    <td width="50%" align="center">
+      <a href="docs/gallery/en/coast-night.webp"><img src="docs/gallery/en/coast-night.webp" alt="A lighthouse on the coast at night" width="100%"></a><br>
+      <strong>Cape Lighthouse · Night</strong>
+    </td>
+  </tr>
+</table>
 
 ## ✨ Features
 
@@ -21,7 +62,9 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 - Post links open the reader directly. Browse `/posts/`, `/categories/`, `/tags/` or `/archives/`, read without JavaScript, or subscribe via `/rss.xml`.
 - Light / dark mode with 4 built-in parallax window scenes
 - Three-tier bookshelf (categories, tags, years) and instant search (`/`)
-- Zoomable friend-link map, project frames (manual or GitHub sync), and online playlist jukebox
+- Explore a procedurally generated friend map. Leave the seed empty for a new world on each visit or set a number to keep the same terrain.
+- Showcase projects manually or sync from GitHub. The carousel adds arrows when there are more than three projects.
+- Configure an online playlist to enable the jukebox.
 - Collapsible table of contents with a saved desktop preference, local reading progress and browsing history
 - Shared footer for posts, the envelope and the site board, configurable in `craft.config.ts`
 - Drop-in directory discovery for custom scenes/components and single-file offline HTML export
