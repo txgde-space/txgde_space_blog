@@ -49,6 +49,19 @@ const {
 const site = { title: 'Lake', url: 'https://example.org' };
 {
   assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
+  for (const setting of [
+    { reader: { maxWidth: -2 } }, { reader: { outlineOpen: 'yes' } },
+    { animation: { turnSpeed: 0 } }, { animation: { cameraSpeed: Infinity } },
+    { appearance: { night: { ink: 'blue;' } } }, { appearance: { fontFamily: 'a; color:red' } },
+    { layout: { map: [1] } }, { layout: { shelf: [3, NaN] } },
+    { i18n: { languages: ['en'] } }, { i18n: { languages: ['zh-CN', 'unknown'] } },
+    { analytics: { scripts: [{ src: 'javascript:void(0)' }] } },
+    { analytics: { scripts: [{ src: '/test', attributes: { onload: 'x' } }] } },
+  ]) assert.throws(() => defineCraftConfig({ site, ...setting }));
+  assert.equal(defineCraftConfig({ site, siteInfo: { counter: 'vercount' } }).analytics.vercount, true);
+  assert.equal(defineCraftConfig({ site }).analytics.vercount, false);
+  assert.equal(defineCraftConfig({ site, siteInfo: { counter: 'vercount' }, analytics: { vercount: false } }).analytics.vercount, false);
+  assert.ok(!defineCraftConfig({ site, i18n: { languages: ['zh-CN'] } }).enabled.includes('language'));
   const legacy = [{ name: 'Example record', url: 'https://example.org/' }];
   const defaults = defineCraftConfig({ site, siteInfo: { records: legacy } }).footer;
   assert.deepEqual(defaults.records, legacy);

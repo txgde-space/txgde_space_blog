@@ -42,10 +42,25 @@ try {
   );
   save(item + '/Panel.astro', '<b id="demo-body">{Astro.props.settings.message ?? "Demo"}</b>');
   save(item + '/Overlay.astro', '<span id="demo-overlay">Overlay</span>');
+  const locale = 'src/craft/locales/fr';
+  save(locale + '/index.ts', `export default {
+    tag:'fr', name:'Français', short:'FR',
+    messages:{'文章分类':'Catégories','最新文章':'Articles','{n} 篇':'{n} articles'}
+  };`);
   // No host imports, registration list or config edits.
   let room = build();
   assert.ok(room.options.windows.includes('demo-sky'));
   assert.ok(room.find('.logo svg'));
+  assert.ok(!room.find('[data-craft-analytics]'));
+  assert.ok(room.options.languages.includes('fr'));
+  const language = room.find('header [data-act=language]');
+  for (let i = 0; i < room.options.languages.length; i++) {
+    if (room.find('html').lang === 'fr') break;
+    language.click();
+  }
+  assert.equal(room.find('html').lang, 'fr');
+  assert.equal(room.find('.shelf-signs button').textContent.trim(), 'Catégories');
+  assert.equal(room.find('.next-post').textContent.trim(), '下一篇');
   room.find('.pin[data-act=shelf]').click();
   room.frame();
   assert.ok(!room.panel.open && !room.find('.shelf-index').hidden);
@@ -64,6 +79,34 @@ try {
   room.tap(290, 213);
   assert.equal(room.panel.dataset.view, 'demo-button');
   assert.equal(room.find('#demo-button').dataset.ready, 'yes');
+  save('craft.config.ts', `export default {
+    site:{title:'Custom',url:'https://example.org',lang:'fr'},
+    appearance:{fontFamily:'system-ui',day:{paper:'#aaccee',tint:'#12345622'},night:{ink:'#ccffaa'}},
+    reader:{maxWidth:900,maxHeight:550,fontSize:19,drawerWidth:900,outlineOpen:false},
+    animation:{enabled:false,turnSpeed:2,cameraSpeed:0.5},
+    layout:{shelf:[8,4],table:[4,-6],book:[-25,1],letter:[-36,3],map:[-34,0]},
+    letter:{url:'/posts/friend-guide/'},i18n:{languages:['fr']},
+    analytics:{vercount:true,scripts:[{src:'/custom.js',attributes:{'data-id':'abc'}}]},
+    siteInfo:{},friends:[]
+  }`);
+  room = build();
+  assert.equal(room.find('html').lang, 'fr');
+  assert.ok(!room.find('header [data-act=language]'));
+  assert.ok(room.find('html').hasAttribute('data-motion-off'));
+  assert.match(room.find('html').getAttribute('style'), /--day-paper:\s*#aaccee/);
+  assert.ok(room.find('.room-tint'));
+  assert.equal(room.options.reader.outlineOpen, false);
+  assert.equal(room.options.animation.cameraSpeed, 0.5);
+  assert.equal(room.find('script[data-craft-analytics]').dataset.counter, 'vercount');
+  assert.ok(!fs.readFileSync(path.join(dist, 'AstroCraft.html'), 'utf8').includes('data-craft-analytics'));
+  for (const [x, y, view] of [[205,270,'listing'], [490,303,'letter'], [470,150,'friends']]) {
+    room.tap(x,y);
+    assert.equal(room.panel.dataset.view, view);
+    room.panel.close();
+    room.frame();
+  }
+  room.tap(179, 53);
+  assert.equal(room.find('.room').dataset.focus, 'shelf');
   const config = `export default {site:{title:'Demo',lang:'en',url:'https://example.org'},
      scene:{window:'demo-sky',loading:false,hotbar:['demo-button'],labels:{'demo-button':'Custom'}},
      components:{'demo-button':{offset:[38,0],settings:{message:'Test settings'}}},
@@ -104,6 +147,7 @@ try {
   for (const folder of [
     scene,
     item,
+    locale,
     ...[
       'map',
       'compass',
@@ -122,6 +166,7 @@ try {
     fs.renameSync(path.join(cwd, folder), path.join(root, path.basename(folder)));
   save('craft.config.ts', "export default {site:{title:'Clean',url:'https://example.org'}};");
   room = build();
+  assert.ok(!room.options.languages.includes('fr'));
   assert.ok(!room.options.windows.includes('demo-sky') && !room.options.enabled.includes('demo-button'));
   assert.ok(!room.find('#friends,#compass,.home-base,.project-rack,.shelf-signs,[data-act=lamp]'));
   console.log(
