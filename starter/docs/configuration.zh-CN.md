@@ -34,11 +34,16 @@ export default {
 } satisfies CraftConfig;
 ```
 
+生产构建根据 `site.url` 和发布页面生成 `/robots.txt` 与 `/sitemap.xml`，并为文章输出 BlogPosting、面包屑及分享卡片。请替换 `public/share.png` 或改用自己的图片地址。若省略 `seo.image`，分享图回退到个人头像。
+
+图片 Markdown 单独占一行即可独立居中，句子中的图标保持行内显示。建议在方括号内写明图片内容。主题只为常见的自动生成文件名补上章节或文章标题与序号，保留手写说明和空替代文本。
+
 ### 顶层字段一览
 
 | 字段 | 作用 |
 | :--- | :--- |
 | `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（界面默认语言，可选 `'zh-CN'` 或 `'en'`）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
+| `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
 | `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，显示在「关于我」（指南针面板）里。 |
 | `navigation` | `rss` 填订阅地址；`links` 可以往「关于我」里追加额外的导航链接。 |
 | `posts` | 分页与数量限制：`perPage` 每页篇数（1–30，默认 `6`）；`shelfSize` 书架每层最多摆几本书（1–8，默认 `8`，完整书目不受此限制）；`historyLimit` 本地最多保留多少条阅读记录（1–500，默认 `30`）。 |

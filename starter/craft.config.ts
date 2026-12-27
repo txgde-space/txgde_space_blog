@@ -1,6 +1,7 @@
 import type { CraftConfig } from './src/craft/config.ts';
 
 export default {
+  seo: { image: '/share.png', verification: { google: '', bing: '', baidu: '' } },
   site: {
     title: 'AstroCraft',
     url: 'https://example.org',

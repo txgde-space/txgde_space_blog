@@ -430,7 +430,8 @@ dialog[open]:not(.arrived) {
   border-bottom: 4px solid #381c1b;
   flex: none;
 }
-.binding h1 {
+.binding .panel-title {
+  font-weight: bold;
   font-size: 22px;
   line-height: 1.4;
   margin: 0;
@@ -478,7 +479,7 @@ dialog[data-view='reading'] .binding {
   color: #713621;
   border-bottom: 3px double #bd8244;
 }
-dialog[data-view='reading'] .binding h1 {
+dialog[data-view='reading'] .binding .panel-title {
   font-size: 17px;
   line-height: 32px;
   text-shadow: 0 1px #ffefc5;
@@ -487,8 +488,8 @@ dialog[data-view='reading'] .binding h1 {
   overflow: hidden;
   letter-spacing: 0.09em;
 }
-dialog[data-view='reading'] .binding h1::before,
-dialog[data-view='reading'] .binding h1::after {
+dialog[data-view='reading'] .binding .panel-title::before,
+dialog[data-view='reading'] .binding .panel-title::after {
   content: '';
   display: inline-block;
   vertical-align: middle;
@@ -568,7 +569,7 @@ dialog:is([data-view='listing'], [data-view='friends']) .close {
     inset 0 3px #eda757,
     0 3px #422017;
 }
-dialog:is([data-view='listing'], [data-view='friends']) .binding h1 {
+dialog:is([data-view='listing'], [data-view='friends']) .binding .panel-title {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
@@ -1132,7 +1133,7 @@ article :not(pre) > code {
   .binding {
     padding: 10px 14px;
   }
-  .binding h1 {
+  .binding .panel-title {
     font-size: 19px;
   }
   .item {
@@ -1588,7 +1589,7 @@ dialog[data-view='letter'] .paper {
 dialog[data-view='letter'] .binding {
   padding: 8px 16px;
 }
-dialog[data-view='letter'] .binding h1 {
+dialog[data-view='letter'] .binding .panel-title {
   font-size: clamp(17px, 2cqw, 21px);
   overflow: hidden;
   text-overflow: ellipsis;

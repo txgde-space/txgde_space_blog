@@ -37,6 +37,8 @@ draft: true
 - 书房布局位于 `src/craft/Room.astro`，站点数据由 `src/layouts/Site.astro` 传入，静态阅读样式位于 `src/craft/static.css`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。
 
+正文配图单独写一行即可自动居中，句中的图标仍随文字排列。构建时生成 `/robots.txt` 和 `/sitemap.xml`，文章包含结构化数据和分享卡片。`seo.image` 设置预览图，`seo.verification` 只填写各站长平台公开验证标签的 `content` 值。
+
 ## 验证与发布
 
 `npm run check` 执行类型检查、统计脚本测试、静态构建、中文索引、站内链接及资源检查、26 个原始永久链接测试、分页、RSS 与友链核对，再用内存 DOM 测试路由直达、翻页、关闭和搜索。浏览器里的搜索可用 Ctrl+K 或 ⌘K 打开。

@@ -54,9 +54,9 @@
   border-color: #805a41;
   background: linear-gradient(#64373944, transparent);
 }
-.night dialog[data-view='reading'] .binding h1 { text-shadow: 0 1px #170e16; }
-.night dialog[data-view='reading'] .binding h1::before,
-.night dialog[data-view='reading'] .binding h1::after { background: #cb8d4b; }
+.night dialog[data-view='reading'] .binding .panel-title { text-shadow: 0 1px #170e16; }
+.night dialog[data-view='reading'] .binding .panel-title::before,
+.night dialog[data-view='reading'] .binding .panel-title::after { background: #cb8d4b; }
 .night dialog[data-view='reading'] .binding button {
   box-shadow: inset 0 3px #ae784c, inset 0 -3px #42212a, 0 3px #170f1b;
 }

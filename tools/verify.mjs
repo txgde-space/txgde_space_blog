@@ -9,6 +9,11 @@ const read = (path) => fs.readFileSync(path, 'utf8');
 const html = (path) => load(read('dist/' + path));
 const legacy = JSON.parse(read('test/fixtures/legacy-posts.json'));
 const files = fs.readdirSync('dist', { recursive: true }).filter((p) => p.endsWith('.html'));
+const sitemap = load(read('dist/sitemap.xml'), { xml: true });
+const locations = sitemap('url > loc').toArray().map((el) => sitemap(el).text());
+const remaining = new Set(locations);
+assert.equal(remaining.size, locations.length);
+assert.ok(read('dist/robots.txt').includes('Sitemap: ' + origin + '/sitemap.xml'));
 const expected = new Set();
 const previews = [];
 const resolve = (url) =>
@@ -19,6 +24,24 @@ for (const file of files) {
   const base = new URL('/' + file, origin);
   const canonical = new URL($('link[rel=canonical]').attr('href'));
   assert.equal(canonical.origin, origin);
+  assert.equal($('h1').length, 1, file);
+  const structured = $('script[type="application/ld+json"]').text();
+  let graph;
+  if (file === '404.html') {
+    assert.equal($('meta[name=robots]').attr('content'), 'noindex');
+    assert.equal(structured, '');
+  } else {
+    assert.ok(remaining.delete(canonical.href), file);
+    graph = JSON.parse(structured)['@graph'];
+    if (file === 'index.html') assert.equal(graph[0]['@type'], 'WebSite');
+    else {
+      const trail = graph.find((node) => node['@type'] === 'BreadcrumbList').itemListElement;
+      assert.equal(trail.at(-1).item, canonical.href);
+    }
+    const cover = $('meta[property="og:image"]').attr('content');
+    assert.equal($('meta[name="twitter:image"]').attr('content'), cover);
+    if (cover && new URL(cover).origin === origin) assert.ok(fs.existsSync('dist/' + resolve(new URL(cover))));
+  }
   assert.equal($('#world').length, 1, file);
   assert.equal($('#static-page').length, 1, file);
   assert.equal($('.mast, .footline').length, 0, file);
@@ -29,6 +52,11 @@ for (const file of files) {
   if ($('[data-pagefind-body]').length) {
     assert.equal($('#busuanzi_value_page_pv').length, 1, file);
     expected.add(file);
+    const post = graph.find((node) => node['@type'] === 'BlogPosting');
+    assert.equal(post.mainEntityOfPage, canonical.href);
+    assert.equal(post.headline, $('[data-pagefind-body] h1').text().trim());
+    assert.equal(post.datePublished, $('[data-pagefind-body] time').first().attr('datetime'));
+    assert.equal($('.reading .prose h1').length, 0);
     assert.ok($('.prose').text().trim().length || $('.prose img').length, file);
     assert.ok($('meta[name=description]').attr('content')?.trim());
     assert.equal($('.prose script').length, 0);
@@ -50,6 +78,7 @@ for (const file of files) {
       );
   });
 }
+assert.equal(remaining.size, 0, 'Unexpected pages in sitemap');
 for (const { path, title } of legacy) {
   assert.ok(expected.has(path), path);
   const $ = html(path);

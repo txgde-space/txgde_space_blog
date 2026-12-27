@@ -6,6 +6,7 @@ import './map-view.css';
 import './night.css';
 import './static.css';
 import './prose.css';
+import Seo from './Seo.astro';
 import Credits from './Credits.astro';
 import type { RoomPage } from './route';
 import type { Theme, Friend } from './config';
@@ -28,10 +29,9 @@ interface Props extends RoomPage {
   friends?: Friend[];
 }
 const { theme, entries, destination, title, description, image } = Astro.props;
-const { site, profile, navigation, enabled, options } = theme;
+const { site, navigation, enabled, options } = theme;
 const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, site.url);
-const summary = description || site.description || profile?.bio || site.title;
-const preview = image ?? profile?.avatar;
+const post = destination?.kind === 'post' ? entries.find((p) => p.url === destination.url) : undefined;
 const letter = letterDocument(theme.letter?.url, Astro.props.documents ?? []);
 const letterLabel = theme.letter?.label ?? letter?.title;
 const icons: ProjectIcon[] = ['book', 'prism', 'circuit', 'beacon', 'clock', 'ore', 'portal', 'compass'];
@@ -92,14 +92,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#231823" />
-    <title>{title ? title + ' · ' + site.title : site.title}</title>
-    <meta name="description" content={summary} />
-    <meta property="og:title" content={title || site.title} />
-    <meta property="og:description" content={summary} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:type" content={destination?.kind === 'post' ? 'article' : 'website'} />
-    {preview && <meta property="og:image" content={new URL(preview, site.url)} />}
-    <link rel="canonical" href={canonical} />
+    <Seo {theme} {title} {canonical} {description} {image} {post} />
     <script is:inline>
       document.documentElement.classList.add('interactive');
     </script>
@@ -156,12 +149,16 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         </nav>
       </header>
       <div class="pins">
-        {pins.map(({ id: key, label }) => (
-          <button class="pin" data-i18n={defaultLabel(key)} data-act={key} hidden>
-            <i></i>
-            {labelFor(key, label)}
-          </button>
-        ))}
+        {pins.map(({ id: key, label }) => {
+          const href = key === 'book' ? '/posts/' : key === 'shelf' ? '/archives/' : undefined;
+          const Pin = href ? 'a' : 'button';
+          return (
+            <Pin class="pin" href={href} data-i18n={defaultLabel(key)} data-act={key} hidden>
+              <i></i>
+              {labelFor(key, label)}
+            </Pin>
+          );
+        })}
       </div>
       {layers.map(({ id, Overlay }) => (
         <Overlay {...propsFor(id)} />
@@ -197,7 +194,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
               <path fill="currentColor" d="M6 1h2v4h7v2h2v7h-3V8H8v4H6v-2H4V8H2V6H0V5h2V4h2V2h2z" />
             </svg>
           </button>
-          <h1 id="panel-title"></h1>
+          <div class="panel-title" id="panel-title"></div>
           <button
             class="outline-toggle"
             aria-expanded="false"

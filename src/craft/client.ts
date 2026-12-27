@@ -340,7 +340,8 @@ function renderList() {
   titles.replaceChildren();
   for (const [pos, i] of matching.slice(pageIndex * perPage, (pageIndex + 1) * perPage).entries()) {
     const p = books[i],
-      btn = make('button');
+      btn = make(pages ? 'button' : 'a');
+    if (!pages) btn.setAttribute('href', p.url);
     btn.className = 'item';
     btn.dataset.read = String(i);
     btn.append(
@@ -470,7 +471,7 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
   turns.cancel();
   if (direction) reader.setAttribute('aria-busy', 'true');
   // Let the current page remain readable while an adjacent post is in flight.
-  const title = make('h2', p.title);
+  const title = make('h1', p.title);
   title.className = 'headline';
   const meta = make('div', p.day + '　·　' + p.minutes + ' ' + t('分钟阅读'));
   meta.className = 'byline';
@@ -632,7 +633,7 @@ input.oninput = () => {
   input.dispatchEvent(new CustomEvent('craft:search', { detail: { query, include } }));
 };
 input.onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.isComposing) titles.querySelector<HTMLButtonElement>('.item')?.click();
+  if (e.key === 'Enter' && !e.isComposing) titles.querySelector<HTMLElement>('.item')?.click();
 };
 let destX = 0,
   destY = 0,
@@ -858,6 +859,10 @@ document.addEventListener('click', (e) => {
     '[data-act],[data-read],[data-index],[data-group]',
   );
   if (!el) return;
+  if (el.tagName === 'A') {
+    if (e.button > 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+  }
   if (el.dataset.read !== undefined) {
     categoryScroll = titles.scrollTop;
     read(Number(el.dataset.read));

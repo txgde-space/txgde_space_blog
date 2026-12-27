@@ -20,6 +20,10 @@ export type CraftConfig = {
     favicon?: string;
     showTitleIcon?: boolean;
   };
+  seo?: {
+    image?: string;
+    verification?: { google?: string; bing?: string; baidu?: string };
+  };
   projects?: Projects;
   siteInfo?: { since?: string; records?: Link[]; counter?: 'vercount' };
   profile?: { name: string; avatar?: string; bio?: string; links?: Link[] };
@@ -74,6 +78,12 @@ export function defineCraftConfig(input: CraftConfig) {
   };
   if (input.scene?.lighting && !['day', 'night', 'auto'].includes(input.scene.lighting))
     throw Error('scene.lighting 无效');
+  const seo = input.seo ?? {};
+  if (seo.image) safeURL(seo.image);
+  for (const value of Object.values(seo.verification ?? {})) {
+    if (typeof value !== 'string' || /[<>"'\s]/.test(value))
+      throw Error('seo.verification 只填写验证标签的 content 值');
+  }
   for (const url of [site.favicon, profile?.avatar, navigation?.rss]) if (url) safeURL(url);
   for (const item of [
     ...(profile?.links ?? []),
@@ -156,6 +166,7 @@ export function defineCraftConfig(input: CraftConfig) {
       }));
   }
   return {
+    seo,
     site: { lang: 'zh-CN', showTitleIcon: true, ...site },
     profile,
     siteInfo: input.siteInfo,

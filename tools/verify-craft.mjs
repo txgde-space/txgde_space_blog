@@ -49,6 +49,10 @@ const {
 const site = { title: 'Lake', url: 'https://example.org' };
 {
   assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
+  const seo = { image: '/cover.png', verification: { google: 'example-code', bing: '', baidu: '' } };
+  assert.deepEqual(defineCraftConfig({ site, seo }).seo, seo);
+  assert.throws(() => defineCraftConfig({ site, seo: { image: 'javascript:void(0)' } }));
+  assert.throws(() => defineCraftConfig({ site, seo: { verification: { google: '<meta>' } } }));
   assert.throws(() => defineCraftConfig({ site: { ...site, showTitleIcon: 'false' } }), /showTitleIcon/);
   assert.ok(defineCraftConfig({ site }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, scene: { parallax: false } }).enabled.includes('tilt'));
@@ -548,7 +552,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   // Use the actual room markup, including the header and full footer. Never
   // duplicate the fixed controls, hidden panels or IDs in the departing page.
   for (const [id, body, expected] of [
-    ['reading', 'article', ['.binding h1', '.chapter-nav', '.turn span', '.turn .page-arrow']],
+    ['reading', 'article', ['.binding .panel-title', '.chapter-nav', '.turn span', '.turn .page-arrow']],
     [
       'listing',
       '.titles',

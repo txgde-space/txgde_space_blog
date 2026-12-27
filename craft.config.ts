@@ -16,6 +16,7 @@ if (!Number.isSafeInteger(legacyPageSize) || legacyPageSize < 1)
   throw Error('legacyPageSize 需要正整数');
 
 export default {
+  seo: { image: '/share.png', verification: { google: '', bing: '', baidu: '' } },
   site: {
     title: "Thou's Craft",
     url: 'https://blog.txgde.space',
