@@ -1,4 +1,5 @@
 ---
+import Credits from '../../craft/Credits.astro';
 import ReaderLanguage from '../../ReaderLanguage.astro';
 import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
@@ -23,6 +24,7 @@ const archive = translate('文章归档', theme.site.lang);
         <time>{entry.day}</time>　<a href={entry.url}>{entry.title}</a>
       </p>
     ))}
+    <Credits />
     <ReaderLanguage />
   </body>
 </html>

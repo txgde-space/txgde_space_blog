@@ -1,4 +1,5 @@
 ---
+import Credits from '../../craft/Credits.astro';
 import ReaderLanguage from '../../ReaderLanguage.astro';
 import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
@@ -49,6 +50,7 @@ const { entry, Content, headings } = posts[Astro.props.index];
         </div>
       </article>
     </div>
+    <Credits />
     <ReaderLanguage />
   </body>
 </html>

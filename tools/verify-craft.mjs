@@ -1166,6 +1166,17 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal($('#panel-title').textContent, '站点信息');
   assert.match($('#notice [data-time]').textContent, /^\d{2}:\d{2}:\d{2}$/);
   assert.equal($('#notice time').getAttribute('datetime'), theme.siteInfo.since);
+  assert.equal($('#notice .craft-credits').textContent.trim(), 'Powered by Astro & AstroCraft');
+  assert.deepEqual(
+    [...document.querySelectorAll('#notice .craft-credits a')].map((a) => [
+      a.textContent,
+      a.getAttribute('href'),
+    ]),
+    [
+      ['Astro', 'https://astro.build/'],
+      ['AstroCraft', 'https://github.com/txgde-space/astro-craft'],
+    ],
+  );
   assert.deepEqual(
     [...document.querySelectorAll('#notice nav a')].map((a) => a.getAttribute('href')),
     theme.siteInfo.records.map((r) => r.url),

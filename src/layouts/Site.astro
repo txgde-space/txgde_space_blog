@@ -1,4 +1,5 @@
 ---
+import Credits from '../craft/Credits.astro';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/site.css';
@@ -111,6 +112,7 @@ const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.u
           <img src="/images/upyun.svg" loading="lazy" width="58" height="22" alt="又拍云" />
         </a>
       </div>
+      <Credits />
     </footer>
     <script>
       const theme = document.querySelector<HTMLButtonElement>('.theme')!;
