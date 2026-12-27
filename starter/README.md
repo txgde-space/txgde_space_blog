@@ -66,7 +66,7 @@ All commands are run from the root of the project:
 
 ## ✏️ Contributing & Credits
 
-See the [Configuration Guide](docs/configuration.md) and [AGENTS.md](AGENTS.md) for full configuration options, custom extensions, and development guidelines.
+See the [Configuration Guide](docs/configuration.md) for configuration options and examples of custom scenes and components.
 
 Inspired by [Astro](https://astro.build/), [Fuwari](https://github.com/saicaca/fuwari), [AstroPaper](https://github.com/satnaing/astro-paper), and [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus).
 

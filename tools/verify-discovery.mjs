@@ -23,6 +23,7 @@ const build = () => {
 };
 try {
   execFileSync(process.execPath, ['tools/craft-starter.mjs', cwd], { stdio: 'inherit' });
+  assert.ok(!fs.readdirSync(cwd, { recursive: true }).some((file) => /^agents?\.md$/i.test(path.basename(file))));
   fs.symlinkSync(path.resolve('node_modules'), path.join(cwd, 'node_modules'), 'dir');
   const scene = 'src/craft/scenery/demo-sky',
     item = 'src/craft/components/demo-button';

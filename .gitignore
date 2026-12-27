@@ -9,3 +9,7 @@ dist/
 Thumbs.db
 .agents/
 .codex/
+
+AGENTS.md
+AGENT.md
+Agent.md

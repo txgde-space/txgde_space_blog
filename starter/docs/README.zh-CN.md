@@ -66,7 +66,7 @@ slug: first-post # 可选，省略时默认使用文件名作为路径
 
 ## ✏️ 开发与致谢
 
-详细的组件配置、自定义窗景与二次开发规范请查看 [配置指南](configuration.zh-CN.md) 与 [AGENTS.md](../AGENTS.md)。
+组件配置、自定义窗景与扩展示例请查看[配置指南](configuration.zh-CN.md)。
 
 感谢 [Astro](https://astro.build/)、[Fuwari](https://github.com/saicaca/fuwari)、[AstroPaper](https://github.com/satnaing/astro-paper) 与 [Astro Cactus](https://github.com/chrismwilliams/astro-theme-cactus)。
 

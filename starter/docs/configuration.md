@@ -315,7 +315,7 @@ export default {
 ```
 
 2. Add `Panel.astro` next to it (e.g., `<p>Leave a note.</p>`). Clicking the hitbox opens that panel inside the room's modal frame.
-3. For persistent HUD elements, create `Overlay.astro` instead. Both files receive `id`, `settings`, `theme`, and `entries` on `Astro.props`. See [AGENTS.md](../AGENTS.md) for lifecycle details.
+3. For persistent HUD elements, create `Overlay.astro` instead. Both files receive `id`, `settings`, `theme`, and `entries` on `Astro.props`.
 
 ### Adding a Window Scene
 

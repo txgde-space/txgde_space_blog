@@ -2,11 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 const out = path.resolve(process.argv[2] || 'dist/astro-craft');
 if (fs.existsSync(out)) throw Error('请指定一个新目录，避免覆盖已有站点');
-fs.cpSync('starter', out, { recursive: true });
-fs.cpSync('src/craft', path.join(out, 'src/craft'), { recursive: true });
+const copyOptions = {
+  recursive: true,
+  filter: (file) => !/^agents?\.md$/i.test(path.basename(file)),
+};
+fs.cpSync('starter', out, copyOptions);
+fs.cpSync('src/craft', path.join(out, 'src/craft'), copyOptions);
 for (const file of [
   '.gitignore',
-  'AGENTS.md',
   'tsconfig.json',
   'tools/craft-pack.mjs',
   'tools/craft-audit.mjs',

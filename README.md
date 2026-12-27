@@ -47,7 +47,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 ## 主题维护
 
-共享架构与交付约定见 [AGENTS.md](AGENTS.md)。新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.zh-CN.md#扩展开发)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
+新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.zh-CN.md#扩展开发)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
 
 - `npm run craft:audit` 查看当前配置和遗留引用。
 - `npm run check` 检查宿主站和当前配置下的书房启动。

@@ -315,7 +315,7 @@ export default {
 ```
 
 2. 同目录下新建 `Panel.astro` 写弹窗内容（比如 `<p>欢迎留言。</p>`），外框和关闭按钮由书房自动套上，点画布上的热区就会弹出这个面板。
-3. 如果要做一直挂在画面上的 UI，同目录建 `Overlay.astro`。这两个 Astro 文件都能从 `Astro.props` 拿到 `id`、`settings`、`theme` 和 `entries`。更细的生命周期与校验约定见 [AGENTS.md](../AGENTS.md)。
+3. 如果要做一直挂在画面上的 UI，同目录建 `Overlay.astro`。这两个 Astro 文件都能从 `Astro.props` 拿到 `id`、`settings`、`theme` 和 `entries`。
 
 ### 画一套新窗景
 
