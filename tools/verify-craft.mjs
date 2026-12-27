@@ -852,6 +852,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   checkOverview();
   assert.ok(detail.hidden);
   assert.equal(names.length, 3);
+  function escape(repeat = false) {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Escape', repeat });
+    document.dispatchEvent(event);
+    assert.ok(event.defaultPrevented);
+  }
   function checkShelf(row, width = 1280) {
     assert.ok(!dlg.open && !shell.classList.contains('approaching'));
     assert.equal(shell.dataset.focus, 'shelf');
@@ -876,7 +881,22 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.pin[data-act=shelf]');
   frame((now += 48));
   checkShelf('all');
-  await click('.overview');
+  await click('.shelf-signs [data-act=row0]');
+  frame((now += 48));
+  checkShelf(0);
+  await click('.shelf-index');
+  await click('.item');
+  escape();
+  escape(true);
+  assert.ok(dlg.open && dlg.dataset.view === 'listing');
+  escape();
+  frame((now += 48));
+  checkShelf(0);
+  escape();
+  frame((now += 48));
+  checkShelf('all');
+  escape();
+  frame((now += 48));
   checkOverview();
   for (const [row, groups] of library.all.entries()) {
     await click('.shelf-signs [data-act=row' + row + ']');
@@ -983,6 +1003,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     };
   });
   await click('.outline-toggle');
+  escape();
+  assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(dlg.dataset.view, 'reading');
+  await click('.outline-toggle');
   assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'true');
   links[2].click();
   assert.equal(scrolled, 1);
@@ -1029,7 +1053,22 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await click('.item');
   await click('.next-post');
   assert.equal($('.headline').textContent, entries[previous[1]].title);
-  await click('.back');
+  const readCount = reads.length;
+  const previousPost = $('.headline').textContent;
+  page.scrollTop = 32;
+  document.dispatchEvent(Object.assign(new Event('keydown'), { ctrlKey: true, key: 'k' }));
+  assert.ok(!$('.filters').hidden);
+  await click('.item');
+  escape();
+  assert.ok(dlg.open && dlg.dataset.view === 'listing' && !$('.filters').hidden);
+  const afterSearch = reads.length;
+  assert.equal(afterSearch, readCount + Number(source === html));
+  escape();
+  assert.equal(dlg.dataset.view, 'reading');
+  assert.equal($('.headline').textContent, previousPost);
+  assert.equal(page.scrollTop, 32);
+  assert.equal(reads.length, afterSearch);
+  escape();
   assert.deepEqual(items(), previous);
   layoutWidth = 844;
   resize.forEach((fn) => fn());
@@ -1306,7 +1345,9 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   frame(11450);
   assert.ok(dlg.open && pinsHidden());
   await click('.item');
-  await click('.close');
+  escape();
+  assert.ok(dlg.open && dlg.dataset.view === 'listing');
+  escape();
   frame(11500);
   frame(11900);
   assert.ok(pinsHidden());

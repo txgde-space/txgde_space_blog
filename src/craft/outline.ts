@@ -78,5 +78,11 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
   reader.addEventListener('load', track, true);
   reader.addEventListener('pointerdown', () => expand(false));
   window.addEventListener('resize', track);
-  return { build, clear };
+  function dismiss() {
+    if (!root.classList.contains('outline-open')) return false;
+    expand(false);
+    toggle.focus({ preventScroll: true });
+    return true;
+  }
+  return { build, clear, dismiss };
 }

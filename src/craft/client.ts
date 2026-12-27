@@ -464,6 +464,15 @@ function linkArticle(selector: string, target: number | undefined) {
   button.setAttribute('aria-label', button.textContent!.trim() + ' ' + title);
   button.onclick = () => read(target, selector === '.next-post' ? 1 : -1);
 }
+function selectPost(i: number) {
+  book = i;
+  open('reading', books[i].categories[0] || t('文章'));
+  const pos = matching.indexOf(i);
+  pageIndex = Math.floor(pos / perPage);
+  linkArticle('.prev-post', matching[pos - 1]);
+  linkArticle('.next-post', matching[pos + 1]);
+  get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
+}
 async function read(i: number, direction = 0, initial?: HTMLElement) {
   if (!books[i]) return;
   const p = books[i],
@@ -477,13 +486,7 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
   meta.className = 'byline';
   const status = make('p', p.description);
   function showPost() {
-    book = i;
-    open('reading', p.categories[0] || t('文章'));
-    const pos = matching.indexOf(i);
-    pageIndex = Math.floor(pos / perPage);
-    linkArticle('.prev-post', matching[pos - 1]);
-    linkArticle('.next-post', matching[pos + 1]);
-    get('.turn span').textContent = pos + 1 + ' / ' + matching.length;
+    selectPost(i);
     reader.replaceChildren(title, meta, status);
     reader.scrollTop = 0;
   }
@@ -560,15 +563,75 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
   });
 }
 get('.close').onclick = () => panel.close();
-back.onclick = () => {
+function returnToList() {
+  const current = book;
   saveScroll();
   address(listPath, listTitle);
   list(screen, true);
-};
+  if (screen !== 'search')
+    titles.querySelector<HTMLElement>('[data-read="' + current + '"]')?.focus({ preventScroll: true });
+}
+back.onclick = returnToList;
+// Ctrl+K borrows the same dialog. Restore the underlying view without a second page view.
+let resumeAfterSearch: (() => void) | undefined;
+function searchFromPanel() {
+  if (screen === 'search' && panel.dataset.view === 'reading') return returnToList();
+  if (screen === 'search' && panel.dataset.view === 'listing') {
+    bookIndex.setOpen(false);
+    input.focus();
+    return;
+  }
+  if (!resumeAfterSearch) {
+    const view = panel.dataset.view!;
+    const previous = {
+      title: get('#panel-title').textContent!, path: location.pathname + location.search + location.hash,
+      pageTitle: document.title, listPath, listTitle, screen, indexRow, selected, pageIndex, book,
+      scroll: view === 'reading' ? categoryScroll : titles.scrollTop,
+      indexOpen: bookIndex.isOpen(), indexScroll: chapters.scrollTop,
+    };
+    const article = view === 'reading' && reader.querySelector('.prose')
+      ? { nodes: [...reader.childNodes], top: reader.scrollTop }
+      : undefined;
+    resumeAfterSearch = () => {
+      resumeAfterSearch = undefined;
+      listPath = previous.listPath;
+      listTitle = previous.listTitle;
+      address(previous.path, previous.pageTitle);
+      if (view !== 'listing' && view !== 'reading') {
+        screen = previous.screen;
+        open(view, previous.title);
+        if (view === 'friends') drawAtlas();
+        if (view === 'notice') tickNotice();
+        return;
+      }
+      input.value = '';
+      fullText = undefined;
+      chooseIndex(previous.indexRow);
+      selected = previous.selected;
+      pageIndex = previous.pageIndex;
+      categoryScroll = previous.scroll;
+      list(previous.screen, true);
+      chapters.scrollTop = previous.indexScroll;
+      if (previous.indexOpen) bookIndex.setOpen(true);
+      if (view !== 'reading') return;
+      if (!article) return void read(previous.book);
+      selectPost(previous.book);
+      reader.replaceChildren(...article.nodes);
+      outline.build();
+      reader.scrollTop = article.top;
+      reader.focus({ preventScroll: true });
+    };
+  }
+  saveScroll();
+  listPath = '/posts/';
+  listTitle = homeTitle;
+  list('search');
+}
 panel.addEventListener('close', () => {
   if (panel.open) return;
   address('/', homeTitle);
   landingGroup = undefined;
+  resumeAfterSearch = undefined;
   fullText = undefined;
   listPath = '/posts/';
   listTitle = homeTitle;
@@ -649,7 +712,7 @@ const overview = get('.overview');
 overview.onclick = reset;
 let anchored: Opening | undefined;
 type Camera = (unit: number, width: number, height: number) => { zoom: number; cx: number; cy: number };
-let focus: { id: string; camera?: Camera; row?: number | 'all' } | undefined;
+let focus: { id: string; camera?: Camera; row?: number | 'all'; fromShelf: boolean } | undefined;
 const shelfIndex = document.querySelector<HTMLButtonElement>('.shelf-index');
 const panelButtons = all('.room [data-focus-panel]');
 if (shelfIndex)
@@ -682,7 +745,8 @@ function frameFocus() {
 }
 function focusRoom(id: string, camera: Camera, row?: number | 'all') {
   fade.cancel();
-  focus = { id, camera, row };
+  const fromShelf = typeof row === 'number' && (focus?.row === 'all' || !!focus?.fromShelf);
+  focus = { id, camera, row, fromShelf };
   roomUI.dataset.focus = id;
   if (shelfIndex) shelfIndex.hidden = row === undefined;
   for (const button of panelButtons) button.hidden = button.dataset.focusPanel !== id;
@@ -893,22 +957,34 @@ function reset() {
   destPan = 0;
   destX = destY = 0;
 }
+// Escape unwinds one layer. The close and overview buttons remain direct exits.
+function stepBack() {
+  if (flight) return stopFlight();
+  if (!panel.open) return focus?.fromShelf ? focusShelf('all') : reset();
+  if (bookIndex.isOpen()) return bookIndex.setOpen(false);
+  if (outline.dismiss()) return;
+  if (panel.dataset.view === 'reading') return returnToList();
+  if (resumeAfterSearch) return resumeAfterSearch();
+  panel.close();
+}
+// Also handle native dialog dismissal (e.g. a platform back gesture).
+panel.addEventListener('cancel', (event) => {
+  if (event.defaultPrevented || !event.cancelable) return;
+  event.preventDefault();
+  stepBack();
+});
 document.addEventListener('keydown', (e) => {
-  if (loading) return;
-  if (flight) {
-    if (e.key === 'Escape') stopFlight();
+  if (loading || e.defaultPrevented || e.isComposing) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (!e.repeat) stepBack();
     return;
   }
+  if (flight) return;
   if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 'k' && has('search')) {
     e.preventDefault();
-    if (panel.open) {
-      saveScroll();
-      anchored = undefined;
-      address('/', homeTitle);
-      listPath = '/posts/';
-      listTitle = homeTitle;
-      list('search');
-    } else act('search');
+    if (panel.open) searchFromPanel();
+    else act('search');
     return;
   }
   if (panel.open && (panel.dataset.view === 'music' || bookIndex.isOpen())) return;
@@ -925,8 +1001,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '/' && has('search')) {
     e.preventDefault();
     act('search');
-  } else if (e.key === 'Escape') reset();
-  else if (e.key === 'ArrowLeft')
+  } else if (e.key === 'ArrowLeft')
     destPan = clamp(focusX - 320 + destPan - 80, -limit(), limit()) - (focusX - 320);
   else if (e.key === 'ArrowRight')
     destPan = clamp(focusX - 320 + destPan + 80, -limit(), limit()) - (focusX - 320);

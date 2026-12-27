@@ -182,14 +182,14 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           ))}
         </nav>
       </div>
-      <button class="tool overview" hidden title="回到全景 · Esc" aria-label="回到全景" data-i18n>
+      <button class="tool overview" hidden title="回到全景" aria-label="回到全景" data-i18n>
         ↶ 全景
       </button>
     </main>
     <dialog aria-labelledby="panel-title" id="panel">
       <div class="paper">
         <div class="binding">
-          <button class="back" aria-label="返回列表" hidden data-i18n>
+          <button class="back" aria-label="返回列表" title="返回列表 · Esc" hidden data-i18n>
             <svg aria-hidden="true" viewBox="0 0 18 16" shape-rendering="crispEdges">
               <path fill="currentColor" d="M6 1h2v4h7v2h2v7h-3V8H8v4H6v-2H4V8H2V6H0V5h2V4h2V2h2z" />
             </svg>
@@ -204,7 +204,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           >
             目录
           </button>
-          <button class="close" aria-label="关闭" title="关闭 · Esc" data-i18n>
+          <button class="close" aria-label="关闭" title="关闭" data-i18n>
             ×
           </button>
         </div>

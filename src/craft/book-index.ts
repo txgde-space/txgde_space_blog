@@ -34,11 +34,6 @@ export function attachBookIndex(panel: HTMLDialogElement) {
   }
   trigger.onclick = () => setOpen(true);
   close.onclick = shade.onclick = () => setOpen(false);
-  panel.addEventListener('cancel', (event) => {
-    if (!isOpen()) return;
-    event.preventDefault();
-    setOpen(false);
-  });
 
   // Measure swipes in the book's coordinate system on both native and CSS landscape.
   let origin: { x: number; y: number; id: number } | undefined;

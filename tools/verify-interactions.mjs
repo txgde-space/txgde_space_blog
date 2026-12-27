@@ -44,7 +44,9 @@ for (const entry of [entries[0], entries.at(-1)]) {
   assert.ok(room.find('#reading .prose'));
   assert.ok(room.find('#reading .craft-credits'));
   assert.ok(room.find('#reading [data-page-counter]'));
-  room.find('.back').click();
+  const cancel = new room.panel.ownerDocument.defaultView.Event('cancel', { cancelable: true });
+  room.panel.dispatchEvent(cancel);
+  assert.ok(cancel.defaultPrevented && room.panel.open);
   assert.equal(room.panel.dataset.view, 'listing');
   assert.ok([...room.panel.querySelectorAll('.item b')].some((n) => n.textContent === entry.title));
   room.panel.close();
