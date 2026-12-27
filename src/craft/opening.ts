@@ -16,6 +16,7 @@ export type Opening = {
   source: 'desk' | 'shelf' | 'map' | 'letter';
   spine?: { id: number; x: number; y: number; w: number; h: number; colors: string[] };
   hoverPull?: number;
+  deskPaper?: { width: number; height: number; compact: boolean };
   view?: MapView;
   returning?: boolean;
   night?: boolean;

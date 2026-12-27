@@ -450,12 +450,15 @@ export class Library {
       Math.hypot(width, height) * 0.58,
     );
     if (opening?.source === 'desk') {
+      // The book leaves the desk in screen space. The camera zoom behind
+      // it must not enlarge the departing book a second time.
+      const base = scale * state.zoom;
       const pose = deskPose(
         width,
         height,
-        s,
-        originX + (316 + ox - mx * 30.8) * s,
-        originY + (270 + oy - my * 17.6) * s,
+        base,
+        width / 2 + (316 + ox - state.mx * 30.8 - state.cx - state.pan) * base,
+        height / 2 + (270 + oy - state.my * 17.6 - state.cy) * base,
         opening,
       );
       this.desk = pose;

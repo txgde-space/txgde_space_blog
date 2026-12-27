@@ -440,6 +440,26 @@ for (const [w, h, ratio] of [
   assert.ok(Math.abs(start + pose.hinge + pose.right - w) < 0.01);
   assert.ok(Math.abs(pose.cy - h / 2) < 0.01);
 }
+// Sample the actual scene, including the background camera zoom. Each leaf,
+// the hinge and both cover edges must travel in one direction, even on 2K screens.
+for (const [width, height, ratio] of [[1800, 1013, 1800 / 2560], [1280, 720, 1], [1266, 585, 1.5]]) {
+  const surface = createCanvas(width, height).getContext('2d');
+  const state = initial();
+  const sample = (progress, returning) => {
+    room.draw(surface, state, width, height, names, { source: 'desk', progress, ratio, returning });
+    const { left, right, height: h, hinge, rim } = room.desk;
+    return [left, right, h, hinge, hinge - left - 14 * rim, hinge + right + 14 * rim];
+  };
+  const frames = Array.from({ length: 13 }, (_, i) => sample(i / 12, false));
+  for (const [i, frame] of frames.entries()) {
+    if (!i) continue;
+    frame.forEach((v, axis) => {
+      const delta = v - frames[i - 1][axis];
+      assert.ok(delta * (frames.at(-1)[axis] - frames[0][axis]) >= -1e-6, 'desk book reversed mid-flight');
+    });
+  }
+  assert.deepEqual(sample(0.5, true), frames[6]);
+}
 // A wider reader and unequal cover padding must not shift the crease on return.
 for (const [list, post, listCover, postCover] of [[1176, 1480, 1200, 1500], [804, 916, 828, 936], [795, 799, 819, 819]]) {
   const open = turnAxis(list, post, listCover, postCover, false);

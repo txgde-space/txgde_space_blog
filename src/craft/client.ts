@@ -743,6 +743,7 @@ panel.addEventListener('close', () => {
       // Keep the actual article on the closing book until the ink fades.
       panel.inert = true;
       panel.classList.add('desk');
+      measureDesk(flight);
     }
     roomUI.classList.add('approaching');
   }
@@ -852,6 +853,17 @@ function focusShelf(row: number | 'all') {
   focusRoom('shelf', (unit, w, h) => shelfCamera(row, unit, w, h, room.offset('shelf')), row);
 }
 
+// Measure once per trip, outside the render loop. The listing's inner grid
+// and the wider article have different frames, especially on a rotated phone.
+function measureDesk(trip: Flight) {
+  const sheet = panel.dataset.view === 'listing' ? get('#listing') : paper;
+  trip.deskPaper = {
+    width: sheet.offsetWidth,
+    height: sheet.offsetHeight,
+    compact: panel.classList.contains('compact-book'),
+  };
+}
+
 // During the last part of a desk zoom, project the real list over the miniature.
 function drawFlight(opening: Opening) {
   room.draw(c, state, canvas.width, canvas.height, names, opening);
@@ -923,6 +935,7 @@ function fly(mode: string, row: number, title: string, spineId?: number) {
     panel.inert = true;
     panel.style.setProperty('--desk-ink', '0');
     panel.classList.add('desk');
+    measureDesk(trip);
   }
   flight = trip;
   pointer.id = -1;
@@ -1160,6 +1173,7 @@ function size() {
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
   room.verticalMap = chartSize(w, h).vertical;
+  if (flight?.source === 'desk') measureDesk(flight);
   if (flight?.source === 'map') flight.view = chart?.fit(room.verticalMap);
   if (panel.open && panel.dataset.view === 'friends') {
     drawAtlas();

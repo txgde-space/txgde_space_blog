@@ -14,26 +14,31 @@ function smooth(n: number, from: number, to: number) {
 export function deskPose(w: number, h: number, scale: number, x: number, y: number, m?: Opening) {
   const t = m?.progress ?? 0;
   const ratio = m?.ratio ?? 1;
-  const mobile = compactBook(w / ratio, h / ratio);
-  const { targetW, targetH } = bookSize(w, h, ratio);
-  const rise = smooth(t, 0.27, 1);
+  const paper = m?.deskPaper;
+  const mobile = paper?.compact ?? compactBook(w / ratio, h / ratio);
+  const size = bookSize(w, h, ratio);
+  // Match the inner leaves, excluding the cover, padding and paper border.
+  const targetW = paper?.width ? paper.width * ratio : Math.max(1, size.targetW - 28 * ratio);
+  const targetH = paper?.height ? paper.height * ratio : Math.max(1, size.targetH - 28 * ratio);
+  // Interpolate the edges and spine together. Changing the split while
+  // multiplying by a growing width made the left page contract mid-turn.
+  const rise = mobile ? smooth(t, 0.08, 1) : t * t * (6 - 8 * t + 3 * t * t);
   const flat = smooth(t, 0.22, 0.63);
-  const width = mix(180 * scale, targetW * (mobile ? 2 : 1), rise);
+  const indexWidth = mobile ? 0 : targetW * 0.36;
+  const left = mix(90 * scale, mobile ? targetW : indexWidth, rise);
+  const right = mix(90 * scale, targetW - indexWidth, rise);
   const height = mix(110 * scale, targetH, rise);
-  const split = mix(0.5, mobile ? 0.5 : 0.36, flat);
-  const left = width * split;
-  const right = width - left;
-  const cx = mix(x, w / 2, rise);
+  const hinge = mix(x, w / 2 - targetW / 2 + indexWidth, rise);
   const cy = mix(y, h / 2, rise);
-  const hinge = cx + left - width / 2 - (mobile ? (right / 2) * smooth(t, 0.5, 0.86) : 0);
-  const dx = hinge + (mobile ? right / 2 : width / 2 - left) - w / 2;
+  const visibleWidth = mobile ? right : left + right;
+  const dx = hinge + right - visibleWidth / 2 - w / 2;
   const transform =
     'translate(' +
     dx / ratio +
     'px,' +
     (cy - h / 2) / ratio +
     'px) scale(' +
-    (mobile ? right : width) / targetW +
+    visibleWidth / targetW +
     ',' +
     height / targetH +
     ')';
@@ -44,6 +49,8 @@ export function deskPose(w: number, h: number, scale: number, x: number, y: numb
     right,
     height,
     flat,
+    // Interpolate the cover overhang separately from the tilting pages.
+    rim: mix(scale / 2, ratio, rise),
     transform,
     dim: 0.56 * smooth(t, 0.25, 0.84),
     turns: pageTurns(t, 5, 0.24, 0.065, 0.36),
@@ -105,7 +112,8 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
       fill(color, edge(u, v), edge(u + w, v), edge(u + w, v + h), edge(u, v + h));
     const offset = (u: number, v: number, d: number): Point => {
       const [x, y] = edge(u, v);
-      return [x + (side * u * span * d) / 180, y + d * (v ? 1 : -0.32)];
+      const depth = d * mix(0.22, 1, tilt);
+      return [x + side * u * pose.rim * d, y + depth * (v ? 1 : -0.32)];
     };
     for (const [d, color] of [
       [14, '#230f1c77'],
@@ -115,8 +123,7 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
       [4, brass],
       [2, night ? '#72473a' : '#ffcf77'],
     ] as const) {
-      const depth = d * mix(0.22, 1, tilt);
-      fill(color, offset(0, 0, depth), offset(1, 0, depth), offset(1, 1, depth), offset(0, 1, depth));
+      fill(color, offset(0, 0, d), offset(1, 0, d), offset(1, 1, d), offset(0, 1, d));
     }
     const paper = night
       ? ['#211821', '#493137', '#412e30', '#35272a']
@@ -158,7 +165,8 @@ export function drawDeskBook(c: Ctx, pose: DeskPose, night: boolean, mx: number)
         const [x, y] = project(-1, span, u, v);
         const a = paperAngle(angle, u, v);
         const z = Math.sin(a) * u;
-        const depth = 1 / (1 - z * 0.12);
+        // Flatten the perspective at contact so the leaf never passes the cover.
+        const depth = 1 / (1 - z * z * 0.12);
         return [x * Math.cos(a) * depth, (y - z * (5 + 5 * v)) * depth];
       };
       // The shadow falls along the moving outside edge, including its twist.
