@@ -1,10 +1,13 @@
-import type { CraftConfig, Theme } from './config';
+import type { ConfigInput, Theme } from './config';
 import type { State, Library } from './scene';
 import type { Opening } from './opening';
 import type { Ctx } from './pixels';
 
 export type Settings = Record<string, unknown>;
+export type Label = string | false | { day: string; night: string };
 export type ComponentOptions = {
+  name?: string;
+  label?: Label;
   offset?: [number, number];
   order?: number;
   settings?: Settings;
@@ -51,6 +54,7 @@ type Draw = {
 export type Action = {
   id: string;
   label: string;
+  hint: string;
   state: State;
   settings: Settings;
   switchLanguage: () => void;
@@ -63,6 +67,7 @@ export type Action = {
   fly: (mode: string, row: number, title: string) => void;
 };
 export type CraftComponent = {
+  hint?: Label;
   label: string;
   pinLabel?: string;
   toolbar?: number;
@@ -73,7 +78,7 @@ export type CraftComponent = {
   order?: number;
   fixed?: boolean;
   decorative?: boolean;
-  available?: (config: CraftConfig) => boolean;
+  available?: (config: ConfigInput) => boolean;
   validate?: (settings: Settings) => void;
   draw?: (frame: Draw) => void;
   setup?: (ctx: {

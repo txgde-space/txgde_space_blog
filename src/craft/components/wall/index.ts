@@ -5,7 +5,7 @@ export default {
   layer: 'backdrop',
   fixed: true,
   decorative: true,
-  draw({ sprite }) {
+  draw({ hit, sprite }) {
     sprite(
       'wall',
       1090,
@@ -17,5 +17,6 @@ export default {
       -320,
       -160,
     );
+    hit(0, 0, 640, 360);
   },
 } satisfies CraftComponent;

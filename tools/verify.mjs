@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { load } from 'cheerio';
-import { parse } from 'yaml';
 import * as pagefind from '../dist/pagefind/pagefind.js';
 
 import { runnerImport } from 'vite';
@@ -109,13 +108,24 @@ assert.deepEqual(
   ),
   expected,
 );
-const groups = parse(read('source/_data/links.yml'));
+for (const file of files) {
+  const page = html(file);
+  const post = page('.reading .prose').length > 0;
+  const license = page('.reading .prose .post-license a[rel~=license]');
+  assert.equal(license.length, Number(post && !!theme.license?.enable), file);
+  if (license.length) {
+    assert.equal(license.text(), theme.license.name);
+    assert.equal(license.attr('href'), theme.license.url);
+  }
+  assert.equal(page('script[data-footer-script]').length, theme.footer.scripts.length);
+  assert.equal(page('.craft-footer script').length, 0);
+}
 const friends = html('friends/index.html');
 assert.deepEqual(
   friends('.friend')
     .toArray()
     .map((el) => [friends(el).attr('href'), friends(el).find('img').attr('src')]),
-  groups.flatMap((g) => g.list.map((f) => [f.link, f.avatar])),
+  theme.friends.map((f) => [f.url, f.avatar]),
 );
 assert.equal(
   JSON.parse(read('dist/pagefind/pagefind-entry.json')).languages['zh-cn'].page_count,

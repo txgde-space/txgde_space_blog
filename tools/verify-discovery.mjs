@@ -79,17 +79,22 @@ try {
   room.tap(290, 213);
   assert.equal(room.panel.dataset.view, 'demo-button');
   assert.equal(room.find('#demo-button').dataset.ready, 'yes');
-  save('craft.config.ts', `export default {
-    site:{title:'Custom',url:'https://example.org',lang:'fr'},
-    appearance:{fontFamily:'system-ui',day:{paper:'#aaccee',tint:'#12345622'},night:{ink:'#ccffaa'}},
-    reader:{maxWidth:900,maxHeight:550,fontSize:19,drawerWidth:900,outlineOpen:false},
-    animation:{enabled:false,turnSpeed:2,cameraSpeed:0.5},
-    layout:{shelf:[8,4],table:[4,-6],book:[-25,1],letter:[-36,3],map:[-34,0]},
-    letter:{url:'/posts/friend-guide/'},i18n:{languages:['fr']},
-    analytics:{vercount:true,scripts:[{src:'/custom.js',attributes:{'data-id':'abc'}}]},
-    siteInfo:{},friends:[]
-  }`);
+  save('config/appearance.ts', "export default {fontFamily:'system-ui',day:{paper:'#aaccee',tint:'#12345622'},night:{ink:'#ccffaa'}}");
+  save('config/reader.ts', "export default {maxWidth:900,maxHeight:550,fontSize:19,drawerWidth:900,outlineOpen:false}");
+  save('config/animation.ts', "export default {enabled:false,turnSpeed:2,cameraSpeed:0.5}");
+  save('config/layout.ts', "export default {shelf:[8,4],table:[4,-6],book:[-25,1],letter:[-36,3],map:[-34,0]}");
+  save('craft.config.ts', "export default {site:{title:'Custom',logo:'/leaf.svg',url:'https://example.org'},letter:{url:'/posts/friend-guide/',label:'Hover'},i18n:{defaultLocale:'fr',languages:['fr']},analytics:{vercount:true,scripts:[{src:'/custom.js',attributes:{'data-id':'abc'}}]},siteInfo:{},friends:[],profile:{name:'Tester',links:[{name:'A',url:'/a/'}]},navigation:[{name:'B',url:'/b/',icon:'/leaf.svg'}],projects:{items:[{name:'Demo',shortName:'D',url:'/b/',icon:'/leaf.svg'}]},footer:{customHtml:'<i>Footer</i>',scripts:[{code:'void 0'},{code:'void 0'}]}}");
   room = build();
+  assert.equal(room.find('#compass nav a').getAttribute('href'), '/a/');
+  assert.equal(room.find('.link-item').getAttribute('href'), '/b/');
+  assert.equal(room.find('.logo img').getAttribute('src'), '/leaf.svg');
+  assert.ok(room.find('#letter .custom-footer i'));
+  assert.equal(room.find('.craft-footer script'), null);
+  assert.equal(room.find('body').querySelectorAll('[data-footer-script]').length, 1);
+  assert.equal(room.options.letterHint, 'Hover');
+  assert.equal(room.find('.project-rack a').dataset.label, 'D');
+  assert.equal(room.find('.project-rack a').dataset.icon, '/leaf.svg');
+  assert.equal(room.find('.link-item img').getAttribute('src'), '/leaf.svg');
   assert.equal(room.find('html').lang, 'fr');
   assert.ok(!room.find('header [data-act=language]'));
   assert.ok(room.find('html').hasAttribute('data-motion-off'));
@@ -107,9 +112,10 @@ try {
   }
   room.tap(179, 53);
   assert.equal(room.find('.room').dataset.focus, 'shelf');
-  const config = `export default {site:{title:'Demo',lang:'en',url:'https://example.org'},
-     scene:{window:'demo-sky',loading:false,hotbar:['demo-button'],labels:{'demo-button':'Custom'}},
-     components:{'demo-button':{offset:[38,0],settings:{message:'Test settings'}}},
+  fs.renameSync(path.join(cwd, 'config'), path.join(root, 'custom'));
+  save('config/scene.ts', "export default {window:'demo-sky',loading:false}");
+  save('config/components.ts', "export default {'demo-button':{name:'Custom',label:'Hover',offset:[38,0],settings:{message:'Test settings'}}}");
+  const config = `export default {site:{title:'Demo',url:'https://example.org'},i18n:{defaultLocale:'en'},
      features:{language:false,lamp:false,full:false,cat:false,map:false,search:false,shelf:false,clock:false,compass:false,book:false}
 }`;
   save('craft.config.ts', config);
@@ -122,7 +128,7 @@ try {
     assert.equal(find('.tabs button').textContent, 'Categories');
     assert.equal(find('header [data-act=language]'), null);
     assert.equal(find('#demo-body').textContent, 'Test settings');
-    assert.ok(find('#demo-overlay') && find('.slot[data-act=demo-button]'));
+    assert.ok(find('#demo-overlay') && find('header [data-act=demo-button]'));
     assert.ok(
       !find('#friends,#compass,.home-base,.shelf-signs,.project-rack,[data-act=full],[data-act=lamp]'),
     );
@@ -135,12 +141,13 @@ try {
     assert.ok(panel.open);
     assert.equal(find('#panel-title').textContent, 'Custom');
     panel.close();
-    find('.slot').click();
+    assert.equal(find('header [data-act=demo-button]').title, 'Hover');
+    find('header [data-act=demo-button]').click();
     assert.ok(panel.open);
   }
   save('craft.config.ts', config.replace('cat:false', "'demo-button':false,cat:false"));
   room = build();
-  assert.ok(!room.find('#demo-overlay,#demo-button,.slot,[data-act=demo-button]'));
+  assert.ok(!room.find('#demo-overlay,#demo-button,[data-act=demo-button]'));
   room.tap(328, 213);
   assert.ok(!room.panel.open);
   // Remove third-party packages and several built-ins, including a panel and the light switch.
@@ -164,13 +171,14 @@ try {
     ].map((s) => 'src/craft/components/' + s),
   ])
     fs.renameSync(path.join(cwd, folder), path.join(root, path.basename(folder)));
+  fs.renameSync(path.join(cwd, 'config'), path.join(root, 'partial'));
   save('craft.config.ts', "export default {site:{title:'Clean',url:'https://example.org'}};");
   room = build();
   assert.ok(!room.options.languages.includes('fr'));
   assert.ok(!room.options.windows.includes('demo-sky') && !room.options.enabled.includes('demo-button'));
   assert.ok(!room.find('#friends,#compass,.home-base,.project-rack,.shelf-signs,[data-act=lamp]'));
   console.log(
-    'Verified auto-discovery, setup, settings, offsets, click targets, overlays, hotbar, disable and removal.',
+    'Verified auto-discovery, setup, settings, offsets, click targets, overlays, split configuration, disable and removal.',
   );
 } finally {
   fs.rmSync(root, { recursive: true, force: true });

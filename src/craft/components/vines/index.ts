@@ -5,7 +5,7 @@ export default {
   label: '藤蔓',
   layer: 'canopy',
   decorative: true,
-  draw({ sprite, night }) {
+  draw({ hit, sprite, night }) {
     sprite(
       'canopy' + night,
       720,
@@ -17,5 +17,6 @@ export default {
       -30,
       -70,
     );
+    hit(182, 0, 284, 37);
   },
 } satisfies CraftComponent;

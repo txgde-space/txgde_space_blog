@@ -1,5 +1,6 @@
 ---
-import { icon } from '../../icons';
+import Icon from '../../Icon.astro';
+import { hintAttrs } from '../../hints';
 import type { Project } from '../../projects';
 interface Props {
   projects: Project[];
@@ -8,11 +9,13 @@ const { projects } = Astro.props;
 ---
 
 {projects.map((project) => (
-  <a href={project.url} target="_blank" rel="noopener noreferrer">
-    <span class="item-frame" set:html={icon(project.icon ?? 'block')} />
+  <a href={project.url} {...hintAttrs(project.label)} target="_blank" rel="noopener noreferrer">
+    <span class="item-frame">
+      <Icon value={project.icon ?? 'block'} />
+    </span>
     <span>
-      <b>{project.label || project.name}</b>
-      {project.label && project.label !== project.name && <small>{project.name}</small>}
+      <b>{project.shortName || project.name}</b>
+      {project.shortName && project.shortName !== project.name && <small>{project.name}</small>}
       {project.description && <span class="detail">{project.description}</span>}
     </span>
     <span aria-hidden="true">↗</span>
@@ -56,7 +59,7 @@ const { projects } = Astro.props;
     box-shadow: inset 0 0 0 3px #d59a57;
     padding: 8px;
   }
-  .item-frame :global(svg) {
+  .item-frame :global(:is(svg, .craft-icon)) {
     width: 100%;
   }
   b,

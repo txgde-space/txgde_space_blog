@@ -12,7 +12,7 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
   const canvas = find('#world'),
     panel = find('#panel');
   const options = JSON.parse(find('#craft-options').textContent);
-  for (const el of document.querySelectorAll('[data-component],.slot,.pin,header [data-act]')) {
+  for (const el of document.querySelectorAll('[data-component],.pin,header [data-act]')) {
     const id = el.dataset.component ?? el.dataset.act;
     assert.ok(options.enabled.includes(id), 'Dangling control ' + id);
   }

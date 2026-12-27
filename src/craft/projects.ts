@@ -1,12 +1,14 @@
-import { safeURL } from './config.ts';
+import type { Label } from './component';
+import { safeURL, validateIcon } from './config.ts';
 
 export type ProjectIcon =
   'book' | 'prism' | 'circuit' | 'clock' | 'block' | 'compass' | 'beacon' | 'ore' | 'portal';
 export type Project = {
   name: string;
   url: string;
-  label?: string;
-  icon?: ProjectIcon;
+  shortName?: string;
+  label?: Label;
+  icon?: string;
   description?: string;
 };
 export type Projects = {
@@ -33,6 +35,7 @@ export async function resolveProjects(config?: Projects, request = fetch): Promi
   function validate(project: Project) {
     if (!project.name.trim()) throw Error('展示框需要项目名称');
     safeURL(project.url);
+    validateIcon(project.icon);
     return project;
   }
   if (items) return items.slice(0, limit).map(validate);

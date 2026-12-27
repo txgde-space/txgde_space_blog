@@ -1,4 +1,5 @@
 ---
+import License from '../../craft/License.astro';
 import Site from '../../layouts/Site.astro';
 import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
@@ -24,6 +25,7 @@ const { entry, Content, headings } = posts[Astro.props.index];
     )}
     <article class="prose">
       <Content />
+          <License />
     </article>
   </div>
 </Site>

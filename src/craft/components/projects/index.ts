@@ -33,6 +33,7 @@ export default {
           0,
           0,
           3,
+          room.projects[index].image?.naturalWidth ?? 0,
         );
       });
       const { a, d, e, f } = c.getTransform();

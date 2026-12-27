@@ -9,7 +9,7 @@
   --brass: #9a6740;
   --highlight: var(--night-accent, #ffcf84);
 }
-.night :is(.tool, .belt nav, .slot, .pin, .tooltip, .toast) {
+.night :is(.tool, .belt nav, .pin, .tooltip, .toast) {
   background: #24233a;
   color: #ffdea0;
   box-shadow:
@@ -17,8 +17,7 @@
     inset 0 4px #bc8852,
     0 3px #0e0b17a8;
 }
-.night :is(.tool, .slot, .pin):hover,
-.night .slot.lit {
+.night :is(.tool, .pin):hover {
   background: #5b3840;
   box-shadow:
     inset 0 0 0 2px #efb95d,

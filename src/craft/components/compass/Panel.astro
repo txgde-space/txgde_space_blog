@@ -1,19 +1,16 @@
 ---
 import type { Theme } from '../../config';
-import type { Settings } from '../../component';
+import { hintAttrs } from '../../hints';
 import type { Entry } from '../../catalog';
 interface Props {
   theme: Theme;
   entries: Entry[];
-  settings: Settings;
 }
 const {
-  theme: { site, profile, navigation },
+  theme: { site, profile },
   entries,
-  settings,
 } = Astro.props;
-const links = [...(profile?.links ?? []), ...(navigation.links ?? [])];
-const showLinks = settings.showLinks !== false && (links.length > 0 || !!navigation.rss);
+const links = profile?.links ?? [];
 const tags = new Set(entries.flatMap((e) => e.tags)).size;
 ---
 
@@ -29,17 +26,12 @@ const tags = new Set(entries.flatMap((e) => e.tags)).size;
   </div>
 </div>
 <p>{profile?.bio ?? site.description}</p>
-{showLinks && (
+{links.length > 0 && (
   <nav>
     {links.map((item) => (
-      <a href={item.url} target="_blank" rel="noopener noreferrer">
+      <a href={item.url} {...hintAttrs(item.label)} target="_blank" rel="noopener noreferrer">
         {item.name} ↗
       </a>
     ))}
-    {navigation.rss && (
-      <a href={navigation.rss} target="_blank" rel="noopener" data-i18n>
-        订阅 RSS ↗
-      </a>
-    )}
   </nav>
 )}

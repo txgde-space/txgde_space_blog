@@ -1,3 +1,4 @@
+import { hintText } from './hints';
 import { cameraAxis, roomFade } from './room-motion';
 import { bookTurns } from './page-turn';
 import { attachBookIndex } from './book-index';
@@ -90,7 +91,20 @@ try {
 } catch {}
 selectWindow(pickWindow(windows, previousWindow));
 const projectLinks = all('.project-rack a');
-room.projects = projectLinks.map((a) => ({ label: a.dataset.label!, icon: a.dataset.icon! }));
+room.projects = projectLinks.map((a) => {
+  const icon = a.dataset.icon!;
+  const image = /^(\/|https?:\/\/|data:image\/)/i.test(icon) ? document.createElement('img') : undefined;
+  if (image) {
+    image.referrerPolicy = 'no-referrer';
+    image.src = icon;
+  }
+  return { shortName: a.dataset.label!, icon, image };
+});
+for (const image of document.querySelectorAll<HTMLImageElement>('.craft-icon, .sender img, .ports img')) {
+  const fallback = () => { image.hidden = true; };
+  if (image.complete && !image.naturalWidth) fallback();
+  else image.addEventListener('error', fallback, { once: true });
+}
 const signs = all('.shelf-signs button');
 const names: string[] = [];
 
@@ -142,8 +156,7 @@ const bookIndex = attachBookIndex(panel);
 const turns = bookTurns(reduced, options.animation.turnSpeed);
 const back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
-const slots = all('.slot'),
-  pins = all('.pin');
+const pins = all('.pin');
 const nightButton = get('.tool[data-act=lamp]');
 const sourceLabels: Record<Target, string> = {
   book: '最新文章',
@@ -171,6 +184,13 @@ const outline = connectOutline(
   (visible) => writeKey('outline', visible ? '1' : '0'),
 );
 const labels = { ...sourceLabels };
+function hint(id: string) {
+  const value = id === 'letter' ? options.letterHint : options.components[id]?.label;
+  if (value !== undefined) return hintText(value, state.night);
+  const fallback = components[id]?.hint;
+  return fallback === undefined ? labels[id] : t(hintText(fallback, state.night));
+}
+
 const localize = bindLanguage(document);
 const defaults = document.documentElement.lang || 'zh-CN';
 function applyLanguage(lang: string) {
@@ -179,7 +199,7 @@ function applyLanguage(lang: string) {
     const next = nextLanguage(options.languages);
     const text = button.querySelector('span');
     if (text && button.classList.contains('tool')) text.textContent = next.short;
-    if (!options.customLabels.includes('language')) {
+    if (!options.customNames.includes('language')) {
       button.title = t('切换到{language}').replace('{language}', () => next.name);
       button.setAttribute('aria-label', button.title);
     }
@@ -188,7 +208,7 @@ function applyLanguage(lang: string) {
     names[i] = sign.textContent!.trim();
   });
   for (const [id, source] of Object.entries(sourceLabels)) {
-    if (id !== 'letter' && !options.customLabels.includes(id)) labels[id] = t(source);
+    if (id !== 'letter' && !options.customNames.includes(id)) labels[id] = t(source);
   }
   const stats = get('#compass [data-count]');
   if (stats) {
@@ -220,9 +240,16 @@ function remember(url: string) {
 
 function applyLighting() {
   document.documentElement.classList.toggle('night', state.night);
+  for (const node of [...all('[data-hint-day]'), ...footer.querySelectorAll<HTMLElement>('[data-hint-day]')])
+    node.title = (state.night ? node.dataset.hintNight : node.dataset.hintDay)!;
+  for (const button of all('[data-act]')) {
+    const id = button.dataset.act!;
+    if ((id === 'letter' ? options.letterHint : options.components[id]?.label) !== undefined)
+      button.title = hint(id);
+  }
   if (!nightButton) return;
   nightButton.setAttribute('aria-pressed', String(state.night));
-  nightButton.title = t(state.night ? '切换到白天' : '切换到夜晚');
+  if (options.components.lamp?.label === undefined) nightButton.title = t(state.night ? '切换到白天' : '切换到夜晚');
 }
 applyLighting();
 let messageTimer = 0;
@@ -692,7 +719,6 @@ panel.addEventListener('close', () => {
   if (flight?.source !== 'desk') outline.clear();
   book = -1;
   loadId++;
-  slots.forEach((el) => el.classList.remove('lit'));
 });
 panel.addEventListener('click', (e) => {
   if (e.target === panel) panel.close();
@@ -920,6 +946,7 @@ function act(id: Hit['id'] | string) {
     item.activate({
       id,
       label,
+      hint: hint(id),
       state,
       settings: options.components[id]?.settings ?? {},
       tell,
@@ -1037,8 +1064,7 @@ document.addEventListener('keydown', (e) => {
     leaveFocus();
     anchored = undefined;
   }
-  if (/^[1-9]$/.test(e.key)) slots[Number(e.key) - 1]?.click();
-  else if (e.key === '/' && has('search')) {
+  if (e.key === '/' && has('search')) {
     e.preventDefault();
     act('search');
   } else if (e.key === 'ArrowLeft')
@@ -1125,10 +1151,10 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
     target = id;
     state.hover = typeof id === 'number' ? id : -1;
     state.pull = 0;
-    const key = typeof id === 'number' ? 'shelf' : id;
-    slots.forEach((el) => el.classList.toggle('lit', el.dataset.act === key));
-    canvas.style.cursor = id !== undefined ? 'pointer' : limit() ? 'grab' : 'default';
-    tooltip.hidden = id === undefined;
+    const interactive = id !== undefined && !(typeof id === 'string' && components[id]?.decorative);
+    canvas.style.cursor = interactive ? 'pointer' : limit() ? 'grab' : 'default';
+    const message = typeof id === 'string' ? hint(id) : '';
+    tooltip.hidden = id === undefined || (typeof id === 'string' && !message);
     if (typeof id === 'number') {
       const section = library.bindings[id];
       tooltip.replaceChildren(
@@ -1137,8 +1163,8 @@ function hoverAt(id: Hit['id'] | undefined, x: number, y: number) {
       );
     } else if (id === 'clock') {
       updateClockHint();
-      tooltip.replaceChildren(make('b', labels.clock), clockHint);
-    } else if (id) tooltip.textContent = labels[id];
+      tooltip.replaceChildren(make('b', message), clockHint);
+    } else if (id) tooltip.textContent = message;
   }
   if (!tooltip.hidden) {
     tooltip.style.left = clamp(x + 18, 8, layoutWidth - tooltip.offsetWidth - 8) + 'px';
@@ -1172,7 +1198,7 @@ canvas.onpointermove = (e) => {
     destY = (p.y / layoutHeight) * 2 - 1;
   }
   if (e.pointerType === 'mouse') {
-    hoverAt(room.pick(p.x * ratio, p.y * ratio), p.x, p.y);
+    hoverAt(room.pick(p.x * ratio, p.y * ratio, true), p.x, p.y);
   }
 };
 canvas.onpointerup = (e) => {

@@ -1,41 +1,55 @@
 ---
 import type { Theme } from './config';
+import { hintAttrs } from './hints';
 import { translate } from './i18n';
 
 interface Props {
   theme: Theme;
 }
 const { site, footer } = Astro.props.theme;
-const { copyright, links, records, poweredBy } = footer;
+const { customHtml, copyright, links, records, poweredBy } = footer;
 ---
 
-<footer class="craft-footer" hidden={!copyright && !links.length && !records.length && !poweredBy.length}>
+<footer
+  class="craft-footer"
+  hidden={!customHtml && !copyright && !links.length && !records.length && !poweredBy.length}
+>
   {(copyright || links.length > 0) && (
     <div class="copyright">
       {copyright && <span>{copyright}</span>}
-      {links.map(({ name, url }, i) => (
+      {links.map(({ name, url, label }, i) => (
         <span>
           {(copyright || i > 0) && <span aria-hidden="true">/ </span>}
-          <a href={url} target="_blank" rel="noopener noreferrer"><strong>{name}</strong></a>
+          <a {...hintAttrs(label)} href={url} target="_blank" rel="noopener noreferrer">
+            <strong>{name}</strong>
+          </a>
         </span>
       ))}
     </div>
   )}
   {records.length > 0 && (
     <nav aria-label={translate('备案信息', site.lang)} data-i18n>
-      {records.map(({ name, url }) => (
-        <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
+      {records.map(({ name, url, label }) => (
+        <a {...hintAttrs(label)} href={url} target="_blank" rel="noopener noreferrer">
+          {name}
+        </a>
       ))}
     </nav>
   )}
   {poweredBy.length > 0 && (
     <span class="craft-credits" lang="en">
       Powered by{' '}
-      {poweredBy.map(({ name, url }, i) => (
-        <>{i > 0 && ' & '}<a href={url} target="_blank" rel="noopener noreferrer"><strong>{name}</strong></a></>
+      {poweredBy.map(({ name, url, label }, i) => (
+        <>
+          {i > 0 && ' & '}
+          <a {...hintAttrs(label)} href={url} target="_blank" rel="noopener noreferrer">
+            <strong>{name}</strong>
+          </a>
+        </>
       ))}
     </span>
   )}
+  {customHtml && <div class="custom-footer" set:html={customHtml} />}
 </footer>
 
 <style>
@@ -50,7 +64,8 @@ const { copyright, links, records, poweredBy } = footer;
   .craft-footer > * + * {
     margin-top: 4px;
   }
-  .copyright, nav {
+  .copyright,
+  nav {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;

@@ -36,7 +36,7 @@ export default {
   layer: 'table',
   fixed: true,
   decorative: true,
-  draw({ c, night, sprite }) {
+  draw({ hit, c, night, sprite }) {
     sprite(
       'table',
       900,
@@ -62,5 +62,6 @@ export default {
         [98, 263],
       );
     }
+    hit(164, 239, 312, 118);
   },
 } satisfies CraftComponent;

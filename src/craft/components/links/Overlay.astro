@@ -1,23 +1,25 @@
 ---
 import type { Theme } from '../../config';
-import { icon } from '../../icons';
+import Icon from '../../Icon.astro';
+import { hintAttrs } from '../../hints';
 interface Props {
   theme: Theme;
 }
-const links = Astro.props.theme.linkBar;
+const links = Astro.props.theme.navigation;
 ---
 
 {links.length > 0 && (
   <div class="belt link-belt" style={'--slots:' + links.length}>
     <nav aria-label="站点链接" data-i18n>
-      {links.map(({ name, url, icon: key }) => (
+      {links.map(({ name, url, icon: key, label }) => (
         <a
           class="link-item"
           href={url}
+          {...hintAttrs(label, name)}
           target={url.startsWith('mailto:') ? undefined : '_blank'}
           rel="noopener noreferrer"
         >
-          <Fragment set:html={icon(key)} />
+          <Icon value={key} fallback="portal" />
           <span>{name}</span>
         </a>
       ))}
@@ -58,7 +60,7 @@ const links = Astro.props.theme.linkBar;
     text-align: center;
     overflow-wrap: anywhere;
   }
-  .link-item :global(svg) {
+  .link-item :global(:is(svg, .craft-icon)) {
     width: clamp(24px, 4.1cqh, 38px);
     max-width: 80%;
     filter: drop-shadow(0 2px #130c17);
@@ -72,7 +74,7 @@ const links = Astro.props.theme.linkBar;
     background: #70432e;
     color: #fff;
   }
-  .link-item:is(:hover, :focus-visible) :global(svg) {
+  .link-item:is(:hover, :focus-visible) :global(:is(svg, .craft-icon)) {
     translate: 0 -3px;
   }
   @container craft (max-height: 520px) {
@@ -80,7 +82,7 @@ const links = Astro.props.theme.linkBar;
       padding: 3px;
       font-size: 11px;
     }
-    .link-item :global(svg) {
+    .link-item :global(:is(svg, .craft-icon)) {
       width: 19px;
     }
   }

@@ -2,7 +2,6 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { parseHTML, DOMParser } from 'linkedom';
 import fs from 'node:fs';
-import { parse } from 'yaml';
 import assert from 'node:assert/strict';
 import { runnerImport } from 'vite';
 const {
@@ -48,7 +47,7 @@ const {
 } = await runnerImport('./tools/craft-test-api.ts', { configFile: false });
 const site = { title: 'Lake', url: 'https://example.org' };
 {
-  assert.equal(defineCraftConfig({ site }).site.showTitleIcon, true);
+  assert.equal(defineCraftConfig({ site }).site.logo, true);
   for (const setting of [
     { reader: { maxWidth: -2 } }, { reader: { outlineOpen: 'yes' } },
     { animation: { turnSpeed: 0 } }, { animation: { cameraSpeed: Infinity } },
@@ -58,17 +57,18 @@ const site = { title: 'Lake', url: 'https://example.org' };
     { analytics: { scripts: [{ src: 'javascript:void(0)' }] } },
     { analytics: { scripts: [{ src: '/test', attributes: { onload: 'x' } }] } },
   ]) assert.throws(() => defineCraftConfig({ site, ...setting }));
-  assert.equal(defineCraftConfig({ site, siteInfo: { counter: 'vercount' } }).analytics.vercount, true);
   assert.equal(defineCraftConfig({ site }).analytics.vercount, false);
-  assert.equal(defineCraftConfig({ site, siteInfo: { counter: 'vercount' }, analytics: { vercount: false } }).analytics.vercount, false);
+  assert.throws(() => defineCraftConfig({ site, features: { cat: 1 } }), /features.cat/);
+  assert.throws(() => defineCraftConfig({ site, scene: { loading: 'no' } }), /scene.loading/);
+  assert.throws(() => defineCraftConfig({ site, navigation: [{ name: 'X', url: '/', icon: 'javascript:bad' }] }));
+  assert.equal(defineCraftConfig({ site, analytics: { vercount: true } }).analytics.vercount, true);
   assert.ok(!defineCraftConfig({ site, i18n: { languages: ['zh-CN'] } }).enabled.includes('language'));
-  const legacy = [{ name: 'Example record', url: 'https://example.org/' }];
-  const defaults = defineCraftConfig({ site, siteInfo: { records: legacy } }).footer;
-  assert.deepEqual(defaults.records, legacy);
+  const defaults = defineCraftConfig({ site }).footer;
+  assert.deepEqual(defaults.records, []);
   assert.equal(defaults.copyright, '© ' + new Date().getFullYear() + ' Lake. All Rights Reserved.');
-  assert.deepEqual(defaults.links.map((link) => link.url), ['/sitemap.xml']);
-  const empty = { records: [], copyright: '', links: [], poweredBy: [] };
-  assert.deepEqual(defineCraftConfig({ site, siteInfo: { records: legacy }, footer: empty }).footer, empty);
+  assert.deepEqual(defaults.links.map((link) => link.url), ['/rss.xml', '/sitemap.xml']);
+  const empty = { scripts: [], customHtml: '', records: [], copyright: '', links: [], poweredBy: [] };
+  assert.deepEqual(defineCraftConfig({ site, footer: empty }).footer, empty);
   for (const key of ['records', 'links', 'poweredBy'])
     assert.throws(() => defineCraftConfig({ site, footer: { [key]: [{ name: 'X', url: 'javascript:bad' }] } }));
   assert.throws(() => defineCraftConfig({ site, footer: { copyright: 7 } }));
@@ -76,14 +76,26 @@ const site = { title: 'Lake', url: 'https://example.org' };
   assert.deepEqual(defineCraftConfig({ site, seo }).seo, seo);
   assert.throws(() => defineCraftConfig({ site, seo: { image: 'javascript:void(0)' } }));
   assert.throws(() => defineCraftConfig({ site, seo: { verification: { google: '<meta>' } } }));
-  assert.throws(() => defineCraftConfig({ site: { ...site, showTitleIcon: 'false' } }), /showTitleIcon/);
+  assert.throws(() => defineCraftConfig({ site: { ...site, logo: 7 } }), /logo/);
   assert.ok(defineCraftConfig({ site }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, scene: { parallax: false } }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, features: { tilt: false } }).enabled.includes('tilt'));
   assert.throws(
-    () => defineCraftConfig({ site, components: { compass: { settings: { showLinks: 'false' } } } }),
-    /compass.settings.showLinks/,
+    () => defineCraftConfig({ site, components: { compass: { label: { day: 1 } } } }),
+    /label/,
   );
+  const personal = [{ name: 'Profile', url: '/about/' }];
+  assert.deepEqual(defineCraftConfig({ site, profile: { name: 'A', links: personal } }).navigation, []);
+  const configured = defineCraftConfig({
+    site: { ...site, logo: 'https://example.org/logo.png' },
+    navigation: [{ name: 'Home', icon: '/home.svg', url: '/' }],
+    footer: { scripts: [{ src: '/one.js' }, { src: site.url + '/one.js' }, { code: 'void 0' }, { code: 'void 0' }] },
+  });
+  assert.equal(configured.footer.scripts.length, 2);
+  assert.equal(configured.navigation[0].icon, '/home.svg');
+  assert.throws(() => defineCraftConfig({ site, footer: { customHtml: '<script>void 0</script>' } }));
+  assert.throws(() => defineCraftConfig({ site, footer: { scripts: [{ src: 'javascript:bad' }] } }));
+  assert.throws(() => defineCraftConfig({ site, license: { enable: true, name: 'CC', url: 'javascript:bad' } }));
   const tiltConfig = (defaultOn) =>
     defineCraftConfig({ site, components: { tilt: { settings: { defaultOn } } } });
   assert.ok(tiltConfig(false).enabled.includes('tilt'));
@@ -201,10 +213,10 @@ const empty = defineCraftConfig({
   site,
   features: { clock: false },
   music: { api: '  ' },
-  scene: { hotbar: ['music', 'clock', 'book'] },
+  scene: { toolbar: ['music', 'clock', 'book'] },
 });
 assert.deepEqual(
-  empty.hotbar.map((i) => i.id),
+  empty.toolbar.map((i) => i.id),
   ['book'],
 );
 assert.throws(() => defineCraftConfig({ site, posts: { perPage: 0 } }));
@@ -214,7 +226,7 @@ assert.deepEqual(
   normalizeFriends([
     { list: [{ title: '友人', url: 'https://example.org', desc: '你好', logo: '/logo.png' }] },
   ]),
-  [{ name: '友人', link: 'https://example.org', description: '你好', avatar: '/logo.png' }],
+  [{ name: '友人', url: 'https://example.org', description: '你好', avatar: '/logo.png' }],
 );
 for (const key of ['published', 'date', 'pubDate', 'pubDatetime']) {
   const entry = normalizePost(
@@ -225,7 +237,7 @@ for (const key of ['published', 'date', 'pubDate', 'pubDatetime']) {
 }
 const read = (file) => fs.readFileSync(file, 'utf8');
 const html = read('dist/index.html');
-const friends = parse(read('source/_data/links.yml')).flatMap((g) => g.list);
+const friends = theme.friends;
 const entries = JSON.parse(parseHTML(html).document.querySelector('#books').textContent);
 const names = Array.from(parseHTML(html).document.querySelectorAll('.shelf-signs button'), (el) =>
   el.textContent.trim(),
@@ -335,7 +347,7 @@ assert.deepEqual(
   }
 }
 
-const manual = [{ name: 'Quartz', url: 'https://github.com/Lake/Quartz', icon: 'prism', label: '水晶' }];
+const manual = [{ name: 'Quartz', url: 'https://github.com/Lake/Quartz', icon: 'prism', shortName: '水晶' }];
 let requestsMade = 0;
 const github = async (url) => {
   requestsMade++;
@@ -620,7 +632,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
     ['lamp', 'full', 'language', 'tilt'],
   );
   assert.ok(!$('#tips, [data-act=help], button.logo, .logo[data-act], header a'));
-  assert.equal(!!$('.logo svg'), theme.site.showTitleIcon);
+  assert.equal(!!$('.logo svg'), theme.site.logo);
   assert.equal($('.logo span').textContent.trim(), theme.site.title);
   const pins = [...document.querySelectorAll('.pin')];
   const pinsHidden = () => pins.every((el) => el.hidden);
@@ -628,14 +640,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const linkItems = [...document.querySelectorAll('.link-item')];
   assert.deepEqual(
     linkItems.map((a) => a.textContent.trim()),
-    theme.linkBar.map((link) => link.name),
+    theme.navigation.map((link) => link.name),
   );
   assert.ok(
     linkItems.some((a) => a.textContent.trim() === 'GitHub') &&
       linkItems.some((a) => a.textContent.trim() === 'RSS'),
   );
   assert.ok(!linkItems.some((a) => a.textContent.trim() === '个人主页'));
-  for (const [i, link] of theme.linkBar.entries()) {
+  for (const [i, link] of theme.navigation.entries()) {
     const a = linkItems[i];
     assert.equal(
       new URL(a.getAttribute('href'), theme.site.url).href,
@@ -1195,7 +1207,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const ports = [...document.querySelectorAll('.port')];
   assert.deepEqual(
     ports.map((p) => p.href),
-    friends.map((f) => f.link),
+    friends.map((f) => f.url),
   );
   assert.ok(!$('.west, .east'));
   for (const [i, p] of ports.entries()) {
@@ -1253,7 +1265,7 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(dlg.dataset.view, 'compass');
   assert.equal($('#panel-title').textContent, '关于我');
   assert.equal($('#compass nav, #compass a'), null);
-  assert.equal($('#compass p').textContent, theme.profile.bio);
+  assert.equal($('#compass p').textContent, theme.profile.bio ?? theme.site.description);
   assert.equal($('#compass small').dataset.count, String(entries.length));
   assert.equal($('#compass small').dataset.tags, String(new Set(entries.flatMap((p) => p.tags)).size));
   assert.equal($('#compass h2').textContent, theme.profile.name);

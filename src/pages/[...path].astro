@@ -1,5 +1,6 @@
 ---
 import { CalendarDays, Clock, Folder, Hash, ArrowLeft, ArrowRight, List } from '@lucide/astro';
+import License from '../craft/License.astro';
 import Site from '../layouts/Site.astro';
 import { posts, tagUrl, categoryUrl } from '../lib/blog';
 
@@ -52,6 +53,7 @@ const toc = p.headings;
         </div>
         <div class="prose">
           <Content />
+          <License />
         </div>
         <div class="row-tags">
           {p.tags.map((t) => (

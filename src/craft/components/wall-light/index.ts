@@ -7,7 +7,7 @@ export default {
   label: '红石灯',
   layer: 'light',
   decorative: true,
-  draw({ c, night, has }) {
+  draw({ hit, c, night, has }) {
     const lampX = panelRow.x + tile * (has('notice') ? 2.5 : 1.5);
     const lampY = panelRow.y + tile / 2;
     if (night) {
@@ -23,5 +23,6 @@ export default {
     light(c, lampX, lampY, night ? 59 : 32, night ? '#ffc23599' : '#ffdf7744');
 
     if (night) light(c, lampX, lampY + 22, 67, '#ffb54452');
+    hit(lampX - tile / 2, lampY - tile / 2, tile, tile);
   },
 } satisfies CraftComponent;

@@ -10,10 +10,11 @@ interface Meta {
   slug?: string;
   shortTitle?: string;
 }
-import config, { legacyPageSize } from '../../craft.config';
+import config from '../craft/theme';
 export const name = config.site.title;
-export { avatar, summary } from '../../craft.config';
-export const pageSize = legacyPageSize;
+export const summary = config.site.description || name;
+// Preserve existing /page/N/ boundaries independently of the room's page size.
+export const pageSize = 10;
 export const pageUrl = (n: number) => (n === 1 ? '/posts/' : '/page/' + n + '/');
 export const tagUrl = (tag: string) => '/tags/' + encodeURIComponent(tag.replace(/^\./, '')) + '/';
 export const categoryUrl = (label: string) =>

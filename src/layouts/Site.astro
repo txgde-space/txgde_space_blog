@@ -4,17 +4,14 @@ import { Content, frontmatter } from '../../source/friends/index.md';
 import Room from '../craft/Room.astro';
 import { posts } from '../lib/blog';
 import type { RoomPage } from '../craft/route';
-import { normalizeFriends, normalizePost } from '../craft/content';
-import { parse } from 'yaml';
-import data from '../../source/_data/links.yml?raw';
+import { normalizePost } from '../craft/content';
 
 type Props = RoomPage;
 const entries = posts.map((p) => normalizePost(p, p.url, p.minutes));
 const documents = [...posts, { url: '/friends/', title: frontmatter.title, Content }];
-const friends = [...normalizeFriends(parse(data)), ...theme.friends];
 ---
 
-<Room {theme} {entries} {documents} {friends} {...Astro.props}>
+<Room {theme} {entries} {documents} {...Astro.props}>
   <slot />
   <Fragment slot="tracking">
     <script is:inline data-fulltext>

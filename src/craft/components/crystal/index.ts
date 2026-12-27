@@ -7,7 +7,7 @@ export default {
   layer: 'desk',
   order: 40,
   decorative: true,
-  draw({ c, night, has, sprite }) {
+  draw({ hit, c, night, has, sprite }) {
     if (has('music')) return;
     if (night) light(c, 117, 284, 46, '#a172ed48');
     sprite(
@@ -21,5 +21,6 @@ export default {
       88,
       252,
     );
+    hit(98, 259, 42, 36);
   },
 } satisfies CraftComponent;

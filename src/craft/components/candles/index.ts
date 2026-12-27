@@ -6,7 +6,7 @@ export default {
   layer: 'desk',
   decorative: true,
   order: 11,
-  draw({ c, t, night: lit }) {
+  draw({ hit, c, t, night: lit }) {
     if (lit) light(c, 221, 274, 129, '#ffb44b66');
     for (const [x, y, h] of [
       [205, 283, 32],
@@ -26,5 +26,6 @@ export default {
       rect(c, x - 2, y - h - 8, 4, 6, '#fffcbd');
       light(c, x, y - h - 5, 27, '#ffaf2b9e');
     }
+    hit(177, 239, 41, 63);
   },
 } satisfies CraftComponent;

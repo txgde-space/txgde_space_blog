@@ -1,0 +1,21 @@
+---
+import theme from './theme';
+const { license } = theme;
+---
+
+{license?.enable && (
+  <aside class="post-license" data-pagefind-ignore>
+    <a rel="license noopener" target="_blank" href={license.url}>
+      {license.name}
+    </a>
+  </aside>
+)}
+<style>
+  .post-license {
+    margin-block: 2em 0.75em;
+    border-top: 1px dashed currentColor;
+    padding-top: 0.85em;
+    font-size: 0.85em;
+    text-align: end;
+  }
+</style>

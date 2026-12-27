@@ -35,7 +35,7 @@ export function languagePool(lang: string, selected?: string[]) {
   });
   if (new Set(languages).size !== languages.length) throw Error('i18n.languages 包含重复语言');
   const first = find(lang)?.tag;
-  if (!first || !languages.includes(first)) throw Error('site.lang 需要对应的已启用语言包 ' + lang);
+  if (!first || !languages.includes(first)) throw Error('i18n.defaultLocale 需要对应的已启用语言包 ' + lang);
   return languages;
 }
 export function translate(source: string, lang: string, count?: number) {

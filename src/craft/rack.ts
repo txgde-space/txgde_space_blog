@@ -1,7 +1,7 @@
 import { drawItem } from './icons.ts';
 import { panelRow, tile } from './timber.ts';
 type Ctx = CanvasRenderingContext2D;
-export type Frame = { label: string; icon: string };
+export type Frame = { shortName?: string; name?: string; icon: string; image?: HTMLImageElement };
 export const rackTop = 46;
 export const rackHeight = 51;
 export const rackLeft = (count: number) => panelRow.x + ((3 - Math.min(count, 3)) * tile) / 2;
@@ -55,7 +55,7 @@ export function drawRack(
 }
 
 // The scene caches each picture separately so a slide only moves existing pixels.
-export function drawFrame(c: Ctx, { label, icon }: Frame, night: boolean) {
+export function drawFrame(c: Ctx, { name, shortName, icon, image }: Frame, night: boolean) {
   const box = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color;
     c.fillRect(x, y, w, h);
@@ -77,7 +77,11 @@ export function drawFrame(c: Ctx, { label, icon }: Frame, night: boolean) {
       box(x, y, 2, 2, '#54251d');
       box(x, y, 1, 1, glint);
     }
-  drawItem(c, icon, 8, 8, 1.5);
+  if (image?.complete && image.naturalWidth) {
+    const scale = 24 / Math.max(image.naturalWidth, image.naturalHeight);
+    const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
+    c.drawImage(image, 20 - w / 2, 20 - h / 2, w, h);
+  } else drawItem(c, icon, 8, 8, 1.5);
   box(-1, 38, 42, 12, '#2e191a');
   box(0, 39, 40, 10, night ? '#512f2b' : '#743720');
   box(0, 39, 40, 1, rim);
@@ -85,6 +89,7 @@ export function drawFrame(c: Ctx, { label, icon }: Frame, night: boolean) {
   c.font = 'bold 8px "Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  const label = shortName ?? name ?? '';
   const chars = Array.from(label);
   c.fillText(chars.length > 8 ? chars.slice(0, 7).join('') + '…' : label, 20, 44, 37);
   c.restore();

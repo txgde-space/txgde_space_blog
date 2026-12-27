@@ -2,9 +2,10 @@
 import theme from '../craft/theme';
 import Site from '../layouts/Site.astro';
 import Social from '../components/Social.astro';
-import { author, contact } from '../../craft.config';
+const author = theme.profile?.name || theme.site.title;
+const avatar = theme.profile?.avatar || theme.site.favicon;
 import { Content } from '../../source/about/index.md';
-import { avatar, posts } from '../lib/blog';
+import { posts } from '../lib/blog';
 const first = posts.at(-1);
 const date =
   first && new Date(first.day).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
@@ -12,7 +13,7 @@ const date =
 
 <Site destination={{ kind: 'page' }} title="关于">
   <div class="narrow about">
-    <img src={theme.profile?.avatar ?? avatar} alt={author} loading="lazy" width="88" height="88" />
+    {avatar && <img src={avatar} alt={author} loading="lazy" width="88" height="88" />}
     <h1 class="page-title">你好，我是 {author}。</h1>
     <div class="prose">
       {first && (
@@ -22,7 +23,6 @@ const date =
         </p>
       )}
       <Content />
-      <a href={contact.home}>个人主页 ↗</a>
     </div>
     <Social />
   </div>

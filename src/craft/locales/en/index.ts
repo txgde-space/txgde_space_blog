@@ -31,7 +31,6 @@ export default {
     点指南针查看关于我: 'Open the compass for my profile',
     点信封读信: 'Open the envelope to read the letter',
     书房工具: 'Study controls',
-    书房快捷栏: 'Shortcuts',
     站点链接: 'Site links',
     回到全景: 'Back to room',
     '↶ 全景': '↶ Room',

@@ -6,6 +6,7 @@ import './map-view.css';
 import './night.css';
 import './static.css';
 import './prose.css';
+import Icon from './Icon.astro';
 import Seo from './Seo.astro';
 import analytics from './analytics.js?raw';
 import { translate } from './i18n';
@@ -35,7 +36,7 @@ const { site, navigation, enabled, options } = theme;
 const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, site.url);
 const post = destination?.kind === 'post' ? entries.find((p) => p.url === destination.url) : undefined;
 const letter = letterDocument(theme.letter?.url, Astro.props.documents ?? []);
-const letterLabel = theme.letter?.label ?? letter?.title;
+const letterLabel = options.components.letter?.name ?? letter?.title;
 const icons: ProjectIcon[] = ['book', 'prism', 'circuit', 'beacon', 'clock', 'ore', 'portal', 'compass'];
 const projects = enabled.includes('projects')
   ? (await roomProjects(theme.projects)).map((p, i) => ({
@@ -46,9 +47,9 @@ const projects = enabled.includes('projects')
 const available = ({ id }: { id: string }) => id !== 'projects' || projects.length > 0;
 const labelFor = (id: string, label: string) => (id === 'letter' ? letterLabel : label);
 const defaultLabel = (id: string) =>
-  (id !== 'letter' && !options.customLabels.includes(id)) || undefined;
+  (id !== 'letter' && !options.customNames.includes(id)) || undefined;
 const pins = theme.pins.filter(available);
-const hotbar = theme.hotbar.filter(available);
+
 const friends = enabled.includes('map') ? normalizeFriends(Astro.props.friends ?? theme.friends) : [];
 const panels = discover<AstroComponentFactory>(
   import.meta.glob<AstroComponentFactory>('./components/*/Panel.astro', {
@@ -99,7 +100,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       document.documentElement.classList.add('interactive');
     </script>
     {site.favicon && <link rel="icon" href={site.favicon} />}
-    {navigation.rss && <link rel="alternate" type="application/rss+xml" href={navigation.rss} />}
+    <link rel="alternate" type="application/rss+xml" href="/rss.xml" />
   </head>
   <body>
     {theme.loading && (
@@ -129,7 +130,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       )}
       <header>
         <div class="logo">
-          {site.showTitleIcon && <Fragment set:html={icon('block')} />}
+          {site.logo && <Icon value={typeof site.logo === 'string' ? site.logo : 'block'} />}
           <span>
             {words.join(' ')} <em>{accent}</em>
           </span>
@@ -170,23 +171,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       ))}
       <div class="tooltip" role="status" hidden></div>
       <div class="toast" role="status" hidden></div>
-      <div class="belt" hidden={!hotbar.length} style={'--slots:' + hotbar.length}>
-        <nav aria-label="书房快捷栏" data-i18n>
-          {hotbar.map(({ id: key, label, icon: symbol }, i) => (
-            <button
-              class="slot"
-              data-i18n={defaultLabel(key)}
-              data-act={key}
-              title={labelFor(key, label) + ' · ' + (i + 1)}
-              aria-label={labelFor(key, label)}
-            >
-              <small>{i + 1}</small>
-              <Fragment set:html={icon(symbol)} />
-              <span data-i18n={defaultLabel(key)}>{labelFor(key, label)}</span>
-            </button>
-          ))}
-        </nav>
-      </div>
       <button class="tool overview" hidden title="回到全景" aria-label="回到全景" data-i18n>
         ↶ 全景
       </button>
@@ -314,10 +298,10 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     >
       <nav>
         <a href="/">{site.title}</a>
-        {navigation.links?.map(({ name, url }) => (
+        {navigation.map(({ name, url }) => (
           <a href={url}>{name}</a>
         ))}
-        {navigation.rss && <a href={navigation.rss}>RSS</a>}
+        {!navigation.some(l => l.url === '/posts/') && <a href="/posts/">{translate('文章归档', site.lang)}</a>}
       </nav>
       <div class="static-content">
         <slot />
@@ -351,5 +335,8 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
       ></script>
     )}
     <slot name="tracking" />
+    {theme.footer.scripts.map(script => script.src !== undefined
+      ? <script is:inline data-footer-script src={script.src}></script>
+      : <script is:inline data-footer-script set:html={script.code}></script>)}
   </body>
 </html>

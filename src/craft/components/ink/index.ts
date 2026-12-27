@@ -6,7 +6,7 @@ export default {
   layer: 'desk',
   decorative: true,
   order: 10,
-  draw({ c }) {
+  draw({ hit, c }) {
     // Inkwell with a diagonally stepped feather.
     rect(c, 410, 281, 32, 4, '#3d191d88');
     rect(c, 411, 267, 21, 15, dark);
@@ -25,5 +25,6 @@ export default {
       }
       rect(c, x, y, 2, 4, '#7c482c');
     }
+    hit(410, 212, 50, 72);
   },
 } satisfies CraftComponent;

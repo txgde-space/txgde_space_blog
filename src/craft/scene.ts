@@ -206,8 +206,11 @@ export class Library {
     this.make = make;
     this.count = bindings.length;
   }
-  pick(x: number, y: number) {
-    return this.hits.findLast((h) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h)?.id;
+  pick(x: number, y: number, hover = false) {
+    const contains = (h: Hit) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
+    return this.hits.findLast((hit) =>
+      contains(hit) && (hover || typeof hit.id === 'number' || !components[hit.id]?.decorative)
+    )?.id;
   }
   draw(c: Ctx, state: State, width: number, height: number, names: string[] = [], opening?: Opening) {
     this.hits = [];
@@ -294,7 +297,7 @@ export class Library {
           settings: this.overrides[id]?.settings ?? {},
           sprite: (key, ...args) => sprite(id + ':' + key, ...args),
           hit: (x, y, w, h) => {
-            if (!item.decorative) projection.hit(id, x + dx, y + dy, w, h);
+            if (!item.decorative || this.overrides[id]?.label) projection.hit(id, x + dx, y + dy, w, h);
           },
         });
         c.restore();

@@ -11,7 +11,7 @@ export type Preferences = {
   };
   animation?: { enabled?: boolean; turnSpeed?: number; cameraSpeed?: number };
   layout?: Layout;
-  i18n?: { languages?: string[] };
+  i18n?: { defaultLocale?: string; languages?: string[] };
   analytics?: {
     vercount?: boolean;
     scripts?: { src: string; attributes?: Record<string, string> }[];
@@ -77,7 +77,7 @@ export function preferences(input: Preferences) {
   return { motion, reading, style, layout };
 }
 
-export function tracking(input: Preferences['analytics'], legacy: boolean) {
+export function tracking(input: Preferences['analytics']) {
   const scripts = input?.scripts ?? [];
   if (!Array.isArray(scripts)) throw Error('analytics.scripts 需要数组');
   for (const item of scripts) {
@@ -89,5 +89,5 @@ export function tracking(input: Preferences['analytics'], legacy: boolean) {
         Object.entries(attributes).some(([k, v]) => !/^data-[a-z0-9_-]+$/.test(k) || typeof v !== 'string'))
       throw Error('analytics.scripts.attributes 只支持 data-* 字符串');
   }
-  return { vercount: flag('analytics.vercount', input?.vercount, legacy), scripts };
+  return { vercount: flag('analytics.vercount', input?.vercount, false), scripts };
 }

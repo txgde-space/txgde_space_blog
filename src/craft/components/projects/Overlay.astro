@@ -1,4 +1,5 @@
 ---
+import { hintText } from '../../hints';
 import type { Project } from '../../projects';
 interface Props {
   projects: Project[];
@@ -13,21 +14,24 @@ const scrollable = projects.length > 3;
     {scrollable && (
       <button type="button" class="rack-prev" aria-label="上一个项目" hidden data-i18n></button>
     )}
-    {projects.map(({ name, label, url, icon, description }) => (
+    {projects.map(({ name, shortName, label, url, icon, description }) => (
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         hidden
         data-icon={icon}
-        data-label={label ?? name}
+        data-label={shortName ?? name}
         aria-label={name + '（新窗口打开）'}
         data-i18n
       >
-        <span>
-          <b>{name} ↗</b>
-          {description && <small>{description}</small>}
-        </span>
+        {label !== false && (
+          <span>
+            <b>{label ? hintText(label, false) : name + ' ↗'}</b>
+            {typeof label === 'object' && <b class="night-hint">{label.night}</b>}
+            {!label && description && <small>{description}</small>}
+          </span>
+        )}
       </a>
     ))}
     {scrollable && (
@@ -35,8 +39,17 @@ const scrollable = projects.length > 3;
     )}
   </nav>
 )}
-<button class="tool focus-index" data-focus-panel="projects" data-i18n hidden>查看全部项目</button>
+<button class="tool focus-index" data-focus-panel="projects" data-i18n hidden>
+  查看全部项目
+</button>
 <style>
+  .night-hint,
+  :global(.night) b:has(+ .night-hint) {
+    display: none;
+  }
+  :global(.night) .night-hint {
+    display: block;
+  }
   .project-rack button {
     position: absolute;
     left: 0;

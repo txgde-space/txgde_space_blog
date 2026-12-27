@@ -23,7 +23,8 @@ export function normalizeFriends(data: unknown): Friend[] {
     return [
       {
         name,
-        link: safeURL(text(f.link ?? f.url)),
+        url: safeURL(text(f.url)),
+        ...(f.label !== undefined ? { label: f.label as Friend['label'] } : {}),
         avatar: avatar ? safeURL(avatar) : undefined,
         description: text(f.description ?? f.desc ?? f.bio),
       },

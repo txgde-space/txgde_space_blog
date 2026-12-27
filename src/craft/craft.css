@@ -172,7 +172,6 @@ header {
   justify-content: space-between;
   z-index: 2;
 }
-.slot,
 .tool,
 .pin {
   pointer-events: auto;
@@ -182,7 +181,7 @@ header {
   filter: drop-shadow(0 3px #29131b) drop-shadow(2px 0 #29131b) drop-shadow(-2px 0 #29131b)
     drop-shadow(0 -2px #29131b);
 }
-.logo svg {
+.logo :is(svg, .craft-icon) {
   width: clamp(36px, 6cqh, 58px);
   height: auto;
 }
@@ -201,7 +200,6 @@ header nav {
 }
 .tool,
 .belt nav,
-.slot,
 .pin,
 .tooltip,
 .toast {
@@ -212,8 +210,7 @@ header nav {
     inset 0 4px #d19053,
     0 3px 0 #190a12a8;
 }
-.tool,
-.slot {
+.tool {
   display: grid;
   place-items: center;
   position: relative;
@@ -237,8 +234,6 @@ header nav {
   display: none;
 }
 .tool:hover,
-.slot:hover,
-.slot.lit,
 .pin:hover {
   background: #774233;
   box-shadow:
@@ -246,8 +241,7 @@ header nav {
     inset 0 4px #e69b53,
     0 3px #23111c;
 }
-.tool:active,
-.slot:active {
+.tool:active {
   top: 2px;
 }
 .pin {
@@ -308,35 +302,6 @@ header nav {
     inset 0 0 0 2px #bd8043,
     inset 0 4px #ffe398,
     0 5px 0 #261016aa;
-}
-.slot {
-  width: clamp(53px, 8.4cqh, 76px);
-  gap: 1px;
-  grid-template-rows: 1fr auto;
-  aspect-ratio: 1;
-  border-width: 2px;
-  padding: 4px 0 3px;
-  box-shadow:
-    inset 0 0 0 2px #694032,
-    inset 0 4px #291622;
-  font-size: clamp(11px, 1.6cqh, 14px);
-  font-weight: 600;
-}
-.slot svg {
-  width: 62%;
-  height: auto;
-  filter: drop-shadow(0 2px #1a1018);
-}
-.slot small {
-  position: absolute;
-  top: 1px;
-  left: 4px;
-  font: 16px/1 var(--pixel);
-  color: #f6d38a;
-}
-.slot.lit,
-.slot:hover {
-  transform: translateY(-4px);
 }
 .tooltip,
 .toast {
@@ -1146,7 +1111,7 @@ article :not(pre) > code {
   .logo span {
     font-size: clamp(26px, 6.8cqw, 38px);
   }
-  .logo svg {
+  .logo :is(svg, .craft-icon) {
     width: 28px;
   }
   header nav {
@@ -1154,9 +1119,6 @@ article :not(pre) > code {
   }
   .tool {
     width: 34px;
-  }
-  .slot {
-    width: clamp(45px, 14cqw, 59px);
   }
   dialog section {
     padding: 14px 16px;
@@ -1187,13 +1149,6 @@ article :not(pre) > code {
   }
 }
 @container craft (max-height: 520px) {
-  .slot {
-    width: 45px;
-    padding: 0;
-  }
-  .slot small {
-    display: none;
-  }
   .belt {
     bottom: 5px;
   }
@@ -1226,26 +1181,15 @@ article :not(pre) > code {
   box-shadow: inset 0 0 0 2px #ffde8f;
 }
 @container craft (max-width: 350px) {
-  .logo svg {
+  .logo :is(svg, .craft-icon) {
     display: none;
   }
-}
-/* Inventory scales to the configured set of tools. */
-.slot {
-  width: min(clamp(50px, 7.9cqh, 74px), calc((97cqw - 16px) / var(--slots) - 3px));
-}
-.slot svg {
-  max-height: 100%;
 }
 .logo span {
   max-width: 48cqw;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-bottom: 0.1em;
-}
-.room.playing .slot[data-act='music'] {
-  box-shadow: inset 0 0 0 2px #90f5ef;
-  background: #2b5750;
 }
 .unmapped {
   position: absolute;
@@ -1389,33 +1333,12 @@ audio {
   .logo span {
     max-width: calc(100cqw - 152px);
   }
-  .slot {
-    padding: 2px 0;
-    gap: 0;
-    aspect-ratio: auto;
-    min-height: 45px;
-  }
-  .slot svg {
-    width: 72%;
-  }
-  .slot small {
-    display: none;
-  }
-  .slot span {
-    font-size: 10px;
-    line-height: 1.2;
-  }
   .deck {
     flex-direction: column;
   }
   .record-details {
     width: 100%;
     text-align: center;
-  }
-}
-@container craft (max-height: 520px) {
-  .slot {
-    width: min(45px, calc((96cqw - 16px) / var(--slots) - 3px));
   }
 }
 
@@ -1435,12 +1358,9 @@ dialog.arrived::backdrop {
   backdrop-filter: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :where(.tool, .pin, .slot, .binding button, .item, .chapter-links button, .turn button, .pagination button) {
+  :where(.tool, .pin, .binding button, .item, .chapter-links button, .turn button, .pagination button) {
     transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease,
       opacity 160ms ease, translate 110ms ease;
-  }
-  .slot {
-    transition-property: background-color, color, box-shadow, opacity, translate, transform;
   }
   .tool svg, .page-arrow {
     transition: translate 170ms ease-out;
@@ -1723,4 +1643,12 @@ dialog[data-view='document-page'] { width: min(820px, 93cqw); }
   transition: none !important;
   animation: none !important;
   scroll-behavior: auto !important;
+}
+
+.craft-icon {
+  object-fit: contain;
+  aspect-ratio: 1;
+}
+.craft-icon:not([hidden]) + svg {
+  display: none;
 }

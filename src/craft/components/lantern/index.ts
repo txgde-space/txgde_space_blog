@@ -39,8 +39,9 @@ export default {
   label: '灯笼',
   layer: 'hanging',
   decorative: true,
-  draw({ c, night }) {
+  draw({ hit, c, night }) {
     lantern(c, 207, 103, night);
     if (night) light(c, 204, 109, 118, '#ffa31e77');
+    hit(194, 78, 26, 43);
   },
 } satisfies CraftComponent;

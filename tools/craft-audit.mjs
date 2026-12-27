@@ -17,10 +17,8 @@ const { features = {}, components: overrides = {}, scene = {} } = settings;
 const references = new Set([
   ...Object.keys(features),
   ...Object.keys(overrides),
-  ...Object.keys(scene.labels ?? {}),
   ...(scene.toolbar ?? []),
   ...(scene.pins ?? []),
-  ...(scene.hotbar ?? []),
 ]);
 for (const id of references) if (!components[id]) warnings.push('配置引用了未安装的组件 ' + id);
 console.log('界面语言', theme.options.languages.join(' / '), '默认', theme.site.lang);
@@ -38,7 +36,6 @@ for (const [id, item] of Object.entries(components)) {
     has('Overlay') && '覆盖层',
     theme.pins.some((i) => i.id === id) && '标牌',
     theme.toolbar.some((i) => i.id === id) && '工具栏',
-    theme.hotbar.some((i) => i.id === id) && '快捷栏',
   ].filter(Boolean);
   console.log(status, id, item.label, parts.join(' / '));
   if (!item.decorative && !item.activate && !has('Panel') && !has('Overlay'))

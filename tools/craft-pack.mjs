@@ -36,6 +36,8 @@ $('img[src^="/"]').each((_, el) => $(el).attr('src', embed($(el).attr('src'))));
 $('a[href^="/"],link[rel=alternate][href^="/"]').each((_, el) =>
   $(el).attr('href', origin + $(el).attr('href')),
 );
+$(".project-rack [data-icon^='/']").each((_, el) => $(el).attr("data-icon", embed($(el).attr("data-icon"))));
+$("script[data-footer-script][src^='/']").each((_, el) => $(el).attr("src", origin + $(el).attr("src")));
 const config = JSON.parse($('#craft-options').text());
 if (config.music.api) config.music.api = new URL(config.music.api, origin).href;
 $('#craft-options').text(JSON.stringify(config).replaceAll('<', '\\u003c'));
