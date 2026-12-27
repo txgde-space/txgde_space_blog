@@ -760,6 +760,11 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const create = document.createElement.bind(document);
   document.createElement = (tag) => (tag === 'canvas' ? createCanvas(1, 1) : create(tag));
   canvas.getContext = () => buffer.getContext('2d');
+  // Model a toolbar above the rack at the default 1280 × 720 viewport.
+  Object.defineProperties($('header'), { offsetLeft: { value: 26 }, offsetTop: { value: 16 } });
+  Object.defineProperties($('header nav'), {
+    offsetLeft: { value: 1040 }, offsetTop: { value: 0 }, offsetHeight: { value: 42 },
+  });
   let layoutWidth = 0;
   Object.defineProperties(canvas, {
     clientWidth: { get: () => layoutWidth },
@@ -984,11 +989,16 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   const projectPin = $('.pin[data-act=projects]');
   assert.ok(!projectPin.hidden);
   assert.equal(projectPin.textContent.trim(), '项目展示');
-  assert.match(projectPin.style.transform, /translate/);
+  const originOf = (node) => node.style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
+  const firstControl = scrollable ? $('.rack-prev') : frames[0];
+  assert.ok(projectPin.classList.contains('beside'));
+  assert.ok(originOf(projectPin)[0] + 12 <= originOf(firstControl)[0]);
   await click('.pin[data-act=projects]');
   frame((now += 48));
   assert.equal(shell.dataset.focus, 'projects');
   assert.ok(!dlg.open && !projectPin.hidden && !$('.overview').hidden);
+  assert.ok(!projectPin.classList.contains('beside'));
+  assert.ok(originOf(projectPin)[1] + 12 <= originOf(firstControl)[1]);
   const detail = $('[data-focus-panel=projects]');
   assert.ok(!detail.hidden && (!scrollable || !$('.rack-next').hidden));
   const rackPose = () => frames.map((a) => a.style.transform);

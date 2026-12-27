@@ -1141,6 +1141,7 @@ function clamp(n: number, a: number, b: number) {
   return Math.max(a, Math.min(b, n));
 }
 let initialPaint = true;
+let toolbarLeft = 0, toolbarBottom = 0;
 let ratio = 1,
   layoutWidth = 0,
   layoutHeight = 0;
@@ -1176,6 +1177,10 @@ function size() {
   outline.resize(w);
   layoutWidth = w;
   layoutHeight = h;
+  // Measure in room coordinates on resize, outside the parallax loop.
+  const header = get('header'), tools = get('header nav');
+  toolbarLeft = header.offsetLeft + tools.offsetLeft;
+  toolbarBottom = header.offsetTop + tools.offsetTop + tools.offsetHeight;
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
@@ -1420,7 +1425,6 @@ function badges() {
     const rail = key === 'shelf' || key === 'projects';
     const edge = hit.x / ratio;
     const beside = active && key === 'shelf' && y < 0 && edge > 144 && edge < layoutWidth;
-    pin.classList.toggle('beside', beside);
     const left = beside ? edge - 70 : active ? clamp(x, 62, layoutWidth - 62) : x;
     const top = beside
       ? layoutHeight * 0.28
@@ -1441,9 +1445,28 @@ function badges() {
             top > layoutHeight - 67 ||
             state.zoom > 1.5)),
     );
-    if (!pin.hidden)
+    if (pin.hidden) continue;
+    if (key === 'projects') {
+      // Leave room for the diamond pointer, the hover outline and the
+      // carousel arrow. On short screens point in from the left instead.
+      const rackLeft = (room.projectArrows[0]?.x ?? hit.x) / ratio;
+      const gap = 14;
+      // A little extra clearance on the way back prevents small camera
+      // movements from switching sides while the pointer approaches.
+      const slack = pin.classList.contains('beside') ? 16 : 0;
+      const ceiling = left + 62 + slack > toolbarLeft ? toolbarBottom : 0;
+      const side = y < ceiling + 42 + gap + slack && rackLeft > 144;
+      const px = side ? rackLeft - gap : left;
+      const py = side ? y + hit.h / (2 * ratio) : y - gap;
+      pin.classList.toggle('beside', side);
       pin.style.transform =
-        'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
+        'translate(' + Math.round(px) + 'px,' + Math.round(py) + 'px) ' +
+        (side ? 'translate(-100%,-50%)' : 'translate(-50%,-100%)');
+      continue;
+    }
+    pin.classList.toggle('beside', beside);
+    pin.style.transform =
+      'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-65%)';
   }
 }
 const moveX = cameraAxis(),
