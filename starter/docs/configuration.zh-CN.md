@@ -42,7 +42,7 @@ export default {
 
 | 字段 | 作用 |
 | :--- | :--- |
-| `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（界面默认语言，可选 `'zh-CN'` 或 `'en'`）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
+| `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（界面默认语言，内置 `'zh-CN'` 或 `'en'`）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
 | `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
 | `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，在「关于我」中展示。示例配置隐藏面板中的链接。 |
 | `navigation` | `rss` 填订阅地址；`links` 可以往「关于我」里追加额外的导航链接。 |
@@ -54,8 +54,53 @@ export default {
 | `projects` | 右墙项目展示架，可手填列表，也可在构建时自动拉取 GitHub 公开仓库。 |
 | `friends` | 友链列表，每项为 `{ name, link, avatar?, description? }`。地图以作者头像为中心向外连线，没填头像时回退到站点图标或名字首字。 |
 | `music` | 桌面唱片机配置，填好 `api` 歌单地址后出现。`volume` 范围 `0`–`1`（默认 `0.4`），`loop` 控制列表循环（默认 `true`）。 |
-| `siteInfo` | 设置木牌的建站时间 `since` 和统计服务 `counter`。省略此项可隐藏木牌。 |
+| `siteInfo` | 配置站点木牌及建站时间 `since`。省略此项可隐藏木牌。 |
 | `footer` | 设置版权、RSS 与站点地图链接、备案信息和 Powered by。 |
+| `appearance` | 界面字体、昼夜纸色、文字、强调色与书房叠色。 |
+| `animation` | 总开关、翻页速度与镜头速度。 |
+| `reader` | 阅读器尺寸、正文字号、目录默认状态与侧拉断点。 |
+| `layout` | 书架、桌子、桌书、信封和地图的位置。 |
+| `i18n` | 启用的界面语言与切换顺序。 |
+| `analytics` | 正式域名的 Vercount 和自定义统计脚本。 |
+
+### 外观与交互配置
+
+把需要的字段写入根目录 `craft.config.ts` 的默认导出对象。下面是一组自定义示例。修改后重新构建。
+
+```ts
+appearance: {
+  fontFamily: 'system-ui, sans-serif',
+  day: { paper: '#ffedc4', ink: '#412419', accent: '#884208' },
+  night: { paper: '#322629', ink: '#f0debf', accent: '#ffcf84', tint: '#10235814' },
+},
+animation: { enabled: true, turnSpeed: 1.2, cameraSpeed: 1 },
+reader: { maxWidth: 1500, maxHeight: 1240, fontSize: 18, outlineOpen: false, drawerWidth: 820 },
+layout: { shelf: [0, 0], table: [0, 0], book: [4, 0], letter: [0, -3], map: [-6, 2] },
+i18n: { languages: ['zh-CN', 'en'] },
+analytics: { vercount: false, scripts: [] },
+```
+
+- `appearance` 留空沿用主题样式。`fontFamily` 使用浏览器可用的 CSS 字体列表，像素标题保留专用字体。`paper`、`ink`、`accent` 使用 `#RRGGBB`，分别调整书页底色、正文和强调色。`tint` 用 `#RRGGBBAA` 为整个书房画面叠色，最后两位表示透明度。
+- `turnSpeed` 控制书页翻动，`cameraSpeed` 控制聚焦、打开和收回。范围均为 `0.25–4`，默认 `1`，值越大越快。`enabled: false` 跳过动效并停用倾斜和旋转提示。系统减弱动态效果始终生效。进站提示另由 `scene.loading` 控制。
+- 阅读器外框宽度上限默认 1500 px（680–3000），内页高度上限默认 1240 px（320–2400），小屏会自动缩小。正文字号范围 12–28 px，省略时自适应。宽屏默认展开目录，读者操作后以本地偏好为准。横向可用屏宽不超过 `drawerWidth` 时使用侧拉目录，默认 820 px（600–1400）。
+- `layout` 使用 640 × 360 参考画布上的 `[右移, 下移]`。负值向左或向上。`shelf` 带动抽屉和书脊，`table` 带动桌面物品，`book` 和 `letter` 在此基础上继续偏移。标牌、点击区域与镜头跟随。其他摆件用 `components.<id>.offset`。位置不自动避让，请预览检查遮挡。
+- `analytics.vercount: true` 启用站点和文章计数。省略时兼容旧的 `siteInfo.counter: 'vercount'`。接入其他服务时可填 `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`。只使用可信的 HTTPS 地址或站内路径，附加属性仅接受 `data-*` 字符串。脚本只在 `site.url` 同源页面加载，离线包会移除它们。第三方脚本需要自行处理书房阅读事件 `craft:read`，文章地址在 `event.detail.url`。
+
+### 新增界面语言
+
+默认发现 `src/craft/locales/*/index.ts` 下的全部语言包。可复制 `en` 目录，或新建 `src/craft/locales/fr/index.ts`。目录名用语言标签的小写形式。
+
+```ts
+import type { Locale } from '../../i18n';
+
+export default {
+  tag: 'fr', name: 'Français', short: 'FR',
+  messages: { '最新文章': 'Articles', '文章分类': 'Catégories', '{n} 篇': '{n} articles' },
+  singular: { '{n} 篇': '{n} article' },
+} satisfies Locale;
+```
+
+未提供的译文回退到中文，保留原有占位符。省略 `i18n.languages` 自动启用所有语言。显式列表按顺序循环，须包含 `site.lang` 对应语言，仅启用一种时隐藏按钮。运行 `npm run craft:audit` 检查识别结果。
 
 ### 场景与交互
 
@@ -95,7 +140,7 @@ export default {
 | `compass` | 桌面指南针（关于我）。示例配置将 `components.compass.settings.showLinks` 设为 `false`。设为 `true` 或省略时显示个人链接、导航和 RSS，底部物品栏不受影响。 | `clock` | 窗台日月钟（本地时间与阅读足迹） |
 | `search` | 桌面放大镜与 `/` 搜索快捷键 | `music` | 桌面唱片机（需配 `music.api`） |
 | `notice` | 地图下方木牌（需配 `siteInfo`） | `lamp` / `full` | 右上角昼夜切换与全屏按钮 |
-| `language` | 中英文切换按钮 | `tilt` | 手机倾斜视差 |
+| `language` | 界面语言切换按钮 | `tilt` | 手机倾斜视差 |
 
 场景里的装饰和背景也都是独立组件，可以用 `features.<id>: false` 单独关掉：
 
@@ -119,7 +164,7 @@ scene: {
 },
 ```
 
-- `offset: [dx, dy]` 是在 `640 × 360` 参考画布上向右、向下挪动的像素数，点击热区会跟着一起走。跟镜头特写绑死的组件（`shelf`、`archive`、`book`、`letter`、`map`、`wall`、`table`）带 `fixed: true`，不能直接用 `offset` 挪位置。
+- `offset: [dx, dy]` 是在 `640 × 360` 参考画布上向右、向下挪动的像素数，点击热区会跟着一起走。书架、桌面、桌书、信封和地图使用 `layout`，归档抽屉跟随书架，墙体固定。
 - `order` 决定同一图层（`layer`）里谁画在前面，数字越大越靠前。
 - `settings` 传给组件自己用，具体支持哪些字段由对应组件校验。
 
@@ -228,7 +273,7 @@ siteInfo: {
 ```
 
 - `since` 需要带时区的 ISO 8601 时间字符串。
-- 如果站点接了 Vercount 统计，可以在 `siteInfo` 里加上 `counter: 'vercount'`（面板里留好了 `busuanzi_value_site_pv` 和 `busuanzi_value_site_uv` 两个位置），再从 `src/pages/index.astro` 的 `<Room>` 组件通过 `tracking` 插槽引入你自己的统计脚本。模板默认不带任何第三方统计代码。
+- 统计服务在 `analytics` 中配置，模板默认关闭。
 
 ### 统一页脚（`footer`）
 

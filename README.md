@@ -47,6 +47,8 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 ## 主题维护
 
+在 `craft.config.ts` 中通过 `appearance`、`animation`、`reader`、`layout`、`i18n` 和 `analytics` 设置外观、动画、阅读器、物件位置、语言和统计服务。参见[配置示例](starter/docs/configuration.zh-CN.md#外观与交互配置)。新语言包放在 `src/craft/locales/<语言标签小写>/index.ts`，运行 `npm run craft:audit` 查看启用列表。
+
 新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.zh-CN.md#扩展开发)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
 
 - `npm run craft:audit` 查看当前配置和遗留引用。
@@ -84,10 +86,10 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.zh-CN.md#网络唱片机music)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
 
-运行 `npm run craft:starter -- ../astro-craft` 导出独立的 AstroCraft 主题，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或统计脚本。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。
+运行 `npm run craft:starter -- ../astro-craft` 导出独立的 AstroCraft 主题，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或个人统计配置。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。
 
 ## 历史数据与统计
 
-旧站最后一次 Hexo 构建使用的域名与文章地址继续生效。保留 `source/_posts/` 的原文件名、日期和大小写。站点使用 Vercount。正式域名加载的 `static/js/site-counter.js` 负责站点访问量、访客数和独立文章页阅读量。书房内成功显示正文后发出 `craft:read`，按原文章的 canonical 地址记录一次阅读，沿用首页的访客身份。仅打开目录、搜索、预览和离线阅读不会增加文章阅读量。计数请求失败不影响正文。
+旧站最后一次 Hexo 构建使用的域名与文章地址继续生效。保留 `source/_posts/` 的原文件名、日期和大小写。站点使用 Vercount。正式域名加载的 `src/craft/analytics.js` 负责站点访问量、访客数和独立文章页阅读量。书房内成功显示正文后发出 `craft:read`，按原文章的 canonical 地址记录一次阅读，沿用首页的访客身份。仅打开目录、搜索、预览和离线阅读不会增加文章阅读量。计数请求失败不影响正文。
 
 旧站已关闭 Twikoo，Git 仓库未包含评论数据库。不要将旧地址直接接入页面，后端情况见 [维护记录](docs/maintenance-2026-09.md)。

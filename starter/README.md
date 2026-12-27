@@ -16,7 +16,8 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 - Interactive Canvas pixel-art study room on the home page
 - Automatic landscape layout on phones, with a short rotation hint, larger books and compact reading controls
 - Pinch to frame the room, tilt your phone for parallax and return to the same view after reading
-- Switch between English and Simplified Chinese in the room. The archive and standalone reader remember your choice.
+- Switch between English and Simplified Chinese or add a language pack under `src/craft/locales/`.
+- [Configure the reader, colors, motion and object positions](docs/configuration.md#display-and-interaction-settings). Analytics are opt-in.
 - Post links open the reader in the room. Browse `/posts/`, `/categories/`, `/tags/` or `/archives/`, read without JavaScript, or subscribe via `/rss.xml`.
 - Light / dark mode with 4 built-in parallax window scenes
 - Three-tier bookshelf (categories, tags, years) and instant search (`/`)

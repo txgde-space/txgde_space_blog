@@ -42,7 +42,7 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 
 | Field | What it does |
 | :--- | :--- |
-| `site` | `title` sets the page `<title>` and the room's top nameplate; `url` is your root domain (no subpath). Optional: `description`, `lang` (default interface language, `'zh-CN'` or `'en'`), `favicon`, and `showTitleIcon` (defaults to `true`; `false` hides the pixel block icon next to the title). |
+| `site` | `title` sets the page `<title>` and the room's top nameplate; `url` is your root domain (no subpath). Optional: `description`, `lang` (default interface language, built-in options `'zh-CN'` or `'en'`), `favicon`, and `showTitleIcon` (defaults to `true`; `false` hides the pixel block icon next to the title). |
 | `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
 | `profile` | Author info (`name`, `avatar`, `bio`, and `links: [{ name, url, inBar?, icon? }]`) shown inside the Compass ("About") panel. The example hides the links in this panel. |
 | `navigation` | `rss` points to your feed path; `links` adds extra links to the Compass panel. |
@@ -54,8 +54,53 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 | `projects` | Wall project frames—either a manual list or fetched from public GitHub repos during build. |
 | `friends` | Friend links (`{ name, link, avatar?, description? }[]`), drawn around the author's avatar on a zoomable map. Falls back to site favicon or first character if `avatar` is omitted. |
 | `music` | Desk jukebox settings. Appears once `api` is set. `volume` is `0`–`1` (default `0.4`); `loop` toggles playlist looping (default `true`). |
-| `siteInfo` | Set the site board's start time (`since`) and counter. Omit to hide the board. |
+| `siteInfo` | Set the site board’s start time (`since`). Omit to hide the board. |
 | `footer` | Configure copyright, RSS and sitemap links, registration records and credits. |
+| `appearance` | UI font, day and night paper, ink, accents and room tint. |
+| `animation` | Motion switch, page turn speed and camera speed. |
+| `reader` | Reader dimensions, font size, outline default and drawer breakpoint. |
+| `layout` | Shelf, desk, book, envelope and map offsets. |
+| `i18n` | Enabled interface languages and cycling order. |
+| `analytics` | Vercount and custom scripts on the production origin. |
+
+### Display and interaction settings
+
+Add the fields you need to the default export in `craft.config.ts` and rebuild. These values illustrate a custom setup.
+
+```ts
+appearance: {
+  fontFamily: 'system-ui, sans-serif',
+  day: { paper: '#ffedc4', ink: '#412419', accent: '#884208' },
+  night: { paper: '#322629', ink: '#f0debf', accent: '#ffcf84', tint: '#10235814' },
+},
+animation: { enabled: true, turnSpeed: 1.2, cameraSpeed: 1 },
+reader: { maxWidth: 1500, maxHeight: 1240, fontSize: 18, outlineOpen: false, drawerWidth: 820 },
+layout: { shelf: [0, 0], table: [0, 0], book: [4, 0], letter: [0, -3], map: [-6, 2] },
+i18n: { languages: ['zh-CN', 'en'] },
+analytics: { vercount: false, scripts: [] },
+```
+
+- Leave `appearance` empty for the built-in palette. `fontFamily` takes a CSS font stack available to the browser. Pixel titles retain their own font. Use `#RRGGBB` for paper, body text and accents, or `#RRGGBBAA` for a translucent room tint.
+- `turnSpeed` controls page turns. `cameraSpeed` controls focus and object travel. Each ranges from 0.25 to 4 and defaults to 1. Larger values are faster. `enabled: false` skips animations and disables tilt and the rotation hint. System reduced motion remains effective. `scene.loading` controls the loading prompt separately.
+- Reader width defaults to 1500 px (680–3000), inner page height to 1240 px (320–2400). Both shrink to fit the screen. Omit `fontSize` for responsive type or set 12–28 px. The desktop outline starts open. Saved reader preferences override the default. At or below `drawerWidth` (default 820 px, range 600–1400), the outline opens as a drawer.
+- `layout` takes offsets recorded as `[right, down]` on a 640 × 360 canvas. Use negative values for left or up. Drawers and spines move with the shelf. Moving the desk also shifts its props. The book and envelope offsets are relative to the desk. Labels, hit areas and cameras follow. Use `components.<id>.offset` for individual props. Preview for overlaps.
+- `analytics.vercount: true` enables site and post counts. If omitted, the legacy `siteInfo.counter: 'vercount'` still works. Other services can use `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`. Only use trusted HTTPS or root-relative URLs. Extra attributes accept only `data-*` strings. Scripts load only on the configured site origin and are stripped from offline exports. Custom scripts can listen for `craft:read` and read the post URL from `event.detail.url`.
+
+### Add an interface language
+
+Language packs are discovered under `src/craft/locales/*/index.ts`. Copy the English directory or create `src/craft/locales/fr/index.ts`. Use the lowercase language tag for the directory.
+
+```ts
+import type { Locale } from '../../i18n';
+
+export default {
+  tag: 'fr', name: 'Français', short: 'FR',
+  messages: { '最新文章': 'Articles', '文章分类': 'Catégories', '{n} 篇': '{n} articles' },
+  singular: { '{n} 篇': '{n} article' },
+} satisfies Locale;
+```
+
+Keep placeholders intact. Missing translations fall back to Chinese. Omit `i18n.languages` to include all packs. An explicit list sets the cycling order and must include the language for `site.lang`. A single language hides the switch. Run `npm run craft:audit` to check discovery.
 
 ### Scene & Controls
 
@@ -119,7 +164,7 @@ scene: {
 },
 ```
 
-- `offset: [dx, dy]` nudges both the drawing and its click hitbox right and down on the `640 × 360` canvas. Camera-locked props (`shelf`, `archive`, `book`, `letter`, `map`, `wall`, `table`) are marked `fixed: true` and cannot be moved with `offset`.
+- `offset: [dx, dy]` nudges both the drawing and its click hitbox right and down on the `640 × 360` canvas. Use `layout` for the shelf, desk, book, envelope and map. The drawer follows the shelf and the wall stays fixed.
 - `order` sets the draw order within the same `layer` (larger numbers draw on top).
 - `settings` passes custom options to that component's own validator.
 
@@ -228,7 +273,7 @@ siteInfo: {
 ```
 
 - `since` must be an ISO 8601 timestamp with a timezone offset.
-- If you use Vercount analytics, add `counter: 'vercount'` to `siteInfo` (which exposes `#busuanzi_value_site_pv` and `#busuanzi_value_site_uv` in the panel) and pass your script into `<Room>` via the `tracking` slot in `src/pages/index.astro`. No tracking scripts ship with the template by default.
+- Configure counters under `analytics`. Tracking is off by default.
 
 ### Shared footer (`footer`)
 
