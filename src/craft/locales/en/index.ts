@@ -84,6 +84,7 @@ export default {
     '暂时没能加载正文。': 'Could not load this post.',
     打开原文: 'Open original post',
     收起目录: 'Hide contents',
+    展开目录: 'Show contents',
     文章开头: 'Start of post',
     本地时间: 'Local time',
     '左右拖动，看看书架和地图': 'Drag sideways to see the shelf and map.',

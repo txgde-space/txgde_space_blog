@@ -22,11 +22,14 @@ export function connectOutline(
   let compact = false;
   function sync(drawer = false) {
     const on = headings.length > 0 && (compact ? drawer : wideOpen);
-    nav.hidden = !on;
+    nav.hidden = !headings.length;
+    nav.inert = !on;
     toggle.hidden = !headings.length;
     root.classList.toggle('outline-open', compact && on);
     toggle.setAttribute('aria-expanded', String(on));
-    toggle.textContent = on ? t('收起目录') : t('目录');
+    const label = t(on ? '收起目录' : '展开目录');
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
     if (on && buttons[current]) reveal(buttons[current]);
   }
   function mark(index: number) {
@@ -36,7 +39,7 @@ export function connectOutline(
     const button = buttons[index];
     if (!button) return;
     button.setAttribute('aria-current', 'location');
-    if (!nav.hidden) reveal(button);
+    if (!nav.inert) reveal(button);
   }
   function reveal(button: HTMLButtonElement) {
     const offset = blockStart(button) - blockStart(entries);
@@ -100,13 +103,13 @@ export function connectOutline(
       wideOpen = !wideOpen;
       remember(wideOpen);
     }
-    sync(nav.hidden);
+    sync(nav.inert);
     track();
   };
   reader.addEventListener('scroll', track, { passive: true });
   reader.addEventListener('load', track, true);
   reader.addEventListener('pointerdown', () => {
-    if (compact && !nav.hidden) sync();
+    if (compact && !nav.inert) sync();
   });
   window.addEventListener('resize', track);
   function dismiss() {

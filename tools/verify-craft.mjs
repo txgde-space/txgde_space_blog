@@ -1050,9 +1050,14 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       scrolled = i;
     };
   });
+  assert.ok(!$('.binding .outline-toggle'));
+  assert.ok($('.reading-spread .outline-toggle svg.page-arrow'));
+  assert.equal($('.outline-toggle').getAttribute('aria-label'), '收起目录');
   assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'true');
   await click('.outline-toggle');
-  assert.ok($('.chapter-nav').hidden);
+  assert.equal($('.outline-toggle').getAttribute('aria-label'), '展开目录');
+  assert.ok($('.outline-toggle svg.page-arrow'));
+  assert.ok($('.chapter-nav').inert);
   assert.equal(storage.get('craft:outline'), '0');
   layoutWidth = 800;
   resize.forEach((handler) => handler());
@@ -1069,10 +1074,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(links.filter((el) => el.hasAttribute('aria-current')).length, 1);
   layoutWidth = 1280;
   resize.forEach((handler) => handler());
-  assert.ok($('.chapter-nav').hidden);
+  assert.ok($('.chapter-nav').inert);
   await click('.outline-toggle');
   assert.equal(storage.get('craft:outline'), '1');
-  assert.ok(!$('.chapter-nav').hidden);
+  assert.ok(!$('.chapter-nav').inert);
   const page = $('article');
   Object.defineProperties(page, {
     clientHeight: { value: 300, configurable: true },

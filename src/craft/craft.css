@@ -490,7 +490,7 @@ dialog .paper[data-sheet='reading'] {
    cover, so the reader can still leave or close the book during either turn. */
 dialog .paper[data-sheet='reading'] .binding {
   justify-content: center;
-  padding: 5px min(170px, 31cqw);
+  padding: 5px 60px;
   background: linear-gradient(#c17a332b, transparent);
   color: #713621;
   border-bottom: 3px double #bd8244;
@@ -529,7 +529,6 @@ dialog[data-view='reading'] :is(.back, .close) {
 dialog[data-view='reading'] .back { left: 0; }
 dialog[data-view='reading'] .back svg { width: 19px; height: 17px; }
 dialog[data-view='reading'] .close { right: 0; }
-dialog[data-view='reading'] .outline-toggle { right: 48px; }
 .reading-page {
   display: flex;
   flex-direction: column;
@@ -762,7 +761,7 @@ article {
     animation: waiting-ink 700ms 180ms ease-in-out infinite alternate;
   }
   @keyframes waiting-ink { to { opacity: .35; } }
-  dialog.opening-post .binding :is(.back, .outline-toggle) {
+  dialog.opening-post .binding .back {
     animation: ink-in calc(180ms / var(--turn-speed, 1)) calc(360ms / var(--turn-speed, 1)) ease-out both;
   }
 }
@@ -1509,6 +1508,9 @@ dialog.arrived::backdrop {
 }
 
 .reading-spread {
+  --outline-width: clamp(220px, 23%, 310px);
+  --arrow-size: 42px;
+  overflow: clip;
   flex: 1;
   display: flex;
   min-height: 0;
@@ -1516,17 +1518,22 @@ dialog.arrived::backdrop {
   background: linear-gradient(90deg, #ffedc040, #fff3d175 96%, transparent), var(--paper);
 }
 .chapter-nav {
-  width: clamp(220px, 23%, 310px);
-  flex: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 2;
+  width: var(--outline-width);
   display: flex;
   flex-direction: column;
   padding: 22px 12px 16px 18px;
   border-right: 2px solid #a8743d;
-  background: linear-gradient(90deg, #dfae681c 75%, #bc7a3560 100%);
+  background: linear-gradient(90deg, #dfae681c 75%, #bc7a3560 100%), var(--day-paper, #ffe6b4);
   box-shadow: 4px 0 12px #ad6b3529;
 }
 .chapter-nav h2 {
+  padding-right: 32px;
+  overflow-wrap: anywhere;
   font-size: 19px;
+  line-height: 26px;
   letter-spacing: 0.08em;
   margin: 0 8px 12px;
   padding-bottom: 12px;
@@ -1565,18 +1572,60 @@ dialog.arrived::backdrop {
 .chapter-links button:focus-visible {
   outline-offset: -2px;
 }
-.binding .outline-toggle {
-  width: auto;
-  padding: 0 9px;
-  font-family: inherit;
-  font-size: 14px;
-  white-space: nowrap;
+/* The tab follows the contents heading and remains reachable at the page edge. */
+.outline-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  left: 0;
+  width: var(--arrow-size);
+  height: 42px;
+  display: grid;
+  place-items: center;
+}
+.outline-toggle:focus-visible {
+  outline-offset: -3px;
+}
+.outline-toggle .page-arrow {
+  width: 23px;
+}
+.outline-toggle[aria-expanded='true'] {
+  left: calc(var(--outline-width) - var(--arrow-size) - 10px);
+}
+.outline-toggle[aria-expanded='true'] .page-arrow {
+  transform: scaleX(-1);
+}
+.outline-toggle:is(:hover, :focus-visible) .page-arrow {
+  filter: brightness(1.2) drop-shadow(0 2px #55260f66);
+}
+.outline-toggle:active .page-arrow {
+  translate: 0 2px;
+}
+.outline-toggle[aria-expanded='false'] + .chapter-nav {
+  translate: -100% 0;
+  visibility: hidden;
+}
+dialog:not(.compact-outline) .outline-toggle[aria-expanded='true'] ~ article {
+  margin-left: var(--outline-width);
+}
+.reading-spread .outline-toggle:not([hidden])[aria-expanded='false'] ~ article,
+.compact-outline .outline-toggle:not([hidden]) ~ article {
+  padding-left: max(var(--arrow-size), 3cqw);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(.turning) .reading-spread {
+    --slide: 210ms cubic-bezier(.22,.75,.25,1);
+  }
+  dialog:not(.compact-outline) .reading-spread > article {
+    transition: margin-left var(--slide), padding-left var(--slide);
+  }
+  .outline-toggle { transition: left var(--slide); }
+  .chapter-nav { transition: translate var(--slide), visibility var(--slide); }
+}
+.compact-outline .reading-spread {
+  --outline-width: min(85%, 350px);
 }
 .compact-outline .chapter-nav {
-  position: absolute;
-  inset: 0 auto 0 0;
-  z-index: 2;
-  width: min(85%, 350px);
   background: var(--day-paper, #ffe6b4);
   box-shadow: 7px 0 24px #622c1c45;
 }

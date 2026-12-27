@@ -200,15 +200,6 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             </svg>
           </button>
           <div class="panel-title" id="panel-title"></div>
-          <button
-            class="outline-toggle"
-            aria-expanded="false"
-            aria-controls="chapter-nav"
-            hidden
-            data-i18n
-          >
-            目录
-          </button>
           <button class="close" aria-label="关闭" title="关闭" data-i18n>
             ×
           </button>
@@ -271,6 +262,16 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
         </section>
         <section id="reading" class="reading-page" hidden>
           <div class="reading-spread">
+            <button
+              type="button"
+              class="outline-toggle"
+              aria-expanded="false"
+              aria-controls="chapter-nav"
+              aria-label="展开目录"
+              hidden
+            >
+              <PageArrow />
+            </button>
             <nav id="chapter-nav" class="chapter-nav" hidden aria-label="文内目录" data-i18n>
               <h2 data-i18n>文章目录</h2>
               <div class="chapter-links"></div>
