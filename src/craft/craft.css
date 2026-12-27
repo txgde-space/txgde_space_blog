@@ -274,7 +274,7 @@ header nav {
 .pin::after {
   content: '';
   position: absolute;
-  left: calc(50% - 4px);
+  left: calc(50% - 4px + var(--pointer-shift, 0px));
   bottom: -7px;
   width: 8px;
   height: 8px;

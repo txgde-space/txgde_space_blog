@@ -119,7 +119,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       }
       if (options.enabled.includes('map')) {
         const [x, y] = options.layout.map ?? [0, 0];
-        mobile.tap(550 + x, 150 + y);
+        const [dx, dy] = options.layout.rightWall ?? [0, 0];
+        mobile.tap(550 + x + dx, 150 + y + dy);
         assert.equal(mobile.panel.dataset.view, 'friends');
         const chart = mobile.find('#friends');
         chart.getBoundingClientRect = () => ({ width: 300, height: 500, top: 0, left: 0 });

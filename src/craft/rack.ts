@@ -2,7 +2,7 @@ import { drawItem } from './icons.ts';
 import { panelRow, tile } from './timber.ts';
 type Ctx = CanvasRenderingContext2D;
 export type Frame = { shortName?: string; name?: string; icon: string; image?: HTMLImageElement };
-export const rackTop = 46;
+export const rackTop = 50;
 export const rackHeight = 51;
 export const rackLeft = (count: number) => panelRow.x + ((3 - Math.min(count, 3)) * tile) / 2;
 

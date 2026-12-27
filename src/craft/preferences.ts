@@ -1,5 +1,5 @@
 type Palette = { paper?: string; ink?: string; accent?: string; tint?: string };
-export type Layout = Partial<Record<'shelf' | 'table' | 'book' | 'letter' | 'map', [number, number]>>;
+export type Layout = Partial<Record<'shelf' | 'table' | 'book' | 'letter' | 'rightWall' | 'map', [number, number]>>;
 export type Preferences = {
   appearance?: { fontFamily?: string; day?: Palette; night?: Palette };
   reader?: {
@@ -72,7 +72,7 @@ export function preferences(input: Preferences) {
     }
   }
   for (const [id, pair] of Object.entries(layout)) {
-    if (!['shelf', 'table', 'book', 'letter', 'map'].includes(id) || !Array.isArray(pair) ||
+    if (!['shelf', 'table', 'book', 'letter', 'rightWall', 'map'].includes(id) || !Array.isArray(pair) ||
         pair.length !== 2 || !pair.every(Number.isFinite))
       throw Error('layout.' + id + ' 需要有效的 [x, y] 偏移');
   }

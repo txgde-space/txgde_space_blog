@@ -164,7 +164,10 @@ export class Library {
     for (const [id, item] of Object.entries(components)) {
       const plane = item.layer ?? 'desk';
       const [x, y] = overrides[id]?.offset ?? [0, 0];
-      const [tx, ty] = (plane === 'desk' || plane === 'table' ? layout.table : undefined) ?? [0, 0];
+      const group = plane === 'desk' || plane === 'table' ? layout.table
+        : plane === 'wall' || plane === 'rack' || plane === 'light' ? layout.rightWall
+        : undefined;
+      const [tx, ty] = group ?? [0, 0];
       const [dx, dy] = (id === 'book' || id === 'letter' || id === 'map' ? layout[id] : undefined) ?? [0, 0];
       this.offsets.set(id, [x + tx + dx, y + ty + dy]);
     }

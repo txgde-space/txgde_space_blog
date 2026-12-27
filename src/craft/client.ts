@@ -1141,7 +1141,18 @@ function clamp(n: number, a: number, b: number) {
   return Math.max(a, Math.min(b, n));
 }
 let initialPaint = true;
-let toolbarLeft = 0, toolbarBottom = 0;
+const header = get('header'), tools = get('header nav');
+const projectPin = pins.find((pin) => pin.dataset.act === 'projects');
+let toolbarLeft = 0, toolbarBottom = 0, pinWidth = 100, pinHeight = 34;
+function measureControls() {
+  toolbarLeft = header.offsetLeft + tools.offsetLeft;
+  toolbarBottom = header.offsetTop + tools.offsetTop + tools.offsetHeight;
+  if (projectPin?.offsetWidth) {
+    pinWidth = projectPin.offsetWidth;
+    pinHeight = projectPin.offsetHeight;
+  }
+  lastStatic = '';
+}
 let ratio = 1,
   layoutWidth = 0,
   layoutHeight = 0;
@@ -1178,9 +1189,7 @@ function size() {
   layoutWidth = w;
   layoutHeight = h;
   // Measure in room coordinates on resize, outside the parallax loop.
-  const header = get('header'), tools = get('header nav');
-  toolbarLeft = header.offsetLeft + tools.offsetLeft;
-  toolbarBottom = header.offsetTop + tools.offsetTop + tools.offsetHeight;
+  measureControls();
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
   canvas.width = Math.max(1, Math.round(w * ratio));
   canvas.height = Math.max(1, Math.round(h * ratio));
@@ -1203,10 +1212,14 @@ function size() {
 size();
 window.addEventListener('resize', size);
 touchScreen.addEventListener?.('change', size);
-if (typeof ResizeObserver !== 'undefined')
+if (typeof ResizeObserver !== 'undefined') {
+  const controls = new ResizeObserver(measureControls);
+  controls.observe(tools);
+  if (projectPin) controls.observe(projectPin);
   new ResizeObserver(() => {
     if (canvas.clientWidth !== layoutWidth || canvas.clientHeight !== layoutHeight) size();
   }).observe(canvas);
+}
 const pointer = { origin: 0, pan: 0, id: -1, drag: false };
 function point(e: PointerEvent | WheelEvent) {
   return roomPoint(e.clientX, e.clientY, rotated, layoutHeight);
@@ -1447,17 +1460,21 @@ function badges() {
     );
     if (pin.hidden) continue;
     if (key === 'projects') {
-      // Leave room for the diamond pointer, the hover outline and the
-      // carousel arrow. On short screens point in from the left instead.
+      // Center above the frames. If the toolbar is close, slide along
+      // the top edge before falling back to a side pointer.
       const rackLeft = (room.projectArrows[0]?.x ?? hit.x) / ratio;
-      const gap = 14;
-      // A little extra clearance on the way back prevents small camera
-      // movements from switching sides while the pointer approaches.
-      const slack = pin.classList.contains('beside') ? 16 : 0;
-      const ceiling = left + 62 + slack > toolbarLeft ? toolbarBottom : 0;
-      const side = y < ceiling + 42 + gap + slack && rackLeft > 144;
-      const px = side ? rackLeft - gap : left;
-      const py = side ? y + hit.h / (2 * ratio) : y - gap;
+      const gap = layoutHeight <= 520 ? 10 : 12;
+      const above = Math.floor(y - gap);
+      const half = pinWidth / 2;
+      const slack = pin.classList.contains('beside') ? 5 : 0;
+      const limit = above - pinHeight < toolbarBottom + 4 + slack ? toolbarLeft : layoutWidth;
+      const center = Math.min(left, limit - half - 7);
+      const side = (above < pinHeight + 4 + slack || center + half < rackLeft - 15 + slack) &&
+        rackLeft > pinWidth + gap + 4;
+      const px = side ? rackLeft - gap : Math.max(half + 4, center);
+      const py = side ? y + hit.h / (2 * ratio) : above;
+      const shift = side ? 0 : clamp(left - px, 0, half - 12);
+      pin.style.setProperty('--pointer-shift', Math.round(shift) + 'px');
       pin.classList.toggle('beside', side);
       pin.style.transform =
         'translate(' + Math.round(px) + 'px,' + Math.round(py) + 'px) ' +

@@ -74,7 +74,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 运行 `npm run check` 后，通过 `npm run craft:pack -- /tmp/Thou-Craft.html` 生成可直接打开的单文件版。场景、交互和文章正文均内嵌在 HTML 中。历史图床、在线头像及外链仍需要联网。用 `node tools/verify-craft.mjs /tmp/Thou-Craft.html` 测试两种版本的按钮与阅读流程。
 
-右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/docs/configuration.zh-CN.md#项目展示架projects)。
+在 [config/layout.ts](config/layout.ts) 中设置 `rightWall` 可以一起移动项目展示、友链地图、站点信息和墙灯。`map` 可相对这一组位置再微调。点「项目展示」聚焦展示框，点「查看全部项目」打开列表。`craft.config.ts` 中的 `projects.items` 指定项目和顺序。超过三个项目时出现左右箭头，每六秒轮播一次，悬停或聚焦时暂停。也可以在构建时从 GitHub 读取项目，详见[展示框配置](starter/docs/configuration.zh-CN.md#项目展示架projects)。
 
 窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [config/scene.ts](config/scene.ts) 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.zh-CN.md#窗景scenewindow)。
 

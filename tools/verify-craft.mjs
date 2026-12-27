@@ -462,7 +462,16 @@ const room = new Library(
   sceneOptions.enabled,
   theme.friends.map((friend) => friend.url),
   sceneOptions.components,
+  sceneOptions.layout,
 );
+{
+  const shifted = new Library(createCanvas, [], [], [], { projects: { offset: [2, 3] } },
+    { rightWall: [4, 6], map: [-1, -2] });
+  assert.deepEqual(shifted.offset('projects'), [6, 9]);
+  assert.deepEqual(shifted.offset('map'), [3, 4]);
+  for (const id of ['wall-light', 'notice']) assert.deepEqual(shifted.offset(id), [4, 6]);
+  for (const id of ['shelf', 'table', 'book']) assert.deepEqual(shifted.offset(id), [0, 0]);
+}
 const firstAtlas = room.terrain();
 const originalSize = room.mapSize;
 room.mapSize = chartSize(720, 1280);
@@ -1040,8 +1049,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(projectPin.textContent.trim(), '项目展示');
   const originOf = (node) => node.style.transform.match(/-?[\d.]+(?=px)/g).map(Number);
   const firstControl = scrollable ? $('.rack-prev') : frames[0];
-  assert.ok(projectPin.classList.contains('beside'));
-  assert.ok(originOf(projectPin)[0] + 12 <= originOf(firstControl)[0]);
+  assert.ok(!projectPin.classList.contains('beside'));
+  const [px, py] = originOf(projectPin);
+  assert.ok(py + 12 <= originOf(firstControl)[1]);
+  assert.ok(py - 34 > 16 + 42 || px + 50 < 26 + 1040);
   await click('.pin[data-act=projects]');
   frame((now += 48));
   assert.equal(shell.dataset.focus, 'projects');
