@@ -24,6 +24,7 @@ export function connectOutline(
     root.classList.toggle('outline-open', compact && on);
     toggle.setAttribute('aria-expanded', String(on));
     toggle.textContent = on ? t('收起目录') : t('目录');
+    if (on && buttons[current]) reveal(buttons[current]);
   }
   function mark(index: number) {
     if (index === current) return;
@@ -32,6 +33,9 @@ export function connectOutline(
     const button = buttons[index];
     if (!button) return;
     button.setAttribute('aria-current', 'location');
+    if (!nav.hidden) reveal(button);
+  }
+  function reveal(button: HTMLButtonElement) {
     const offset = blockStart(button) - blockStart(entries);
     if (offset < 0 || offset + button.offsetHeight > entries.clientHeight)
       entries.scrollTop += offset - entries.clientHeight / 3;
@@ -93,7 +97,6 @@ export function connectOutline(
       remember(wideOpen);
     }
     sync(nav.hidden);
-    current = -1;
     track();
   };
   reader.addEventListener('scroll', track, { passive: true });
