@@ -10,6 +10,7 @@ import { landscapeOnPhone, roomPoint } from './viewport';
 import { prepareWorld } from './generation';
 import { RackScroll } from './carousel';
 import { uptime } from './time';
+import { readingProgress } from './reading-progress';
 import { connectOutline } from './outline';
 import {
   paintChartView,
@@ -182,6 +183,8 @@ function writeKey(key: string, value: string) {
     return false;
   }
 }
+const progressButton = panel.querySelector<HTMLButtonElement>('.read-progress');
+const trackProgress = progressButton ? readingProgress(reader, progressButton, reduced) : undefined;
 const outline = connectOutline(
   panel, reader, options.reader, reduced, readKey('outline'),
   (visible) => writeKey('outline', visible ? '1' : '0'),
@@ -297,6 +300,7 @@ function open(section: string, title: string) {
   const withinBook = (section === 'reading' && panel.dataset.view === 'listing') ||
     (section === 'listing' && panel.dataset.view === 'reading');
   roomUI.classList.add('inspecting');
+  trackProgress?.();
   outline.clear();
   showSection(section);
   tooltip.hidden = toast.hidden = true;
@@ -621,6 +625,7 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
     if (initial && location.hash) goToHash(location.hash.slice(1));
+    trackProgress?.(prose);
   }
   if (early) fill(false);
   else turn(fill);
@@ -688,6 +693,7 @@ function searchFromPanel() {
       reader.replaceChildren(...article.nodes);
       outline.build();
       reader.scrollTop = article.top;
+      trackProgress?.(reader.querySelector<HTMLElement>('.prose')!);
       reader.focus({ preventScroll: true });
     };
   }
@@ -706,6 +712,7 @@ function clearPanel() {
   fullText = undefined;
   listPath = '/posts/';
   listTitle = homeTitle;
+  trackProgress?.();
   outline.clear();
   book = -1;
 }

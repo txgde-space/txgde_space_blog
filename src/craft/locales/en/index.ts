@@ -66,6 +66,8 @@ export default {
     相邻文章: 'Adjacent posts',
     上一篇: 'Previous',
     下一篇: 'Next',
+    回到顶部: 'Back to top',
+    '阅读进度 {percent}，回到顶部': 'Reading progress {percent}, back to top',
     文章分类: 'Categories',
     热门标签: 'Top tags',
     年度归档: 'By year',

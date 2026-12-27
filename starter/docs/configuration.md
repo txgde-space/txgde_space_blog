@@ -77,7 +77,7 @@ Each optional file under [config/](../config/) exports its settings object direc
 | `scene.ts` | window, lighting, parallax, mobileLandscape, loading, pins, toolbar |
 | `appearance.ts` | fontFamily, day/night (paper, ink, accent, tint) |
 | `animation.ts` | enabled, turnSpeed, cameraSpeed |
-| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen |
+| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen, showProgress |
 | `layout.ts` | shelf, table, book, map, letter |
 | `components.ts` | name, label, offset, order, settings |
 
@@ -94,7 +94,7 @@ export default {
 
 - Leave `appearance` empty for the built-in palette. `fontFamily` takes a CSS font stack available to the browser. Pixel titles retain their own font. Use `#RRGGBB` for paper, body text and accents, or `#RRGGBBAA` for a translucent room tint.
 - `turnSpeed` controls page turns. `cameraSpeed` controls focus and object travel. Each ranges from 0.25 to 4 and defaults to 1. Larger values are faster. `enabled: false` skips animations and disables tilt and the rotation hint. System reduced motion remains effective. `scene.loading` controls the loading prompt separately.
-- The book, article and map follow the viewport. Optionally cap the article frame width with `maxWidth` (680–3000 px) and its inner height with `maxHeight` (320–2400 px). Omit `fontSize` for responsive type or set 12–28 px. The desktop outline starts open. Saved reader preferences override the default. At or below `drawerWidth` (default 820 px, range 600–1400), the outline opens as a drawer.
+- The book, article and map follow the viewport. Optionally cap the article frame width with `maxWidth` (680–3000 px) and its inner height with `maxHeight` (320–2400 px). The bottom-right button shows reading progress and scrolls back to the top. Set `showProgress: false` to hide it. Omit `fontSize` for responsive type or set 12–28 px. The desktop outline starts open. Saved reader preferences override the default. At or below `drawerWidth` (default 820 px, range 600–1400), the outline opens as a drawer.
 - `layout` takes offsets recorded as `[right, down]` on a 640 × 360 canvas. Use negative values for left or up. Drawers and spines move with the shelf. Moving the desk also shifts its props. The book and envelope offsets are relative to the desk. Labels, hit areas and cameras follow. Use `components.<id>.offset` for individual props. Preview for overlaps.
 - `analytics.vercount: true` enables site and post counts. Other services can use `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`. Only use trusted HTTPS or root-relative URLs. Extra attributes accept only `data-*` strings. Scripts load only on the configured site origin and are stripped from offline exports. Custom scripts can listen for `craft:read` and read the post URL from `event.detail.url`.
 

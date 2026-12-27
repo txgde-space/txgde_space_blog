@@ -77,7 +77,7 @@ license: {
 | `scene.ts` | window, lighting, parallax, mobileLandscape, loading, pins, toolbar |
 | `appearance.ts` | fontFamily, day/night (paper, ink, accent, tint) |
 | `animation.ts` | enabled, turnSpeed, cameraSpeed |
-| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen |
+| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen, showProgress |
 | `layout.ts` | shelf, table, book, map, letter |
 | `components.ts` | name, label, offset, order, settings |
 
@@ -94,7 +94,7 @@ export default {
 
 - `appearance` 留空沿用主题样式。`fontFamily` 使用浏览器可用的 CSS 字体列表，像素标题保留专用字体。`paper`、`ink`、`accent` 使用 `#RRGGBB`，分别调整书页底色、正文和强调色。`tint` 用 `#RRGGBBAA` 为整个书房画面叠色，最后两位表示透明度。
 - `turnSpeed` 控制书页翻动，`cameraSpeed` 控制聚焦、打开和收回。范围均为 `0.25–4`，默认 `1`，值越大越快。`enabled: false` 跳过动效并停用倾斜和旋转提示。系统减弱动态效果始终生效。进站提示另由 `scene.loading` 控制。
-- 书目、正文和地图默认跟随窗口宽高。可选填 `maxWidth`（680–3000 px）和 `maxHeight`（320–2400 px）限制文章外框宽度和内页高度。正文字号范围 12–28 px，省略时自适应。宽屏默认展开目录，读者操作后以本地偏好为准。横向可用屏宽不超过 `drawerWidth` 时使用侧拉目录，默认 820 px（600–1400）。
+- 书目、正文和地图默认跟随窗口宽高。可选填 `maxWidth`（680–3000 px）和 `maxHeight`（320–2400 px）限制文章外框宽度和内页高度。右下角显示阅读百分比，点击回到顶部。设 `showProgress: false` 可隐藏此按钮。正文字号范围 12–28 px，省略时自适应。宽屏默认展开目录，读者操作后以本地偏好为准。横向可用屏宽不超过 `drawerWidth` 时使用侧拉目录，默认 820 px（600–1400）。
 - `layout` 使用 640 × 360 参考画布上的 `[右移, 下移]`。负值向左或向上。`shelf` 带动抽屉和书脊，`table` 带动桌面物品，`book` 和 `letter` 在此基础上继续偏移。标牌、点击区域与镜头跟随。其他摆件用 `components.<id>.offset`。位置不自动避让，请预览检查遮挡。
 - `analytics.vercount: true` 启用站点和文章计数。接入其他服务时可填 `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`。只使用可信的 HTTPS 地址或站内路径，附加属性仅接受 `data-*` 字符串。脚本只在 `site.url` 同源页面加载，离线包会移除它们。第三方脚本需要自行处理书房阅读事件 `craft:read`，文章地址在 `event.detail.url`。
 

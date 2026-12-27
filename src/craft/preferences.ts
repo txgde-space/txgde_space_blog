@@ -7,6 +7,7 @@ export type Preferences = {
     maxHeight?: number;
     fontSize?: number;
     outlineOpen?: boolean;
+    showProgress?: boolean;
     drawerWidth?: number;
   };
   animation?: { enabled?: boolean; turnSpeed?: number; cameraSpeed?: number };
@@ -38,6 +39,7 @@ export function preferences(input: Preferences) {
     cameraSpeed: range('animation.cameraSpeed', animation?.cameraSpeed, 1, 0.25, 4),
   };
   const reading = {
+    showProgress: flag('reader.showProgress', reader?.showProgress),
     outlineOpen: flag('reader.outlineOpen', reader?.outlineOpen),
     drawerWidth: range('reader.drawerWidth', reader?.drawerWidth, 820, 600, 1400),
   };

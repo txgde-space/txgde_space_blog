@@ -54,7 +54,7 @@ const site = { title: 'Lake', url: 'https://example.org' };
 {
   assert.equal(defineCraftConfig({ site }).site.logo, true);
   for (const setting of [
-    { reader: { maxWidth: -2 } }, { reader: { outlineOpen: 'yes' } },
+    { reader: { maxWidth: -2 } }, { reader: { outlineOpen: 'yes' } }, { reader: { showProgress: 1 } },
     { animation: { turnSpeed: 0 } }, { animation: { cameraSpeed: Infinity } },
     { appearance: { night: { ink: 'blue;' } } }, { appearance: { fontFamily: 'a; color:red' } },
     { layout: { map: [1] } }, { layout: { shelf: [3, NaN] } },
@@ -1231,6 +1231,20 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   page.scrollTop = 50;
   page.dispatchEvent(new Event('scroll'));
   assert.equal(links[1].getAttribute('aria-current'), 'location');
+  if (theme.options.reader.showProgress) {
+    const progress = $('.turn .read-progress');
+    assert.ok(!progress.hidden);
+    for (const [top, expected] of [[0, '0%'], [300, '50%'], [600, '100%']]) {
+      page.scrollTop = top;
+      page.dispatchEvent(new Event('scroll'));
+      assert.equal(progress.querySelector('b').textContent, expected);
+      assert.equal(progress.style.getPropertyValue('--read'), expected);
+    }
+    page.scrollTo = ({ top }) => { page.scrollTop = top; };
+    progress.click();
+    assert.equal(page.scrollTop, 0);
+    delete page.scrollTo;
+  }
   delete page.clientHeight;
   delete page.scrollHeight;
   await click('.next-post');

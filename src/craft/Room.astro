@@ -270,6 +270,14 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
             <button class="next-post" data-i18n>
               下一篇 <PageArrow />
             </button>
+            {options.reader.showProgress && (
+              <button type="button" class="read-progress" title="回到顶部" data-i18n hidden>
+                <svg viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true">
+                  <path fill="currentColor" d="M1 0h12v2H1zM6 4h2v2h2v2h2v2H9v4H5v-4H2V8h2V6h2z" />
+                </svg>
+                <b></b>
+              </button>
+            )}
           </nav>
         </section>
         {(destination?.kind === 'page' || (destination?.kind === 'map' && !enabled.includes('map'))) && (

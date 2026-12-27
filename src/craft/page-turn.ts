@@ -21,7 +21,7 @@ export function departingPage(page: HTMLElement, section: HTMLElement, content: 
   copy.append(spread);
   for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
   for (const button of copy.querySelectorAll('.turn > button, .pagination > button')) {
-    button.removeAttribute('class');
+    if (!button.classList.contains('read-progress')) button.removeAttribute('class');
     button.removeAttribute('data-preview');
   }
   return copy;

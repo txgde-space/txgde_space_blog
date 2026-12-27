@@ -937,6 +937,7 @@ body[data-rotated] .compact-book :is(.listing-page, .titles, .chapters) {
   }
 }
 .turn {
+  position: relative;
   gap: 10px;
   justify-content: space-between;
   flex-shrink: 0;
@@ -1020,6 +1021,32 @@ dialog.turning .turn button[data-preview]::after { display: none; }
     font-size: 13px;
   }
   .page-arrow { width: 29px; }
+}
+.turn span, .turn span + button { margin-left: auto; }
+.turn .read-progress {
+  min-width: 78px;
+  gap: 5px;
+  padding-inline: 6px;
+}
+.read-progress svg { width: 14px; height: 14px; }
+.read-progress b { font: bold 14px/1 monospace; }
+.read-progress::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--read, 0%);
+  height: 3px;
+  background: #8e481d;
+}
+.night .read-progress::after { background: #ffc665; }
+@container craft (min-width: 600px) {
+  .turn span { position: absolute; left: 50%; translate: -50% 0; }
+}
+@container craft (max-width: 455px) {
+  .turn { padding-inline: 6px; gap: 4px; }
+  .turn .page-arrow { display: none; }
+  .turn .read-progress { min-width: 65px; padding-inline: 3px; }
 }
 .turn button[data-preview]:is(:hover, :focus-visible)::after {
   content: attr(data-preview);
