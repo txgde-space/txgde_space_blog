@@ -30,6 +30,10 @@ export default {
   label: '关于我',
   layer: 'desk',
   order: 60,
+  validate({ showLinks }) {
+    if (showLinks !== undefined && typeof showLinks !== 'boolean')
+      throw Error('compass.settings.showLinks 需要布尔值');
+  },
   draw({ c, t, hit, sprite }) {
     sprite(
       'dial',

@@ -31,6 +31,7 @@ export default {
   // 组件目录自动发现，例如 features: { cat: false }，components: { pot: { offset: [5, 0] } }
   features: {},
   components: {
+    compass: { settings: { showLinks: false } }, // 只控制「关于我」中的链接
     tilt: { settings: { defaultOn: true } }, // 首次访问的默认值，读者可通过手机图标切换
   },
   scene: {

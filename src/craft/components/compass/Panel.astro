@@ -1,14 +1,19 @@
 ---
 import type { Theme } from '../../config';
+import type { Settings } from '../../component';
 import type { Entry } from '../../catalog';
 interface Props {
   theme: Theme;
   entries: Entry[];
+  settings: Settings;
 }
 const {
   theme: { site, profile, navigation },
   entries,
+  settings,
 } = Astro.props;
+const links = [...(profile?.links ?? []), ...(navigation.links ?? [])];
+const showLinks = settings.showLinks !== false && (links.length > 0 || !!navigation.rss);
 const tags = new Set(entries.flatMap((e) => e.tags)).size;
 ---
 
@@ -24,15 +29,17 @@ const tags = new Set(entries.flatMap((e) => e.tags)).size;
   </div>
 </div>
 <p>{profile?.bio ?? site.description}</p>
-<nav>
-  {[...(profile?.links ?? []), ...(navigation.links ?? [])].map((item) => (
-    <a href={item.url} target="_blank" rel="noopener noreferrer">
-      {item.name} ↗
-    </a>
-  ))}
-  {navigation.rss && (
-    <a href={navigation.rss} target="_blank" rel="noopener" data-i18n>
-      订阅 RSS ↗
-    </a>
-  )}
-</nav>
+{showLinks && (
+  <nav>
+    {links.map((item) => (
+      <a href={item.url} target="_blank" rel="noopener noreferrer">
+        {item.name} ↗
+      </a>
+    ))}
+    {navigation.rss && (
+      <a href={navigation.rss} target="_blank" rel="noopener" data-i18n>
+        订阅 RSS ↗
+      </a>
+    )}
+  </nav>
+)}

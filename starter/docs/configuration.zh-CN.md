@@ -44,7 +44,7 @@ export default {
 | :--- | :--- |
 | `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（界面默认语言，可选 `'zh-CN'` 或 `'en'`）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
 | `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
-| `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，显示在「关于我」（指南针面板）里。 |
+| `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，在「关于我」中展示。示例配置隐藏面板中的链接。 |
 | `navigation` | `rss` 填订阅地址；`links` 可以往「关于我」里追加额外的导航链接。 |
 | `posts` | 分页与数量限制：`perPage` 每页篇数（1–30，默认 `6`）；`shelfSize` 书架每层最多摆几本书（1–8，默认 `8`，完整书目不受此限制）；`historyLimit` 本地最多保留多少条阅读记录（1–500，默认 `30`）。 |
 | `features` | 按组件 ID 开关对应物件（如 `{ cat: false }`）。其中 `music`、`notice`、`projects` 需要填了对应数据才会出现，其余默认开启。关掉书房里的入口不会删除文章页，直接访问网址依然能看。 |
@@ -91,7 +91,7 @@ export default {
 | `shelf` | 左边书架（分类、标签、年份） | `archive` | 书架底下的归档抽屉 |
 | `book` | 桌上摊开的书（最近文章） | `map` | 右墙友链地图 |
 | `projects` | 地图上方的项目展示架 | `letter` | 桌面信封（打开指定文章） |
-| `compass` | 桌面指南针（关于我、社交链接、RSS） | `clock` | 窗台日月钟（本地时间与阅读足迹） |
+| `compass` | 桌面指南针（关于我）。示例配置将 `components.compass.settings.showLinks` 设为 `false`。设为 `true` 或省略时显示个人链接、导航和 RSS，底部物品栏不受影响。 | `clock` | 窗台日月钟（本地时间与阅读足迹） |
 | `search` | 桌面放大镜与 `/` 搜索快捷键 | `music` | 桌面唱片机（需配 `music.api`） |
 | `notice` | 地图下方木牌（需配 `siteInfo`） | `lamp` / `full` | 右上角昼夜切换与全屏按钮 |
 | `language` | 中英文切换按钮 | `tilt` | 手机倾斜视差 |

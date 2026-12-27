@@ -57,6 +57,10 @@ const site = { title: 'Lake', url: 'https://example.org' };
   assert.ok(defineCraftConfig({ site }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, scene: { parallax: false } }).enabled.includes('tilt'));
   assert.ok(!defineCraftConfig({ site, features: { tilt: false } }).enabled.includes('tilt'));
+  assert.throws(
+    () => defineCraftConfig({ site, components: { compass: { settings: { showLinks: 'false' } } } }),
+    /compass.settings.showLinks/,
+  );
   const tiltConfig = (defaultOn) =>
     defineCraftConfig({ site, components: { tilt: { settings: { defaultOn } } } });
   assert.ok(tiltConfig(false).enabled.includes('tilt'));
@@ -1143,8 +1147,10 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   await useProp('compass');
   assert.equal(dlg.dataset.view, 'compass');
   assert.equal($('#panel-title').textContent, '关于我');
-  assert.ok($('#compass a[href="https://i.txgde.space/"]'));
-  assert.ok($('#compass a[href$="rss.xml"]'));
+  assert.equal($('#compass nav, #compass a'), null);
+  assert.equal($('#compass p').textContent, theme.profile.bio);
+  assert.equal($('#compass small').dataset.count, String(entries.length));
+  assert.equal($('#compass small').dataset.tags, String(new Set(entries.flatMap((p) => p.tags)).size));
   assert.equal($('#compass h2').textContent, theme.profile.name);
   assert.equal($('#compass img').getAttribute('loading'), 'lazy');
   await click('.close');

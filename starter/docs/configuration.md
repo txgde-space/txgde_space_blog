@@ -44,7 +44,7 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 | :--- | :--- |
 | `site` | `title` sets the page `<title>` and the room's top nameplate; `url` is your root domain (no subpath). Optional: `description`, `lang` (default interface language, `'zh-CN'` or `'en'`), `favicon`, and `showTitleIcon` (defaults to `true`; `false` hides the pixel block icon next to the title). |
 | `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
-| `profile` | Author info (`name`, `avatar`, `bio`, and `links: [{ name, url, inBar?, icon? }]`) shown inside the Compass ("About") panel. |
+| `profile` | Author info (`name`, `avatar`, `bio`, and `links: [{ name, url, inBar?, icon? }]`) shown inside the Compass ("About") panel. The example hides the links in this panel. |
 | `navigation` | `rss` points to your feed path; `links` adds extra links to the Compass panel. |
 | `posts` | List limits: `perPage` (1–30, default `6`); `shelfSize` max book spines drawn per shelf row (1–8, default `8`—the full catalog modal still lists everything); `historyLimit` max reading history entries saved locally (1–500, default `30`). |
 | `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a room prop never removes post pages or blocks direct URLs. |
@@ -91,7 +91,7 @@ How interactions work in the room:
 | `shelf` | Left bookcase (categories, tags, years) | `archive` | Lower bookcase drawer (yearly archive) |
 | `book` | Open desk book (recent posts) | `map` | Wall friend-link map |
 | `projects` | Wall project showcase frames | `letter` | Desk envelope (pinned post) |
-| `compass` | Desk compass (about, social links, RSS) | `clock` | Windowsill sun-moon clock & history |
+| `compass` | Desk compass (About). The example sets `components.compass.settings.showLinks` to `false`. Set it to `true` or omit it to show profile links, navigation and RSS. The bottom bar is independent. | `clock` | Windowsill sun-moon clock & history |
 | `search` | Desk magnifier & `/` shortcut | `music` | Desk jukebox (needs `music.api`) |
 | `notice` | Wall site info board (needs `siteInfo`) | `lamp` / `full` | Top-right day/night & fullscreen buttons |
 | `language` | Language switcher | `tilt` | Tilt parallax on touchscreens |
