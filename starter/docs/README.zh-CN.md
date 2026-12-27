@@ -35,7 +35,7 @@
    npm ci
    npm run dev
    ```
-2. 编辑根目录的 [`craft.config.ts`](../craft.config.ts) 自定义站点信息、友链与场景开关（完整说明见[配置指南](configuration.zh-CN.md)，请勿在配置中填入私钥或密码）。
+2. 编辑根目录的 [`craft.config.ts`](../craft.config.ts) 自定义站点信息、友链与场景开关（完整说明见[配置指南](configuration.zh-CN.md)，请勿在配置中填入私钥或密码）。 在 [config/](../config/) 中按需调整场景、配色、动效、阅读器、布局和组件。主文件中的 `license` 控制文章末尾的许可链接。升级前请看[迁移表](configuration.zh-CN.md#从旧版升级)。
 3. 在 `src/content/posts/` 下新建或编辑 Markdown 文章。
 4. 部署前修改 `craft.config.ts` 中的 `site.url`，使用 `npm run check` 构建并将 `dist` 目录发布到 Vercel、Cloudflare Pages、Netlify 等静态托管平台。
 

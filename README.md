@@ -32,7 +32,7 @@ draft: true
 
 - 设为 `draft: false` 后进入构建。日期按 UTC+8 处理，文件名和日期决定永久链接。保留已有文件名的大小写、空格和标点。可选的 `slug` 可指定最后一段路径。
 - `shortTitle` 可用于静态归档和相邻文章链接，书房使用完整标题。
-- 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
+- 友链读取 `craft.config.ts` 中的 `friends`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
 - 文章和目录都生成可直接阅读的静态 HTML。禁用 JavaScript 时显示正文和链接，RSS 和原有地址继续可用。
 - 书房布局位于 `src/craft/Room.astro`，站点数据由 `src/layouts/Site.astro` 传入，静态阅读样式位于 `src/craft/static.css`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。
@@ -47,7 +47,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 ## 主题维护
 
-在 `craft.config.ts` 中通过 `appearance`、`animation`、`reader`、`layout`、`i18n` 和 `analytics` 设置外观、动画、阅读器、物件位置、语言和统计服务。参见[配置示例](starter/docs/configuration.zh-CN.md#外观与交互配置)。新语言包放在 `src/craft/locales/<语言标签小写>/index.ts`，运行 `npm run craft:audit` 查看启用列表。
+主文件 `craft.config.ts` 管理站点、语言、文章许可、访问统计等 15 组基础配置。高级配置分为 [config/](config/) 下的 6 个可选文件。参见[配置示例](starter/docs/configuration.zh-CN.md#外观与交互配置)。新语言包放在 `src/craft/locales/<语言标签小写>/index.ts`，运行 `npm run craft:audit` 查看启用列表。
 
 新组件放在 `src/craft/components/<id>/`，新窗景放在 `src/craft/scenery/<id>/`。目录自动发现，示例见[组件配置](starter/docs/configuration.zh-CN.md#扩展开发)。`craft.config.ts` 导出原始配置，页面用 `src/craft/theme.ts` 解析。
 
@@ -60,13 +60,13 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 预览路径为 [本机书房](http://127.0.0.1:4321/)。场景用 Canvas 绘制，基于固定视点、分层视差和透视投影。代码在 `src/craft/`，页面入口在 `src/pages/index.astro`。书架和地图使用博客的文章与友链数据。
 
-书架由文章的分类、标签和发布日期自动生成。每层展示最多八本，点「藏书架」聚焦整架，点木牌居中对应层。点书脊抽出那本书并打开该分组的目录，右下角可查看完整书目或该层所有分组。点「全景」可直接复位。点桌上摊开的书查看最新文章。目录每页六篇，按左右键翻页，点标题打开正文。友链地图「Steves & Alexs」以站点头像为中心，分别连向各个友链地标，所有友链在同一张地图上。滚轮可缩放。手机上左右拖动。底部物品栏可打开 GitHub、邮件和 RSS。「关于我」仅展示头像、昵称、文章与标签数量和签名。将 `components.compass.settings.showLinks` 设为 `true` 可恢复面板中的链接。按 / 搜书，Esc 返回上一层。右上角切换昼夜。阅读位置和昼夜选择保存在本机浏览器，不会跨域同步。
+书架由文章的分类、标签和发布日期自动生成。每层展示最多八本，点「藏书架」聚焦整架，点木牌居中对应层。点书脊抽出那本书并打开该分组的目录，右下角可查看完整书目或该层所有分组。点「全景」可直接复位。点桌上摊开的书查看最新文章。目录每页六篇，按左右键翻页，点标题打开正文。友链地图「Steves & Alexs」以站点头像为中心，分别连向各个友链地标，所有友链在同一张地图上。滚轮可缩放。手机上左右拖动。底部物品栏可打开 GitHub、邮件和 RSS。「关于我」仅展示头像、昵称、文章与标签数量和签名。填写 `profile.links` 后会在面板中追加链接，与物品栏独立。按 / 搜书，Esc 返回上一层。右上角切换昼夜。阅读位置和昼夜选择保存在本机浏览器，不会跨域同步。
 
 按 Esc 逐层返回。展开的目录或索引会先收起，正文返回原书目和页码，书目返回打开前的视角。点 × 可直接关闭面板。聚焦某层后，「藏书架」标牌仍可切回整架。点「项目展示」聚焦展示架，右下角可查看全部项目。手动缩放后可点「全景」或按 Esc 复位。关闭书籍时，书架上的书放回原位，桌面上的书随镜头缩回原位。地图打开后会自动取景以显示全部友链。双指捏合或按住 Ctrl 滚动鼠标滚轮可缩放地图，拖动可平移，点「全图」复位。
 
 手机竖持时，书房和阅读面板默认横向显示，不依赖系统自动旋转。竖屏进入时会短暂显示向左旋转手机的提示，轻触即可收起。设置 `features: { 'rotate-hint': false }` 可单独关闭提示。设置 `scene.mobileLandscape: false` 可跟随窗口方向。文章列表和正文使用加大的书页，手机横屏时工具栏会收紧。书房与地图分别支持双指缩放与平移。手机倾斜时可产生视差，转到横屏后会重新校准，需要方向权限时点右上角的手机图标开启。手机视差由 `components.tilt.settings.defaultOn` 控制，默认开启，读者选择优先。设置 `features.tilt: false` 可关闭功能并隐藏按钮。
 
-右上角的 **EN** 和 **中** 按钮可即时切换书房界面语言。默认值由 `site.lang` 指定，浏览器记住读者上次选择。设置 `features.language: false` 可固定使用默认语言。文章内容和自定义标签保留原文。
+右上角的 **EN** 和 **中** 按钮可即时切换书房界面语言。默认值由 `i18n.defaultLocale` 指定，浏览器记住读者上次选择。设置 `features.language: false` 可固定使用默认语言。文章内容和自定义标签保留原文。
 
 右上角还有昼夜切换和全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
 
@@ -76,15 +76,15 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 右墙上方的物品展示框在构建时读取 `txgde-space` 最近推送的最多八个公开项目，排除 Fork 和已归档仓库。点「项目展示」木牌可浏览全部项目。架上同时显示三个，点击左右箭头可循环切换。停留六秒后自动平移一格。悬停或聚焦时暂停并显示项目名与简介，点击打开仓库。离线构建时使用 `craft.config.ts` 的 `projects.fallback`。把 `fallback` 改成 `items` 即可完全自选项目和排列顺序，详见[展示框配置](starter/docs/configuration.zh-CN.md#项目展示架projects)。
 
-窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.zh-CN.md#窗景scenewindow)。
+窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [config/scene.ts](config/scene.ts) 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.zh-CN.md#窗景scenewindow)。
 
-所有入口共用像素书房。直接打开文章地址会展开正文，点左上角回到书目，点右上角关闭后回到首页。归档、分类、标签、年月和旧分页地址保留原有文章范围。`legacyPageSize` 控制旧分页地址，书内分页仍由 `posts.perPage` 控制。关于页和友链说明分别保存在 [source/about/index.md](source/about/index.md) 和 [source/friends/index.md](source/friends/index.md)。
+所有入口共用像素书房。直接打开文章地址会展开正文，点左上角回到书目，点右上角关闭后回到首页。归档、分类、标签、年月和旧分页地址保留原有文章范围。`src/lib/blog.ts` 保持旧分页每页 10 篇，书内分页仍由 `posts.perPage` 控制。关于页和友链说明分别保存在 [source/about/index.md](source/about/index.md) 和 [source/friends/index.md](source/friends/index.md)。
 
 首帧绘制完成后，若字体仍需等待超过 180 毫秒才显示世界生成动画。进度表示动画中已绘制的区块比例。字体就绪或加载失败时立即进入书房，最多等待 1.5 秒。设置 `scene.loading: false` 或开启系统的减少动态效果选项可跳过动画。
 
 窗台上的日月钟按访客设备的本地时间转动，悬停显示时分。地图下的木牌显示已运行天数，点开查看精确到秒的运行时长、文章数、访问量、访客数与备案链接。建站时间沿用原站的北京时间 2021 年 10 月 17 日 11:45:14。访问统计沿用正式域名的 Vercount 脚本，本机预览和单文件版不请求计数服务。
 
-书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、标牌、快捷栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.zh-CN.md#网络唱片机music)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
+书房的站点名称、个人资料、导航、各层书脊数、每页篇数、道具开关、物品栏和歌单集中在 [craft.config.ts](craft.config.ts)。指南针打开「关于我」，日月钟查看足迹。信封用 `letter: { url: '/friends/' }` 绑定 [交换友链指南](source/friends/index.md)，正文随书房一起生成。要改成已有文章，把 `url` 换成站内永久链接，例如 `/2021/09/09/hello-world/`。删除 `letter` 即可隐藏信封。配置 `music.api` 后，网络唱片机出现在桌面，接口格式见[音乐配置说明](starter/docs/configuration.zh-CN.md#网络唱片机music)。点书脊时对应的书会从原位置抽出，转向读者并打开，桌上的书绘有小屋和像素符文，点击后镜头推近，从符文页开始连续翻过五页，露出最新文章目录。Esc 可随时中止，系统偏好减少动态效果时跳过动画。站点继续使用原有 Markdown 和分组友链。
 
 运行 `npm run craft:starter -- ../astro-craft` 导出独立的 AstroCraft 主题，目标目录应尚不存在。导出只使用公共主题组件、工具和 `starter/` 内的示例，不包含这个博客的文章、友链或个人统计配置。独立版使用 `public/` 存放静态资源，详见 [模板配置与接入说明](starter/README.md)。
 

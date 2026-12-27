@@ -35,7 +35,7 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
    npm ci
    npm run dev
    ```
-2. Edit [`craft.config.ts`](craft.config.ts) to customize your site profile, friend links, and room features (see the [Configuration Guide](docs/configuration.md); never put private keys or tokens in `craft.config.ts`).
+2. Edit [`craft.config.ts`](craft.config.ts) to customize your site profile, friend links, and room features (see the [Configuration Guide](docs/configuration.md); never put private keys or tokens in `craft.config.ts`). Tune the room, colors, motion, reader, layout and components in [config/](config/). Set the post license in `license`. See the [migration table](docs/configuration.md#upgrading-from-earlier-versions) when upgrading.
 3. Add or edit Markdown posts in `src/content/posts/`.
 4. Update `site.url` in `craft.config.ts`, build with `npm run check`, and deploy `./dist/` to Vercel, Cloudflare Pages, Netlify, or any static host.
 

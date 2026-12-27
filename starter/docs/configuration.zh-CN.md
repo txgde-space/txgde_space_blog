@@ -28,8 +28,7 @@ import type { CraftConfig } from './src/craft/config.ts';
 
 export default {
   site: { title: '山间藏书室', url: 'https://example.org' },
-  navigation: { rss: '/rss.xml' },
-  scene: { pins: ['book'], lighting: 'auto' },
+  navigation: [{ name: 'RSS', url: '/rss.xml', icon: 'beacon' }],
   features: { music: false, map: false },
 } satisfies CraftConfig;
 ```
@@ -42,49 +41,62 @@ export default {
 
 | 字段 | 作用 |
 | :--- | :--- |
-| `site` | `title` 同时用作网页标题和书房顶部的招牌；`url` 填根域名（不带子路径）。可选 `description`、`lang`（界面默认语言，内置 `'zh-CN'` 或 `'en'`）、`favicon`、`showTitleIcon`（默认 `true`，设为 `false` 隐藏站名前的方块图标）。 |
-| `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
-| `profile` | 个人资料，包含 `name`、`avatar`、`bio` 和 `links: [{ name, url, inBar?, icon? }]`，在「关于我」中展示。示例配置隐藏面板中的链接。 |
-| `navigation` | `rss` 填订阅地址；`links` 可以往「关于我」里追加额外的导航链接。 |
-| `posts` | 分页与数量限制：`perPage` 每页篇数（1–30，默认 `6`）；`shelfSize` 书架每层最多摆几本书（1–8，默认 `8`，完整书目不受此限制）；`historyLimit` 本地最多保留多少条阅读记录（1–500，默认 `30`）。 |
-| `features` | 按组件 ID 开关对应物件（如 `{ cat: false }`）。其中 `music`、`notice`、`projects` 需要填了对应数据才会出现，其余默认开启。关掉书房里的入口不会删除文章页，直接访问网址依然能看。 |
-| `components` | 按组件 ID 微调位置偏移 `offset: [dx, dy]`、同层遮挡顺序 `order`，或传入组件自己的 `settings`。 |
-| `scene` | 控制窗景、昼夜光照、标牌和底部栏，详见下文 [场景与交互](#场景与交互)。 |
-| `letter` | 桌面信封对应的站内文章路径：`{ url: '/posts/<slug>/', label?: string }`。 |
-| `projects` | 右墙项目展示架，可手填列表，也可在构建时自动拉取 GitHub 公开仓库。 |
-| `friends` | 友链列表，每项为 `{ name, link, avatar?, description? }`。地图以作者头像为中心向外连线，没填头像时回退到站点图标或名字首字。 |
-| `music` | 桌面唱片机配置，填好 `api` 歌单地址后出现。`volume` 范围 `0`–`1`（默认 `0.4`），`loop` 控制列表循环（默认 `true`）。 |
+| `site` | 站名 `title`、根域名 `url`、简介 `description`、标签页图标 `favicon`。站名前的 `logo` 可用图片地址、`true`（内置方块）或 `false`（隐藏）。 |
+| `i18n` | `defaultLocale` 默认 zh-CN，`languages` 可限制语言和切换顺序。 |
 | `siteInfo` | 配置站点木牌及建站时间 `since`。省略此项可隐藏木牌。 |
-| `footer` | 设置版权、RSS 与站点地图链接、备案信息和 Powered by。 |
-| `appearance` | 界面字体、昼夜纸色、文字、强调色与书房叠色。 |
-| `animation` | 总开关、翻页速度与镜头速度。 |
-| `reader` | 阅读器尺寸、正文字号、目录默认状态与侧拉断点。 |
-| `layout` | 书架、桌子、桌书、信封和地图的位置。 |
-| `i18n` | 启用的界面语言与切换顺序。 |
 | `analytics` | 正式域名的 Vercount 和自定义统计脚本。 |
+| `profile` | 作者 `name`、头像 `avatar`、签名 `bio`。仅「关于我」面板读取 `links: [{ name, url, label? }]`。省略或留空时隐藏链接区。 |
+| `navigation` | 物品栏按数组顺序显示 `{ name, url, icon?, label? }`。留空隐藏。 |
+| `footer` | 版权、链接、备案、署名、`customHtml` 和 `scripts`。 |
+| `posts` | 分页与数量限制：`perPage` 每页篇数（1–30，默认 `6`）；`shelfSize` 书架每层最多摆几本书（1–8，默认 `8`，完整书目不受此限制）；`historyLimit` 本地最多保留多少条阅读记录（1–500，默认 `30`）。 |
+| `license` | 文章正文下方的许可链接，字段为 `enable`、`name`、`url`。省略或关闭即可隐藏。 |
+| `projects` | 右墙项目展示架，可手填列表，也可在构建时自动拉取 GitHub 公开仓库。 |
+| `friends` | 友链数组 `{ name, url, avatar?, description?, label? }[]`，地图以作者头像为中心。 |
+| `letter` | `url` 指定信封打开的站内文章，`label` 单独设置悬停提示。 |
+| `music` | 桌面唱片机配置，填好 `api` 歌单地址后出现。`volume` 范围 `0`–`1`（默认 `0.4`），`loop` 控制列表循环（默认 `true`）。 |
+| `features` | 按组件 ID 开关对应物件（如 `{ cat: false }`）。其中 `music`、`notice`、`projects` 需要填了对应数据才会出现，其余默认开启。关掉书房里的入口不会删除文章页，直接访问网址依然能看。 |
+| `seo` | `image` 指定分享预览图，默认示例为 `/share.png`。可选的 `verification.google`、`verification.bing`、`verification.baidu` 只填各站长平台公开验证标签的 `content` 值，留空不输出。 |
+
+模板示例在文章末尾显示下方许可。请按自己的文章授权修改它。主题源码仍遵循 MIT 许可。
+
+```ts
+license: {
+  enable: true,
+  name: 'CC BY-NC-SA 4.0',
+  url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+},
+```
+
 
 ### 外观与交互配置
 
-把需要的字段写入根目录 `craft.config.ts` 的默认导出对象。下面是一组自定义示例。修改后重新构建。
+高级配置放在根目录 [config/](../config/)。每个文件默认导出对应设置对象，无需在主文件导入。任意文件都可删除，缺少的字段使用内置默认值。
+
+| 文件 | 内容 |
+| --- | --- |
+| `scene.ts` | window, lighting, parallax, mobileLandscape, loading, pins, toolbar |
+| `appearance.ts` | fontFamily, day/night (paper, ink, accent, tint) |
+| `animation.ts` | enabled, turnSpeed, cameraSpeed |
+| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen |
+| `layout.ts` | shelf, table, book, map, letter |
+| `components.ts` | name, label, offset, order, settings |
 
 ```ts
-appearance: {
-  fontFamily: 'system-ui, sans-serif',
-  day: { paper: '#ffedc4', ink: '#412419', accent: '#884208' },
-  night: { paper: '#322629', ink: '#f0debf', accent: '#ffcf84', tint: '#10235814' },
-},
-animation: { enabled: true, turnSpeed: 1.2, cameraSpeed: 1 },
-reader: { maxWidth: 1500, maxHeight: 1240, fontSize: 18, outlineOpen: false, drawerWidth: 820 },
-layout: { shelf: [0, 0], table: [0, 0], book: [4, 0], letter: [0, -3], map: [-6, 2] },
-i18n: { languages: ['zh-CN', 'en'] },
-analytics: { vercount: false, scripts: [] },
+// config/reader.ts
+import type { AdvancedConfig } from '../src/craft/config.ts';
+
+export default {
+  fontSize: 18,
+  outlineOpen: false,
+  drawerWidth: 860,
+} satisfies AdvancedConfig['reader'];
 ```
 
 - `appearance` 留空沿用主题样式。`fontFamily` 使用浏览器可用的 CSS 字体列表，像素标题保留专用字体。`paper`、`ink`、`accent` 使用 `#RRGGBB`，分别调整书页底色、正文和强调色。`tint` 用 `#RRGGBBAA` 为整个书房画面叠色，最后两位表示透明度。
 - `turnSpeed` 控制书页翻动，`cameraSpeed` 控制聚焦、打开和收回。范围均为 `0.25–4`，默认 `1`，值越大越快。`enabled: false` 跳过动效并停用倾斜和旋转提示。系统减弱动态效果始终生效。进站提示另由 `scene.loading` 控制。
 - 阅读器外框宽度上限默认 1500 px（680–3000），内页高度上限默认 1240 px（320–2400），小屏会自动缩小。正文字号范围 12–28 px，省略时自适应。宽屏默认展开目录，读者操作后以本地偏好为准。横向可用屏宽不超过 `drawerWidth` 时使用侧拉目录，默认 820 px（600–1400）。
 - `layout` 使用 640 × 360 参考画布上的 `[右移, 下移]`。负值向左或向上。`shelf` 带动抽屉和书脊，`table` 带动桌面物品，`book` 和 `letter` 在此基础上继续偏移。标牌、点击区域与镜头跟随。其他摆件用 `components.<id>.offset`。位置不自动避让，请预览检查遮挡。
-- `analytics.vercount: true` 启用站点和文章计数。省略时兼容旧的 `siteInfo.counter: 'vercount'`。接入其他服务时可填 `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`。只使用可信的 HTTPS 地址或站内路径，附加属性仅接受 `data-*` 字符串。脚本只在 `site.url` 同源页面加载，离线包会移除它们。第三方脚本需要自行处理书房阅读事件 `craft:read`，文章地址在 `event.detail.url`。
+- `analytics.vercount: true` 启用站点和文章计数。接入其他服务时可填 `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`。只使用可信的 HTTPS 地址或站内路径，附加属性仅接受 `data-*` 字符串。脚本只在 `site.url` 同源页面加载，离线包会移除它们。第三方脚本需要自行处理书房阅读事件 `craft:read`，文章地址在 `event.detail.url`。
 
 ### 新增界面语言
 
@@ -100,23 +112,22 @@ export default {
 } satisfies Locale;
 ```
 
-未提供的译文回退到中文，保留原有占位符。省略 `i18n.languages` 自动启用所有语言。显式列表按顺序循环，须包含 `site.lang` 对应语言，仅启用一种时隐藏按钮。运行 `npm run craft:audit` 检查识别结果。
+未提供的译文回退到中文，保留原有占位符。省略 `i18n.languages` 自动启用所有语言。显式列表按顺序循环，须包含 `i18n.defaultLocale` 对应语言，仅启用一种时隐藏按钮。运行 `npm run craft:audit` 检查识别结果。
 
 ### 场景与交互
 
-`scene` 里的常用选项：
+以下选项写在 `config/scene.ts` 中。
 
 - `lighting`：可选 `'day'`、`'night'` 或 `'auto'`。`'auto'` 在首次打开时跟随系统深浅色，读者手动点过右上角的灯之后，以读者的选择为准。切到夜晚会点亮灯笼和蜡烛，阅读面板也会跟着变成深色。
-- **界面语言**。在 `site.lang` 设置默认语言，简体中文用 `'zh-CN'`（默认），英文用 `'en'`。点击右上角的 **EN** 或 **中** 即时切换。书房、归档和独立文章页共用浏览器本地存储中的 `craft:language`。禁用存储时，当前书房仍可切换。设置 `features.language: false` 可固定使用站点默认语言。如果自定义了 `scene.toolbar`，需要加入 `'language'` 才会显示按钮。
-- 语言切换会更新书架标牌、搜索、翻页和阅读时长等界面文字。文章、标签、分类名、项目名、友链描述、自定义链接与 `scene.labels` 保留原文。扩展组件时，给需要翻译的界面元素加 `data-i18n`，动态文案调用 `src/craft/i18n.ts` 里的 `t()`。
+- **界面语言**。在 `i18n.defaultLocale` 设置默认语言，简体中文用 `'zh-CN'`（默认），英文用 `'en'`。点击右上角的 **EN** 或 **中** 即时切换。书房、归档和独立文章页共用浏览器本地存储中的 `craft:language`。禁用存储时，当前书房仍可切换。设置 `features.language: false` 可固定使用站点默认语言。如果自定义了 `scene.toolbar`，需要加入 `'language'` 才会显示按钮。
+- 语言切换会更新书架标牌、搜索、翻页和阅读时长等界面文字。文章、标签、分类名、项目名、友链描述、自定义链接与 `label` 保留原文。扩展组件时，给需要翻译的界面元素加 `data-i18n`，动态文案调用 `src/craft/i18n.ts` 里的 `t()`。
 - 在书房里双指捏合或张开，镜头围绕两指中点缩放。两指一起移动可以调整构图，合书时镜头回到原来的位置。地图打开后有独立的缩放和平移操作。
 - **倾斜视差**在支持设备方向的触屏设备上可用，建议使用 HTTPS。浏览器需要授权时，按平时阅读的角度握好手机，点右上角的手机图标申请权限。首次采样的角度作为基准，转到横屏后会自动重新校准，即使锁定竖屏也能使用。方向数据只在本机处理，页面隐藏时停止监听。设 `features.tilt: false` 可单独关闭手机视差。关闭 `scene.parallax` 或开启系统减少动态效果也会停用倾斜视差，双指缩放仍然可用。
 - `components.tilt.settings.defaultOn` 默认为 `true`。设为 `false` 可默认关闭视差并保留手机按钮。读者手动切换后，浏览器会优先沿用上次选择。需要授权时，点手机按钮才会发起权限请求。
 - 竖屏进入书房时，像素手机向左转 90° 提示横屏阅读。每次加载最多显示一次，轻触、切到横屏或等待 3.6 秒即可收起。开启减少动态效果时图标保持静止。设置 `features: { 'rotate-hint': false }` 可单独关闭提示。
 - `mobileLandscape` 默认为 `true`。竖屏触控设备宽度不超过 600 CSS 像素时，加载画面、书房、弹窗和触控坐标一起旋转，即使关闭自动旋转也能横屏使用。屏幕已横放时不会再旋转。设为 `false` 可跟随窗口方向。独立文章页仍按窗口宽度排版。
 - `loading` 与 `parallax`：`loading: false` 可跳过开场的“世界生成”加载画面；`parallax`（默认 `true`）控制鼠标移动时的画面视差。首帧绘制完成后，若字体等待超过 180 毫秒才显示世界生成动画。百分比表示已绘制的动画区块比例。字体就绪或加载失败时立即进入书房，最多等待 1.5 秒。系统开启减少动态效果时自动跳过动画。
-- `pins`、`toolbar` 与 `labels`：`pins` 和 `toolbar` 接收组件 ID 数组，显式写出时会覆盖默认的标牌和右上角按钮顺序。`labels` 用来改界面上的文字（例如 `labels: { book: '目录' }`；`labels.map` 会同时改掉地图标牌、悬停提示和面板标题，默认是 `Steves & Alexs`）。
-- `linkBar` 与 `hotbar`：底部默认是一排外链图标（`linkBar`）；如果显式配了 `scene.hotbar`（组件 ID 数组），就会换回旧版的道具快捷栏并开启数字键切换。
+- 在 `config/scene.ts` 中按组件 ID 设置 `pins` 和 `toolbar` 数组，覆盖标牌和工具栏的默认顺序。
 
 书房里的交互细节：
 
@@ -137,7 +148,7 @@ export default {
 | `shelf` | 左边书架（分类、标签、年份） | `archive` | 书架底下的归档抽屉 |
 | `book` | 桌上摊开的书（最近文章） | `map` | 右墙友链地图 |
 | `projects` | 地图上方的项目展示架 | `letter` | 桌面信封（打开指定文章） |
-| `compass` | 桌面指南针（关于我）。示例配置将 `components.compass.settings.showLinks` 设为 `false`。设为 `true` 或省略时显示个人链接、导航和 RSS，底部物品栏不受影响。 | `clock` | 窗台日月钟（本地时间与阅读足迹） |
+| `compass` | 关于我，可选链接来自 `profile.links`。 | `clock` | 窗台日月钟（本地时间与阅读足迹） |
 | `search` | 桌面放大镜与 `/` 搜索快捷键 | `music` | 桌面唱片机（需配 `music.api`） |
 | `notice` | 地图下方木牌（需配 `siteInfo`） | `lamp` / `full` | 右上角昼夜切换与全屏按钮 |
 | `language` | 界面语言切换按钮 | `tilt` | 手机倾斜视差 |
@@ -152,21 +163,18 @@ export default {
 在项目根目录跑 `npm run craft:audit`，能列出当前识别到的所有窗景和组件、启用状态、能不能挪位置，以及配置里有没有拼错或已删除的组件名。
 
 ```ts
-// 写在 craft.config.ts 的导出对象里
-features: { cat: false, dust: false },
-components: {
-  pot: { offset: [6, 0], order: 15, settings: { day: '你好，旅行者！' } },
-},
-scene: {
-  window: 'random',
-  toolbar: ['lamp', 'full', 'language', 'tilt'],
-  labels: { pot: '蓝花' },
-},
+// config/components.ts
+export default {
+  pot: { offset: [6, 0], order: 15, label: { day: 'Good morning!', night: 'Good night!' } },
+  map: { name: 'Friends', label: 'Visit my friends' },
+  lantern: { label: false },
+};
 ```
 
 - `offset: [dx, dy]` 是在 `640 × 360` 参考画布上向右、向下挪动的像素数，点击热区会跟着一起走。书架、桌面、桌书、信封和地图使用 `layout`，归档抽屉跟随书架，墙体固定。
 - `order` 决定同一图层（`layer`）里谁画在前面，数字越大越靠前。
 - `settings` 传给组件自己用，具体支持哪些字段由对应组件校验。
+- 用 `name` 修改常驻名称，用 `label` 修改悬停提示。支持字符串、`{ day, night }` 和 `false`（隐藏）。花盆点击也会显示提示。信封提示统一写在主文件的 `letter.label`。
 
 ## 写文章与 Frontmatter
 
@@ -237,8 +245,8 @@ letter: { url: '/posts/friend-guide/', label: '友链说明' },
 ```ts
 projects: {
   items: [
-    { name: 'AstroCraft', label: '博客主题', url: '/posts/', icon: 'book', description: '项目文档与更新记录' },
-    { name: 'Web Tools', label: '小工具', url: 'https://example.org/tools/', icon: 'circuit' },
+    { name: 'AstroCraft', shortName: '博客主题', url: '/posts/', icon: 'book', description: '项目文档与更新记录' },
+    { name: 'Web Tools', shortName: '小工具', url: 'https://example.org/tools/', icon: 'circuit' },
   ],
 },
 ```
@@ -251,14 +259,14 @@ projects: {
   limit: 8,
   interval: 6,
   fallback: [
-    { name: 'notes', label: '学习笔记', url: 'https://github.com/your-account/notes', icon: 'book' },
+    { name: 'notes', shortName: '学习笔记', url: 'https://github.com/your-account/notes', icon: 'book' },
   ],
 },
 ```
 
-- `label` 显示在框下的小木牌上，地方窄，建议控制在 4 个字以内；鼠标悬停或键盘聚焦时会浮出完整的 `name` 和 `description`。
+- `shortName` 是框下的短名称。`label` 可自定义悬停内容，默认展示项目名和简介。
 - 项目超过 3 个时两边会出现切换箭头，默认每 `interval` 秒（默认 `6`，设 `0` 关掉自动轮播）往后滑一格；鼠标移上去、键盘聚焦或系统开启减少动态效果时会停住。GitHub 模式默认拉最近推送的 100 个公开仓库，筛掉 Fork 和已归档仓库后取前 `limit` 个（默认 `8`）。
-- GitHub 模式下如果配了 `fallback`，网址对得上的仓库会沿用里面写好的 `label` 和 `icon`；万一构建时连不上 GitHub API，也会直接拿 `fallback` 兜底。
+- GitHub 模式下如果配了 `fallback`，网址对得上的仓库会沿用里面写好的 `shortName` 和 `icon`；万一构建时连不上 GitHub API，也会直接拿 `fallback` 兜底。
 - `icon` 可选值：`book`、`prism`、`circuit`、`clock`、`block`、`compass`、`beacon`、`ore`、`portal`（不填按位置自动分配）。
 - 删掉 `projects` 或设 `items: []` 会收起整个展示架。
 
@@ -281,6 +289,11 @@ siteInfo: {
 
 ```ts
 footer: {
+  customHtml: '<span>Made with ♥</span>',
+  scripts: [
+    { src: '/footer.js' },
+    { code: 'document.documentElement.dataset.ready = "true"' },
+  ],
   copyright: '© {year} {author}. All Rights Reserved.',
   links: [
     { name: 'RSS', url: '/rss.xml' },
@@ -298,23 +311,22 @@ footer: {
 
 - `copyright` 支持纯文本。`{year}` 是构建年份，`{author}` 取自 `profile.name`，未填写时使用 `site.title`。设为 `''` 可隐藏。
 - `links`、`records` 和 `poweredBy` 按数组顺序显示，设为 `[]` 可分别隐藏。链接可用站内绝对路径或 HTTP(S) 网址。
-- 省略 `links` 时自动使用已配置的 `navigation.rss` 和 `/sitemap.xml`。省略 `poweredBy` 时显示 Astro 和 AstroCraft。未设置 `footer.records` 时仍读取旧版 `siteInfo.records`。
+- 默认链接为 `/rss.xml` 和 `/sitemap.xml`。默认署名为 Astro 和 AstroCraft。
+- `customHtml` 只写站长信任的 HTML。脚本单独写入 `scripts`，每项选择 `{ src }`（站内路径或 HTTPS 地址）或 `{ code }`（不带 script 标签的 JavaScript）。示例的 `/footer.js` 需要自行提供。每次完整加载文档时按顺序执行，相同地址或相同代码去重。翻页和开关面板只复制页脚内容。
 
-### 底部链接栏（`scene.linkBar`）
+### 底部物品栏（`navigation`）
 
-底部栏默认把 `profile.links`（去掉标了 `inBar: false` 的项）和 `navigation.rss` 拼在一起展示。想自己排顺序或换图标，可以在 `scene` 里直接写 `linkBar`（写空数组 `[]` 就隐藏）：
+`navigation` 独立于个人资料和页脚。RSS 始终在 `/rss.xml` 生成，并在页面头部声明。
 
 ```ts
-scene: {
-  linkBar: [
-    { name: 'GitHub', url: 'https://github.com/example', icon: 'ore' },
-    { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
-    { name: '邮件', url: 'mailto:hello@example.org', icon: 'letter' },
-  ],
-}
+navigation: [
+  { name: 'GitHub', url: 'https://github.com/example', icon: 'ore', label: 'GitHub profile' },
+  { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
+  { name: 'Mail', url: 'mailto:hello@example.org', icon: '/mail.svg' },
+],
 ```
 
-可用图标：`portal`、`ore`、`beacon`、`letter`、`book`、`block`。
+头像、站标、Logo、分享图和导航及项目图标都能使用以 `/` 开头的路径或完整 HTTP(S) 地址。导航和项目也支持内置图标。 `portal`, `ore`, `beacon`, `letter`, `book`, `block`, `prism`, `circuit`, `clock`, `compass`.
 
 ### 网络唱片机（`music`）
 
@@ -391,7 +403,7 @@ export default {
 
 - 包含中文名 `title`、按昼夜分别缓存的 3 层静态绘制函数 `sky`、`distant`、`near`（参数为 Canvas 上下文和 `night` 布尔值），以及每帧调用的 `animate(c, t, night)`（`t` 单位为秒，系统开启减少动态效果时固定传 `0`）。
 - 书房参考画布大小是 `640 × 360`，窗框镂空区域在 `x: 190–453`、`y: 37–222`（远景和近景缓存画布高 `300`）。画背景时往窗框四周多画一圈，免得鼠标视差晃动时露出底色，主景摆在窗框中间。
-- 删掉某个窗景目录后，记得检查 `craft.config.ts` 的 `scene.window` 里有没有残留它的名字。
+- 删除窗景后，检查 `config/scene.ts` 的 `window`。
 
 ### 内部源码速查
 
@@ -407,6 +419,20 @@ export default {
 
 1. 给 `<Room>` 传入解析后的 `theme`、按时间从新到旧排好的 `entries`，以及可选的 `friends`（统计代码可以通过 `tracking` 插槽塞进去）。
 2. 用 `normalizePost(frontmatter, url, minutes)` 把现有文章数据转成书房需要的格式。书房里点开文章时会请求同源的文章 URL，抓取页面里的 `.reading .prose` 节点当正文，所以独立文章页模板里要保留这个选择器结构。
-3. 友链数据可以用 `normalizeFriends(data)` 转换，平铺数组或带 `list` 的分组数组都收，自动兼容 `title/name`、`url/link`、`logo/avatar` 和 `desc/description/bio` 字段（类型定义见 `src/craft/config.ts` 与 `src/craft/catalog.ts`）。
+3. 传入 `normalizeFriends(data)` 的友链可以是数组或带 `list` 的分组。每项使用 `name` 和 `url`。
 
 > 站点配置分组与作者资料结构参考了 [Fuwari](https://github.com/saicaca/fuwari/blob/main/src/config.ts)，分页与功能开关参考了 [AstroPaper](https://github.com/satnaing/astro-paper/blob/main/astro-paper.config.ts)。
+
+## 从旧版升级
+
+将下表的旧字段替换后运行 `npm run craft:audit` 和 `npm run check`。
+
+| 旧字段 | 新位置 |
+| --- | --- |
+| `site.showTitleIcon`, `site.lang` | `site.logo`, `i18n.defaultLocale` |
+| `siteInfo.counter`, `siteInfo.records` | `analytics.vercount`, `footer.records` |
+| `navigation.links`, `navigation.rss`, `scene.linkBar` | `navigation: [{ name, url, icon?, label? }]` |
+| `scene.hotbar` | 已移除数字键快捷栏，功能入口可放在 `config/scene.ts` 的 `toolbar`。 |
+| `inBar`, `compass.settings.showLinks` | 单独设置 `profile.links` 与 `navigation`。 |
+| `friends[].link`, `projects.items[].label`, `projects.fallback[].label` | `url`, `shortName`, `shortName` |
+| `scene.labels`, `pot.settings.day/night` | 在 `config/components.ts` 中用 `name` 和 `label` 分别设置名称和提示。 |

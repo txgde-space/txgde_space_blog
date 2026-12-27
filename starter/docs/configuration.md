@@ -28,8 +28,7 @@ import type { CraftConfig } from './src/craft/config.ts';
 
 export default {
   site: { title: 'Mountain Study', url: 'https://example.org' },
-  navigation: { rss: '/rss.xml' },
-  scene: { pins: ['book'], lighting: 'auto' },
+  navigation: [{ name: 'RSS', url: '/rss.xml', icon: 'beacon' }],
   features: { music: false, map: false },
 } satisfies CraftConfig;
 ```
@@ -42,49 +41,62 @@ Place an image on its own Markdown line to center it between paragraphs. Icons i
 
 | Field | What it does |
 | :--- | :--- |
-| `site` | `title` sets the page `<title>` and the room's top nameplate; `url` is your root domain (no subpath). Optional: `description`, `lang` (default interface language, built-in options `'zh-CN'` or `'en'`), `favicon`, and `showTitleIcon` (defaults to `true`; `false` hides the pixel block icon next to the title). |
-| `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
-| `profile` | Author info (`name`, `avatar`, `bio`, and `links: [{ name, url, inBar?, icon? }]`) shown inside the Compass ("About") panel. The example hides the links in this panel. |
-| `navigation` | `rss` points to your feed path; `links` adds extra links to the Compass panel. |
-| `posts` | List limits: `perPage` (1–30, default `6`); `shelfSize` max book spines drawn per shelf row (1–8, default `8`—the full catalog modal still lists everything); `historyLimit` max reading history entries saved locally (1–500, default `30`). |
-| `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a room prop never removes post pages or blocks direct URLs. |
-| `components` | Per-component tweaks by ID: pixel shift `offset: [dx, dy]`, same-layer draw priority `order`, and component-specific `settings`. |
-| `scene` | Controls window scenery, lighting, floating labels, and the bottom bar. See [Scene & Controls](#scene--controls) below. |
-| `letter` | Pinned post opened by clicking the desk envelope: `{ url: '/posts/<slug>/', label?: string }`. |
-| `projects` | Wall project frames—either a manual list or fetched from public GitHub repos during build. |
-| `friends` | Friend links (`{ name, link, avatar?, description? }[]`), drawn around the author's avatar on a zoomable map. Falls back to site favicon or first character if `avatar` is omitted. |
-| `music` | Desk jukebox settings. Appears once `api` is set. `volume` is `0`–`1` (default `0.4`); `loop` toggles playlist looping (default `true`). |
+| `site` | Set `title`, root `url`, `description` and browser `favicon`. The header `logo` accepts an image URL, `true` for the block or `false` to hide it. |
+| `i18n` | `defaultLocale` defaults to zh-CN. The optional `languages` array controls the language selection and order. |
 | `siteInfo` | Set the site board’s start time (`since`). Omit to hide the board. |
-| `footer` | Configure copyright, RSS and sitemap links, registration records and credits. |
-| `appearance` | UI font, day and night paper, ink, accents and room tint. |
-| `animation` | Motion switch, page turn speed and camera speed. |
-| `reader` | Reader dimensions, font size, outline default and drawer breakpoint. |
-| `layout` | Shelf, desk, book, envelope and map offsets. |
-| `i18n` | Enabled interface languages and cycling order. |
 | `analytics` | Vercount and custom scripts on the production origin. |
+| `profile` | Author `name`, `avatar`, `bio` and optional `links: [{ name, url, label? }]`. Only the About panel renders these links. Omit them or use `[]` to hide the section. |
+| `navigation` | Ordered bottom-bar items `{ name, url, icon?, label? }`. Omit or use `[]` to hide the bar. |
+| `footer` | Copyright, links, registration, credits, `customHtml` and `scripts`. |
+| `posts` | List limits: `perPage` (1–30, default `6`); `shelfSize` max book spines drawn per shelf row (1–8, default `8`—the full catalog modal still lists everything); `historyLimit` max reading history entries saved locally (1–500, default `30`). |
+| `license` | Post license below the article body. Set `enable`, `name`, and `url`. Omit or disable to hide it. |
+| `projects` | Wall project frames—either a manual list or fetched from public GitHub repos during build. |
+| `friends` | Map entries `{ name, url, avatar?, description?, label? }[]` surrounding the author. |
+| `letter` | Set `url` to a local post and use `label` for the hover hint. |
+| `music` | Desk jukebox settings. Appears once `api` is set. `volume` is `0`–`1` (default `0.4`); `loop` toggles playlist looping (default `true`). |
+| `features` | Turn components on or off by ID (e.g., `{ cat: false }`). `music`, `notice`, and `projects` only show up when their data is configured; everything else is on by default. Hiding a room prop never removes post pages or blocks direct URLs. |
+| `seo` | `image` sets the social preview (the example uses `/share.png`). Set `verification.google`, `verification.bing` or `verification.baidu` to the public verification meta tag's content value. Leave blank to omit the tag. |
+
+The example displays this license under posts. Choose the terms for your own writing. Theme code remains under MIT.
+
+```ts
+license: {
+  enable: true,
+  name: 'CC BY-NC-SA 4.0',
+  url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+},
+```
+
 
 ### Display and interaction settings
 
-Add the fields you need to the default export in `craft.config.ts` and rebuild. These values illustrate a custom setup.
+Each optional file under [config/](../config/) exports its settings object directly. Files load automatically. Omitted files and fields use built-in defaults.
+
+| File | Settings |
+| --- | --- |
+| `scene.ts` | window, lighting, parallax, mobileLandscape, loading, pins, toolbar |
+| `appearance.ts` | fontFamily, day/night (paper, ink, accent, tint) |
+| `animation.ts` | enabled, turnSpeed, cameraSpeed |
+| `reader.ts` | maxWidth, maxHeight, fontSize, drawerWidth, outlineOpen |
+| `layout.ts` | shelf, table, book, map, letter |
+| `components.ts` | name, label, offset, order, settings |
 
 ```ts
-appearance: {
-  fontFamily: 'system-ui, sans-serif',
-  day: { paper: '#ffedc4', ink: '#412419', accent: '#884208' },
-  night: { paper: '#322629', ink: '#f0debf', accent: '#ffcf84', tint: '#10235814' },
-},
-animation: { enabled: true, turnSpeed: 1.2, cameraSpeed: 1 },
-reader: { maxWidth: 1500, maxHeight: 1240, fontSize: 18, outlineOpen: false, drawerWidth: 820 },
-layout: { shelf: [0, 0], table: [0, 0], book: [4, 0], letter: [0, -3], map: [-6, 2] },
-i18n: { languages: ['zh-CN', 'en'] },
-analytics: { vercount: false, scripts: [] },
+// config/reader.ts
+import type { AdvancedConfig } from '../src/craft/config.ts';
+
+export default {
+  fontSize: 18,
+  outlineOpen: false,
+  drawerWidth: 860,
+} satisfies AdvancedConfig['reader'];
 ```
 
 - Leave `appearance` empty for the built-in palette. `fontFamily` takes a CSS font stack available to the browser. Pixel titles retain their own font. Use `#RRGGBB` for paper, body text and accents, or `#RRGGBBAA` for a translucent room tint.
 - `turnSpeed` controls page turns. `cameraSpeed` controls focus and object travel. Each ranges from 0.25 to 4 and defaults to 1. Larger values are faster. `enabled: false` skips animations and disables tilt and the rotation hint. System reduced motion remains effective. `scene.loading` controls the loading prompt separately.
 - Reader width defaults to 1500 px (680–3000), inner page height to 1240 px (320–2400). Both shrink to fit the screen. Omit `fontSize` for responsive type or set 12–28 px. The desktop outline starts open. Saved reader preferences override the default. At or below `drawerWidth` (default 820 px, range 600–1400), the outline opens as a drawer.
 - `layout` takes offsets recorded as `[right, down]` on a 640 × 360 canvas. Use negative values for left or up. Drawers and spines move with the shelf. Moving the desk also shifts its props. The book and envelope offsets are relative to the desk. Labels, hit areas and cameras follow. Use `components.<id>.offset` for individual props. Preview for overlaps.
-- `analytics.vercount: true` enables site and post counts. If omitted, the legacy `siteInfo.counter: 'vercount'` still works. Other services can use `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`. Only use trusted HTTPS or root-relative URLs. Extra attributes accept only `data-*` strings. Scripts load only on the configured site origin and are stripped from offline exports. Custom scripts can listen for `craft:read` and read the post URL from `event.detail.url`.
+- `analytics.vercount: true` enables site and post counts. Other services can use `scripts: [{ src: '/stats.js', attributes: { 'data-site': 'demo' } }]`. Only use trusted HTTPS or root-relative URLs. Extra attributes accept only `data-*` strings. Scripts load only on the configured site origin and are stripped from offline exports. Custom scripts can listen for `craft:read` and read the post URL from `event.detail.url`.
 
 ### Add an interface language
 
@@ -100,23 +112,22 @@ export default {
 } satisfies Locale;
 ```
 
-Keep placeholders intact. Missing translations fall back to Chinese. Omit `i18n.languages` to include all packs. An explicit list sets the cycling order and must include the language for `site.lang`. A single language hides the switch. Run `npm run craft:audit` to check discovery.
+Keep placeholders intact. Missing translations fall back to Chinese. Omit `i18n.languages` to include all packs. An explicit list sets the cycling order and must include the language for `i18n.defaultLocale`. A single language hides the switch. Run `npm run craft:audit` to check discovery.
 
 ### Scene & Controls
 
-Common `scene` options:
+Set the following scene options in `config/scene.ts`.
 
 - `lighting`: `'day'`, `'night'`, or `'auto'`. `'auto'` follows the OS color scheme on first visit; once a visitor clicks the lamp button, their choice is saved and takes priority. Night mode lights up lanterns and candles and switches the reader panel to a dark palette.
-- **Language**. Use `site.lang: 'en'` for English or `'zh-CN'` for Simplified Chinese (default). Select **EN** or **中** in the top right to switch instantly. The room, post archive and standalone reader share the `craft:language` preference in local storage. If storage is blocked, the room still switches for the current visit. Set `features.language` to `false` to use only the configured default. If you supply `scene.toolbar`, include `'language'` to show the button.
-- The switch changes interface text, including the shelf signs, search, page controls and reading time. Posts, tags, category names, project names, friend descriptions, custom links and `scene.labels` keep their original text. To localize a component, mark its own UI copy with `data-i18n` and use `t()` for dynamic text in `src/craft/i18n.ts`.
+- **Language**. Use `i18n.defaultLocale: 'en'` for English or `'zh-CN'` for Simplified Chinese (default). Select **EN** or **中** in the top right to switch instantly. The room, post archive and standalone reader share the `craft:language` preference in local storage. If storage is blocked, the room still switches for the current visit. Set `features.language` to `false` to use only the configured default. If you supply `scene.toolbar`, include `'language'` to show the button.
+- The switch changes interface text, including the shelf signs, search, page controls and reading time. Posts, tags, category names, project names, friend descriptions, custom links and `label` keep their original text. To localize a component, mark its own UI copy with `data-i18n` and use `t()` for dynamic text in `src/craft/i18n.ts`.
 - Pinch in the room to zoom around the midpoint of your fingers. Move both fingers together to frame the view. The map has separate zoom controls. Closing a book restores your framing.
 - **Tilt parallax** uses device orientation on supported touchscreens over HTTPS. Hold the device comfortably while enabling the phone icon in the top right. When permission is required, tap the icon to request it. The first reading sets the neutral angle. Turning the phone to landscape recalibrates it, even with rotation lock on. Orientation readings stay in the browser and are paused while the page is hidden. Set `features.tilt` to `false` to keep only pointer parallax. Turning off `scene.parallax` or enabling reduced motion disables tilt. Pinch zoom still works.
 - `components.tilt.settings.defaultOn` defaults to `true`. Use `false` to start with tilt off while keeping the phone button. A reader’s saved choice takes priority. Browsers requiring permission wait for a tap on the phone button before requesting access.
 - In portrait, a pixel phone shows how to turn the device 90° to the left. The hint appears once per page load and disappears on touch, in landscape or after 3.6 seconds. Reduced motion keeps the phone still. Set `features: { 'rotate-hint': false }` to hide the hint while keeping the landscape layout.
 - `mobileLandscape` defaults to `true`. On portrait touchscreens up to 600 CSS pixels wide, the room, loader, dialogs and touch coordinates rotate together even with auto-rotate off. The layout follows a landscape viewport directly. Set it to `false` to follow the viewport in both orientations. Standalone posts keep their normal responsive layout.
 - `loading` & `parallax`: `loading: false` skips the opening world-generation screen; `parallax` (default `true`) toggles pointer parallax. The animation appears only if the font is still pending 180 ms after the first room frame. The percentage tracks animated tiles. The room opens as soon as the font loads or fails, with a 1.5 s timeout. Reduced motion skips the animation.
-- `pins`, `toolbar` & `labels`: Pass an array of component IDs to `pins` or `toolbar` to override which floating labels or top-right buttons appear and in what order. Use `labels` to rename UI text by ID (e.g., `labels: { book: 'Index' }`; `labels.map` changes the friend map pin, tooltip, and panel heading, defaulting to `'Steves & Alexs'`).
-- `linkBar` & `hotbar`: The bottom bar shows external links (`linkBar`) by default. Setting `scene.hotbar` (an array of component IDs) swaps it back to the legacy item hotbar with `1`–`9` number shortcuts.
+- Set `pins` and `toolbar` in `config/scene.ts` to ordered arrays of component IDs to override the defaults.
 
 How interactions work in the room:
 
@@ -137,7 +148,7 @@ How interactions work in the room:
 | `shelf` | Left bookcase (categories, tags, years) | `archive` | Lower bookcase drawer (yearly archive) |
 | `book` | Open desk book (recent posts) | `map` | Wall friend-link map |
 | `projects` | Wall project showcase frames | `letter` | Desk envelope (pinned post) |
-| `compass` | Desk compass (About). The example sets `components.compass.settings.showLinks` to `false`. Set it to `true` or omit it to show profile links, navigation and RSS. The bottom bar is independent. | `clock` | Windowsill sun-moon clock & history |
+| `compass` | About panel with optional `profile.links`. | `clock` | Windowsill sun-moon clock & history |
 | `search` | Desk magnifier & `/` shortcut | `music` | Desk jukebox (needs `music.api`) |
 | `notice` | Wall site info board (needs `siteInfo`) | `lamp` / `full` | Top-right day/night & fullscreen buttons |
 | `language` | Language switcher | `tilt` | Tilt parallax on touchscreens |
@@ -152,21 +163,18 @@ Decorations and background pieces are separate components too, so any of them ca
 Run `npm run craft:audit` to see every discovered window scene and component, whether it's active, whether it can be moved, and any config entries referencing missing IDs.
 
 ```ts
-// Inside craft.config.ts
-features: { cat: false, dust: false },
-components: {
-  pot: { offset: [6, 0], order: 15, settings: { day: 'Hello, traveler!' } },
-},
-scene: {
-  window: 'random',
-  toolbar: ['lamp', 'full', 'language', 'tilt'],
-  labels: { pot: 'Orchid' },
-},
+// config/components.ts
+export default {
+  pot: { offset: [6, 0], order: 15, label: { day: 'Good morning!', night: 'Good night!' } },
+  map: { name: 'Friends', label: 'Visit my friends' },
+  lantern: { label: false },
+};
 ```
 
 - `offset: [dx, dy]` nudges both the drawing and its click hitbox right and down on the `640 × 360` canvas. Use `layout` for the shelf, desk, book, envelope and map. The drawer follows the shelf and the wall stays fixed.
 - `order` sets the draw order within the same `layer` (larger numbers draw on top).
 - `settings` passes custom options to that component's own validator.
+- Use `name` for persistent titles and `label` for hints. Hints take a string, `{ day, night }`, or `false` to hide them. Tapping the flowerpot also shows the hint. Configure the envelope hint in `letter.label` in the main file.
 
 ## Writing Posts & Frontmatter
 
@@ -237,8 +245,8 @@ The wall rack shows up to 3 frames side by side. You can either **list projects 
 ```ts
 projects: {
   items: [
-    { name: 'AstroCraft', label: 'Theme', url: '/posts/', icon: 'book', description: 'Docs and changelog' },
-    { name: 'Web Tools', label: 'Tools', url: 'https://example.org/tools/', icon: 'circuit' },
+    { name: 'AstroCraft', shortName: 'Theme', url: '/posts/', icon: 'book', description: 'Docs and changelog' },
+    { name: 'Web Tools', shortName: 'Tools', url: 'https://example.org/tools/', icon: 'circuit' },
   ],
 },
 ```
@@ -251,14 +259,14 @@ projects: {
   limit: 8,
   interval: 6,
   fallback: [
-    { name: 'notes', label: 'Notes', url: 'https://github.com/your-account/notes', icon: 'book' },
+    { name: 'notes', shortName: 'Notes', url: 'https://github.com/your-account/notes', icon: 'book' },
   ],
 },
 ```
 
-- `label` sits on the small wooden plaque under each frame, so keep it short; the full `name` and `description` show up on hover or keyboard focus.
+- `shortName` is the frame caption. Set `label` to override the hover card, which otherwise shows the name and description.
 - With more than 3 projects, arrow buttons appear and the rack slides every `interval` seconds (default `6`; `0` turns off auto-sliding). Sliding pauses on hover, focus, or `prefers-reduced-motion`. In GitHub mode, the build fetches your 100 most recently pushed public repos, drops forks and archived repos, and takes the first `limit` (default `8`).
-- In GitHub mode, matching repo URLs in `fallback` keep their custom `label` and `icon`, and if GitHub's API times out during a build, `fallback` is used as a backup list.
+- In GitHub mode, matching repo URLs in `fallback` keep their custom `shortName` and `icon`, and if GitHub's API times out during a build, `fallback` is used as a backup list.
 - `icon` choices: `book`, `prism`, `circuit`, `clock`, `block`, `compass`, `beacon`, `ore`, `portal` (auto-assigned when omitted).
 - Delete `projects` or pass `items: []` to hide the rack.
 
@@ -281,6 +289,11 @@ Articles, the envelope, site board, standalone pages, the last page of a list an
 
 ```ts
 footer: {
+  customHtml: '<span>Made with ♥</span>',
+  scripts: [
+    { src: '/footer.js' },
+    { code: 'document.documentElement.dataset.ready = "true"' },
+  ],
   copyright: '© {year} {author}. All Rights Reserved.',
   links: [
     { name: 'RSS', url: '/rss.xml' },
@@ -298,23 +311,22 @@ footer: {
 
 - `copyright` accepts plain text. `{year}` is the build year. `{author}` uses `profile.name` and falls back to `site.title`. Use `''` to hide the line.
 - `links`, `records` and `poweredBy` follow array order. Use `[]` to hide any group. URLs can be root-relative or HTTP(S).
-- Omit `links` to use `navigation.rss` when configured and `/sitemap.xml`. Credits default to Astro and AstroCraft. The legacy `siteInfo.records` setting still works when `footer.records` is absent.
+- Default links are `/rss.xml` and `/sitemap.xml`. Default credits are Astro and AstroCraft.
+- Use only trusted HTML in `customHtml`. Place JavaScript in `scripts` using either `{ src }` (root-relative or HTTPS) or `{ code }` (JavaScript without script tags). Supply your own `/footer.js` for this example. Scripts run in order once per document load. Duplicate URLs and code are skipped. Opening panels and turning pages only copy the footer markup.
 
-### Bottom Link Bar (`scene.linkBar`)
+### Bottom Link Bar (`navigation`)
 
-By default, the bottom bar merges `profile.links` (skipping entries with `inBar: false`) and `navigation.rss`. To control order and icons yourself, set `scene.linkBar` (`[]` hides the bar):
+`navigation` is independent of the profile and footer. AstroCraft always generates and advertises `/rss.xml`.
 
 ```ts
-scene: {
-  linkBar: [
-    { name: 'GitHub', url: 'https://github.com/example', icon: 'ore' },
-    { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
-    { name: 'Email', url: 'mailto:hello@example.org', icon: 'letter' },
-  ],
-}
+navigation: [
+  { name: 'GitHub', url: 'https://github.com/example', icon: 'ore', label: 'GitHub profile' },
+  { name: 'RSS', url: '/rss.xml', icon: 'beacon' },
+  { name: 'Mail', url: 'mailto:hello@example.org', icon: '/mail.svg' },
+],
 ```
 
-Available icons: `portal`, `ore`, `beacon`, `letter`, `book`, `block`.
+Avatars, favicons, logos, share images, navigation and project icons accept root-relative paths or full HTTP(S) URLs. Navigation and projects can also use built-in icons. `portal`, `ore`, `beacon`, `letter`, `book`, `block`, `prism`, `circuit`, `clock`, `compass`.
 
 ### Network Jukebox (`music`)
 
@@ -391,7 +403,7 @@ Scenes live in `src/craft/scenery/<id>/index.ts`. Copy an existing folder like `
 
 - Provide a `title`, three static layer functions cached per day/night state (`sky`, `distant`, `near`, taking `(ctx, night)`), and a per-frame `animate(c, t, night)` function (`t` is elapsed seconds, fixed at `0` under `prefers-reduced-motion`).
 - The room canvas is `640 × 360` and the window cutout sits at `x: 190–453`, `y: 37–222` (`distant` and `near` offscreen buffers are `300` px tall). Paint slightly past the window edges so pointer parallax doesn't reveal empty canvas, keeping focal elements near the center.
-- If you delete a scene folder later, remove its ID from `scene.window` in `craft.config.ts`.
+- After removing a scene, check `window` in `config/scene.ts`.
 
 ### Source File Pointers
 
@@ -407,6 +419,20 @@ To mount the study room as a page inside an existing Astro blog, reuse `src/craf
 
 1. Pass `theme`, newest-first `entries`, and optional `friends` to `<Room>` (use the `tracking` slot for analytics scripts if needed).
 2. Format your posts with `normalizePost(frontmatter, url, minutes)`. Opening a post inside the room fetches its same-origin URL and pulls `.reading .prose` out of the HTML, so keep that selector around your article body on standalone post pages.
-3. Format friend links with `normalizeFriends(data)`, which handles flat lists or `{ list }` groups and maps `title/name`, `url/link`, `logo/avatar`, and `desc/description/bio` (types live in `src/craft/config.ts` and `src/craft/catalog.ts`).
+3. Pass a flat array or groups with `list` to `normalizeFriends(data)`. Each friend needs `name` and `url`.
 
 > Config grouping and author profile fields were inspired by [Fuwari](https://github.com/saicaca/fuwari/blob/main/src/config.ts); pagination and feature toggles were inspired by [AstroPaper](https://github.com/satnaing/astro-paper/blob/main/astro-paper.config.ts).
+
+## Upgrading from earlier versions
+
+Migrate these fields before running `npm run craft:audit` and `npm run check`.
+
+| Old field | Replacement |
+| --- | --- |
+| `site.showTitleIcon`, `site.lang` | `site.logo`, `i18n.defaultLocale` |
+| `siteInfo.counter`, `siteInfo.records` | `analytics.vercount`, `footer.records` |
+| `navigation.links`, `navigation.rss`, `scene.linkBar` | `navigation: [{ name, url, icon?, label? }]` |
+| `scene.hotbar` | Numeric shortcuts were removed. Add component actions to `toolbar` in `config/scene.ts`. |
+| `inBar`, `compass.settings.showLinks` | Set `profile.links` and `navigation` separately. |
+| `friends[].link`, `projects.items[].label`, `projects.fallback[].label` | `url`, `shortName`, `shortName` |
+| `scene.labels`, `pot.settings.day/night` | Set `name` and `label` in `config/components.ts`. |
