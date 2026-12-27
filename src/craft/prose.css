@@ -1,0 +1,43 @@
+/* Common to the reader, letter, and the static document. Keep intrinsic
+   dimensions for small screenshots. Long pages scroll on the book itself. */
+.prose {
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+}
+.prose :is(h1, h2, h3, h4, h5, h6) {
+  margin: 1.45em 0 .55em;
+  line-height: 1.42;
+  text-wrap: balance;
+}
+.prose p { margin: .85em 0; }
+.prose > :first-child { margin-top: 0; }
+.prose > :last-child { margin-bottom: 0; }
+.prose figure {
+  margin: 1.1em auto 1.55em;
+  max-width: 100%;
+  text-align: center;
+  line-height: 1.5;
+}
+.prose figure img, .prose img[data-picture] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #44271930, 0 3px 6px #28131914;
+}
+.prose figure + figure { margin-top: 1.5em; }
+.prose img { max-width: 100%; height: auto; vertical-align: middle; }
+.prose :is(ol, ul) { padding-inline-start: 1.6em; }
+.prose li + li { margin-top: .35em; }
+.prose blockquote {
+  margin: 1em 0;
+  padding: .1em 1em;
+  border-inline-start: 4px solid #b77742;
+  background: #b5763914;
+}
+.prose :is(pre, table) { max-width: 100%; overflow-x: auto; }
+.prose pre { white-space: pre; overflow-wrap: normal; }
+.prose th { background: #b5763924; }
+.prose tr:nth-child(even) { background: #b5763912; }
+.prose hr { border: 0; border-top: 1px dashed #ac7646; margin-block: 1.5em; }

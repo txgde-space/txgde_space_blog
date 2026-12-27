@@ -18,6 +18,7 @@ const { dependencies, engines } = JSON.parse(fs.readFileSync('package.json', 'ut
 const packages = [
   'astro',
   '@astrojs/check',
+  '@astrojs/markdown-satteri',
   '@astrojs/rss',
   '@fontsource/jersey-10',
   'cheerio',
