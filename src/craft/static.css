@@ -16,14 +16,14 @@ html:not(.interactive) body {
   max-width: 54rem;
   margin: 2rem auto;
   padding: clamp(1rem, 4vw, 3rem);
-  color: #412419;
-  background: #ffedc4;
+  color: var(--day-ink, #412419);
+  background: var(--day-paper, #ffedc4);
   border: 6px double #ae7540;
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
 #static-page a {
-  color: #80351f;
+  color: var(--day-accent, #80351f);
   text-decoration: underline;
 }
 #static-page :is(nav, .meta, .row-tags, .pills, .social) {

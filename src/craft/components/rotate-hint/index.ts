@@ -3,7 +3,7 @@ import type { CraftComponent } from '../../component';
 export default {
   label: '横屏提示',
   decorative: true,
-  available: (config) => config.scene?.mobileLandscape !== false,
+  available: (config) => config.scene?.mobileLandscape !== false && config.animation?.enabled !== false,
   setup() {
     const hint = document.querySelector<HTMLElement>('.rotate-hint');
     if (!hint) return;

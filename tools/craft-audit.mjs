@@ -7,7 +7,7 @@ const {
 } = await runnerImport('./src/craft/theme.ts', { configFile: false });
 const root = 'src/craft/';
 const warnings = [];
-for (const dir of ['components', 'scenery']) {
+for (const dir of ['components', 'scenery', 'locales']) {
   for (const file of readdirSync(root + dir, { withFileTypes: true })) {
     if (file.isDirectory() && !existsSync(root + dir + '/' + file.name + '/index.ts'))
       warnings.push(dir + '/' + file.name + ' 缺少 index.ts');
@@ -23,6 +23,7 @@ const references = new Set([
   ...(scene.hotbar ?? []),
 ]);
 for (const id of references) if (!components[id]) warnings.push('配置引用了未安装的组件 ' + id);
+console.log('界面语言', theme.options.languages.join(' / '), '默认', theme.site.lang);
 console.log('窗景', Object.keys(scenery).length, '个，当前候选', theme.options.windows.join(' / '));
 console.log('发现', Object.keys(components).length, '个组件，配置启用', theme.enabled.length, '个');
 for (const [id, item] of Object.entries(components)) {
@@ -30,7 +31,9 @@ for (const [id, item] of Object.entries(components)) {
   const status = features[id] === false ? '关闭' : theme.enabled.includes(id) ? '启用' : '条件未满足';
   const parts = [
     item.draw && (item.layer ?? 'desk'),
-    item.draw && (item.fixed ? '固定' : '可移动'),
+    item.draw && (['shelf', 'archive', 'table', 'map', 'book', 'letter'].includes(id)
+      ? 'layout.' + (id === 'archive' ? 'shelf' : id)
+      : item.fixed ? '固定' : '可移动'),
     has('Panel') && '面板',
     has('Overlay') && '覆盖层',
     theme.pins.some((i) => i.id === id) && '标牌',

@@ -30,9 +30,9 @@ export type Flight = Omit<Opening, 'ratio' | 'progress'> & {
   start?: number;
 };
 const durations = { letter: [1080, 720], map: [1150, 540], desk: [920, 1050], shelf: [1210, 850] };
-export function flightFrame(flight: Flight, now: number, ratio: number): Opening | undefined {
+export function flightFrame(flight: Flight, now: number, ratio: number, speed = 1): Opening | undefined {
   flight.start ??= now;
-  const elapsed = (now - flight.start) / durations[flight.source][flight.returning ? 1 : 0];
+  const elapsed = (now - flight.start) * speed / durations[flight.source][flight.returning ? 1 : 0];
   if (elapsed >= 1) return;
   return { ...flight, progress: flight.returning ? 1 - elapsed : elapsed, ratio };
 }
@@ -167,26 +167,30 @@ export function paintChartView(
 
 // Fit the complete case including its plinth, or frame one row from book tops to plaque.
 // Width limits keep the outer spines reachable on portrait screens.
-export function shelfCamera(row: number | 'all', scale: number, width: number, height: number) {
+export function shelfCamera(
+  row: number | 'all', scale: number, width: number, height: number, [dx, dy] = [0, 0],
+) {
   const whole = row === 'all';
   const unit = Math.min(width / (whole ? 194 : 158), height / (whole ? 280 : 190));
   return {
     zoom: unit / scale,
-    cx: Math.max(91.5, width / (2 * unit) - 300),
-    cy: Math.max(whole ? 153 : 88 + row * 61, height / (2 * unit) - 140),
+    cx: Math.max(91.5 + dx, width / (2 * unit) - 300),
+    cy: Math.max((whole ? 153 : 88 + row * 61) + dy, height / (2 * unit) - 140),
   };
 }
 
 // Move the camera through the original scene, retaining the current pan and zoom at takeoff.
-export function cameraFor(state: State, m: Opening, scale: number, w: number, h: number) {
+export function cameraFor(
+  state: State, m: Opening, scale: number, w: number, h: number, [dx, dy] = [0, 0],
+) {
   if (m.source === 'letter') {
     const t = ease(m.progress, 0, 0.43);
     const zoom = Math.max(1.15, Math.min(2.15, w / (scale * 193)));
     return {
       ...state,
       zoom: blend(state.zoom, zoom, t),
-      cx: blend(state.cx + state.pan, Math.min(548, 733 - w / (2 * scale * zoom)), t),
-      cy: blend(state.cy, Math.min(302, 409 - h / (2 * scale * zoom)), t),
+      cx: blend(state.cx + state.pan, Math.min(548 + dx, 733 - w / (2 * scale * zoom)), t),
+      cy: blend(state.cy, Math.min(302 + dy, 409 - h / (2 * scale * zoom)), t),
       pan: 0,
       mx: state.mx * (1 - t),
       my: state.my * (1 - t),
@@ -205,15 +209,15 @@ export function cameraFor(state: State, m: Opening, scale: number, w: number, h:
   const halfH = h / (2 * scale * targetZoom);
   const spot = m.spine;
   const x = map
-    ? Math.min(wallMap.x + wallMap.w / 2, 722 - halfW)
+    ? Math.min(wallMap.x + dx + wallMap.w / 2, 722 - halfW)
     : desk
-      ? 316
-      : Math.max(spot ? spot.x + spot.w / 2 : 92, halfW - 80);
+      ? 316 + dx
+      : Math.max((spot ? spot.x + spot.w / 2 : 92) + dx, halfW - 80);
   const y = map
-    ? Math.max(wallMap.y + wallMap.h / 2, halfH - 50)
+    ? Math.max(wallMap.y + dy + wallMap.h / 2, halfH - 50)
     : desk
-      ? Math.min(271, 404 - halfH)
-      : Math.max(spot ? spot.y + spot.h / 2 : 84 + m.row * 61, halfH - 50);
+      ? Math.min(271 + dy, 404 - halfH)
+      : Math.max((spot ? spot.y + spot.h / 2 : 84 + m.row * 61) + dy, halfH - 50);
   return {
     ...state,
     zoom: blend(state.zoom, targetZoom, t),

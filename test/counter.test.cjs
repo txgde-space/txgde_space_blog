@@ -4,17 +4,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const code = fs.readFileSync(require.resolve('../static/js/site-counter.js'), 'utf8');
+const code = fs.readFileSync(require.resolve('../src/craft/analytics.js'), 'utf8');
+
+const currentScript = { dataset: {
+  origin: 'https://blog.txgde.space', scripts: '[]', counter: 'vercount', views: '次阅读',
+} };
 
 test('local and deployment previews never access the counter or DOM', () => {
   for (const origin of ['http://localhost:4000', 'http://127.0.0.1:4000', 'https://preview.vercel.app', 'https://blog.txgde.space.evil.example', 'http://blog.txgde.space', 'https://blog.txgde.space:4000']) {
-    vm.runInNewContext(code, { window: { location: { origin } } });
+    vm.runInNewContext(code, { document: {currentScript}, window: { location: { origin } } });
   }
 });
 
 test('production loads asynchronously and replaces the loader on navigation', () => {
   const scripts = [];
   const document = {
+    currentScript,
     addEventListener() {},
     createElement: () => ({ dataset: {}, remove() { scripts.splice(scripts.indexOf(this), 1); } }),
     querySelectorAll: () => [...scripts],
@@ -37,6 +42,7 @@ test('room reads use the original URL once and ignore stale replies and external
   const total = {};
   let onRead;
   const document = {
+    currentScript,
     createElement: () => ({ dataset: {} }),
     querySelectorAll: () => [],
     body: { appendChild() {} },
@@ -62,4 +68,20 @@ test('room reads use the original URL once and ignore stale replies and external
   old.isConnected = false;
   await pending;
   assert.equal(old.value, '');
+});
+
+test('custom analytics scripts run only on the configured origin without Vercount', () => {
+  const results = [];
+  const origin = 'https://example.org';
+  const scripts = JSON.stringify([{ src: '/stats.js', attributes: { 'data-id': 'sample' } }]);
+  const document = {
+    currentScript: { dataset: { origin, scripts } },
+    createElement: () => ({ setAttribute(name, value) { this[name] = value; } }),
+    body: { appendChild(el) { results.push(el); } },
+  };
+  for (const url of ['https://preview.example.org', origin])
+    vm.runInNewContext(code, { document, window: { location: { origin: url } } });
+  assert.equal(results.length, 1);
+  assert.equal(results[0].src, '/stats.js');
+  assert.equal(results[0]['data-id'], 'sample');
 });

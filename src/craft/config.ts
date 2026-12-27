@@ -1,3 +1,5 @@
+import { preferences, tracking, type Preferences } from './preferences';
+import { languagePool } from './i18n';
 import { windowPool, type WindowChoice } from './scenery/index.ts';
 import type { Projects } from './projects';
 import { components } from './components/index';
@@ -11,7 +13,7 @@ type Link = {
 };
 export type Track = { title: string; src: string; artist?: string };
 export type Friend = { name: string; link: string; avatar?: string; description?: string };
-export type CraftConfig = {
+export type CraftConfig = Preferences & {
   site: {
     title: string;
     url: string;
@@ -154,6 +156,9 @@ export function defineCraftConfig(input: CraftConfig) {
     throw Error('letter.url 请填写站内文章路径，如 /posts/welcome/');
   const api = music?.api?.trim();
   if (api) safeURL(api);
+  const { motion, reading, style, layout } = preferences(input);
+  const languages = languagePool(site.lang ?? 'zh-CN', input.i18n?.languages);
+  const analytics = tracking(input.analytics, input.siteInfo?.counter === 'vercount');
   const actions = Object.keys(components);
   const overrides = input.components ?? {};
   for (const [id, opts] of Object.entries(overrides)) {
@@ -201,6 +206,8 @@ export function defineCraftConfig(input: CraftConfig) {
   }
   return {
     seo,
+    style,
+    analytics,
     site: { lang: 'zh-CN', showTitleIcon: true, ...site },
     profile,
     siteInfo: input.siteInfo,
@@ -219,6 +226,10 @@ export function defineCraftConfig(input: CraftConfig) {
       label: scene?.labels?.[item.id] ?? components[item.id].pinLabel ?? item.label,
     })),
     options: {
+      animation: motion,
+      reader: reading,
+      layout,
+      languages,
       labels,
       customLabels: Object.keys(scene?.labels ?? {}),
       components: active,

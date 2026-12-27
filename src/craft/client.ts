@@ -2,7 +2,7 @@ import { cameraAxis, roomFade } from './room-motion';
 import { bookTurns } from './page-turn';
 import { attachBookIndex } from './book-index';
 import { attachPinch } from './room-gesture';
-import { bindLanguage, inEnglish, postCount, t } from './i18n';
+import { bindLanguage, countLabel, nextLanguage, postCount, t } from './i18n';
 import { pickWindow, scenery, type SceneryId } from './scenery/index';
 import { landscapeOnPhone, roomPoint } from './viewport';
 import { prepareWorld } from './generation';
@@ -72,6 +72,7 @@ const room = new Library(
   options.enabled,
   all('.port').length,
   options.components,
+  options.layout,
 );
 const windows = options.windows;
 room.switchable = windows.length > 1;
@@ -110,7 +111,7 @@ function updateUptime() {
 }
 updateUptime();
 if (!document.fullscreenEnabled && get('.fullscreen')) get('.fullscreen').hidden = true;
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = matchMedia(options.animation.enabled ? '(prefers-reduced-motion: reduce)' : 'all');
 const fade = roomFade(c, reduced);
 const rack = get('.project-rack');
 const projectArrows = all('.project-rack button');
@@ -138,7 +139,7 @@ const tooltip = get('.tooltip'),
   reader = get('#reading article'),
   input = get<HTMLInputElement>('.filters input');
 const bookIndex = attachBookIndex(panel);
-const turns = bookTurns(reduced);
+const turns = bookTurns(reduced, options.animation.turnSpeed);
 const back = get<HTMLButtonElement>('.back'),
   filters = get('.filters');
 const slots = all('.slot'),
@@ -165,14 +166,24 @@ function writeKey(key: string, value: string) {
     return false;
   }
 }
-const outline = connectOutline(panel, reader, readKey('outline') !== '0', (visible) =>
-  writeKey('outline', visible ? '1' : '0'),
+const outline = connectOutline(
+  panel, reader, options.reader, reduced, readKey('outline'),
+  (visible) => writeKey('outline', visible ? '1' : '0'),
 );
 const labels = { ...sourceLabels };
 const localize = bindLanguage(document);
 const defaults = document.documentElement.lang || 'zh-CN';
 function applyLanguage(lang: string) {
   localize(lang);
+  for (const button of all('[data-act="language"]')) {
+    const next = nextLanguage(options.languages);
+    const text = button.querySelector('span');
+    if (text && button.classList.contains('tool')) text.textContent = next.short;
+    if (!options.customLabels.includes('language')) {
+      button.title = t('切换到{language}').replace('{language}', () => next.name);
+      button.setAttribute('aria-label', button.title);
+    }
+  }
   signs.forEach((sign, i) => {
     names[i] = sign.textContent!.trim();
   });
@@ -183,13 +194,11 @@ function applyLanguage(lang: string) {
   if (stats) {
     const posts = Number(stats.dataset.count),
       tags = Number(stats.dataset.tags);
-    stats.textContent = inEnglish()
-      ? postCount(posts) + ' · ' + tags + (tags === 1 ? ' tag' : ' tags')
-      : posts + ' 篇文章 · ' + tags + ' 个标签';
+    stats.textContent = countLabel('{n} 篇文章', posts) + ' · ' + countLabel('{n} 个标签', tags);
   }
 }
 const preferred = has('language') && readKey('language');
-applyLanguage(preferred === 'en' || preferred === 'zh-CN' ? preferred : defaults);
+applyLanguage(preferred && options.languages.includes(preferred) ? preferred : defaults);
 const storedNight = readKey('night');
 state.night =
   storedNight !== null
@@ -347,9 +356,8 @@ function renderList() {
   get('.chapter-heading h2').textContent = title;
   get('.clear-history').hidden = screen !== 'clock' || !matching.length;
   get('.chapter-heading small').textContent = postCount(matching.length);
-  get('.pagination span').textContent = inEnglish()
-    ? 'Page ' + (pageIndex + 1) + ' of ' + total
-    : '第 ' + (pageIndex + 1) + ' / ' + total + ' 页';
+  get('.pagination span').textContent = t('第 {page} / {total} 页')
+    .replace('{page}', String(pageIndex + 1)).replace('{total}', String(total));
   get<HTMLButtonElement>('.prev-page').disabled = pageIndex === 0;
   get<HTMLButtonElement>('.next-page').disabled = pageIndex === total - 1;
   titles.replaceChildren();
@@ -572,7 +580,7 @@ async function read(i: number, direction = 0, initial?: HTMLElement) {
       if (counter) meta.append(counter);
     } else if (!pages)
       meta.dispatchEvent(
-        new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical } }),
+        new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical, views: t('次阅读') } }),
       );
     if (!initial) address(p.url, p.title + ' · ' + homeTitle);
     outline.build();
@@ -782,7 +790,7 @@ function focusRoom(id: string, camera: Camera, row?: number | 'all') {
 }
 function focusShelf(row: number | 'all') {
   if (!has('shelf')) return list('archive');
-  focusRoom('shelf', (unit, w, h) => shelfCamera(row, unit, w, h), row);
+  focusRoom('shelf', (unit, w, h) => shelfCamera(row, unit, w, h, room.offset('shelf')), row);
 }
 
 // During the last part of a desk zoom, project the real list over the miniature.
@@ -917,7 +925,7 @@ function act(id: Hit['id'] | string) {
       tell,
       open: show,
       switchLanguage() {
-        const lang = inEnglish() ? 'zh-CN' : 'en';
+        const lang = nextLanguage(options.languages).tag;
         writeKey('language', lang);
         applyLanguage(lang);
         hintMinute = -1;
@@ -934,7 +942,7 @@ function act(id: Hit['id'] | string) {
       list,
       fly,
       focus(cx, cy, width, height) {
-        const [dx, dy] = options.components[id]?.offset ?? [0, 0];
+        const [dx, dy] = room.offset(id);
         focusRoom(id, (unit, w, h) => ({
           cx: cx + dx,
           cy: cy + dy,
@@ -1416,14 +1424,15 @@ function frame(now: number) {
     state.my = Math.abs(lookY - state.my) < 0.0001 ? lookY : state.my + (lookY - state.my) * ease;
   }
   const direct = slow || touching() || pointer.drag;
-  state.pan = movePan(state.pan, destPan, dt, direct);
-  state.zoom = moveZoom(state.zoom, z, dt, direct);
-  state.cx = moveX(state.cx, focusX, dt, direct);
-  state.cy = moveY(state.cy, focusY, dt, direct);
+  const travel = dt * options.animation.cameraSpeed;
+  state.pan = movePan(state.pan, destPan, travel, direct);
+  state.zoom = moveZoom(state.zoom, z, travel, direct);
+  state.cx = moveX(state.cx, focusX, travel, direct);
+  state.cy = moveY(state.cy, focusY, travel, direct);
   if (!slow) state.t += dt;
   state.pet = Math.max(0, state.pet - dt * 0.65);
   if (flight) {
-    const opening = slow ? undefined : flightFrame(flight, now, ratio);
+    const opening = slow ? undefined : flightFrame(flight, now, ratio, options.animation.cameraSpeed);
     if (opening) {
       drawFlight(opening);
       if (flight.returning) badges();

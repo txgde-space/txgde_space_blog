@@ -27,7 +27,7 @@ export function departingPage(page: HTMLElement, section: HTMLElement, content: 
   return copy;
 }
 
-export function bookTurns(reduced: MediaQueryList) {
+export function bookTurns(reduced: MediaQueryList, speed = 1) {
   let finish: (() => void) | undefined;
   let openingProgress: number | undefined;
   const cancel = () => finish?.();
@@ -95,7 +95,7 @@ export function bookTurns(reduced: MediaQueryList) {
     let id = 0;
     const started = performance.now();
     const frame = (now: number) => {
-      const t = Math.min(1, start + Math.max(0, now - started) / duration);
+      const t = Math.min(1, start + Math.max(0, now - started) * speed / duration);
       if (t === 1) return cancel();
       const eased = t * t * (3 - 2 * t);
       if (resizeBook) {

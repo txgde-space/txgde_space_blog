@@ -8,6 +8,7 @@ import { deskPose, drawDeskBook, type DeskPose } from './desk-book.ts';
 import { anchors, paintAtlas } from './atlas.ts';
 // The room is authored in pixels at a reference camera. A layer at distance z
 // has inverse depth k = focalLength / z. Off-axis perspective keeps verticals straight.
+import type { Layout } from './preferences';
 import type { Tool } from './config';
 import { cameraFor, drawOpening, wallMap, liftChart, type Opening } from './opening.ts';
 export type Target = Tool;
@@ -123,6 +124,10 @@ export class Library {
   private sceneryKey?: string;
   private previousLook?: number;
   private revisions = new Map<string, number>();
+  private offsets = new Map<string, [number, number]>();
+  offset(id: string): [number, number] {
+    return this.offsets.get(id) ?? [0, 0];
+  }
   private layers = new Map<Layer, string[]>();
   private cache = new Map<string, HTMLCanvasElement>();
   bindings: Binding[];
@@ -153,10 +158,20 @@ export class Library {
     enabled?: Tool[],
     friendCount = 2,
     overrides: Record<string, ComponentOptions> = {},
+    layout: Layout = {},
   ) {
     this.friendCount = friendCount;
     this.enabled = enabled ?? Object.keys(components).filter((id) => id !== 'music');
     this.overrides = overrides;
+    // Resolve offsets once. The same coordinates drive rendering, hit tests and flights.
+    for (const [id, item] of Object.entries(components)) {
+      const plane = item.layer ?? 'desk';
+      const [x, y] = overrides[id]?.offset ?? [0, 0];
+      const [tx, ty] = (plane === 'desk' || plane === 'table' ? layout.table : undefined) ?? [0, 0];
+      const [dx, dy] = (id === 'book' || id === 'letter' || id === 'map' ? layout[id] : undefined) ?? [0, 0];
+      this.offsets.set(id, [x + tx + dx, y + ty + dy]);
+    }
+    this.offsets.set('shelf', layout.shelf ?? [0, 0]);
     const order = (id: string) => overrides[id]?.order ?? components[id].order ?? 0;
     for (const id of [...this.enabled].sort((a, b) => order(a) - order(b))) {
       const item = components[id];
@@ -198,8 +213,11 @@ export class Library {
     this.hits = [];
     const has = (id: Tool) => this.enabled.includes(id);
     const scale = Math.max(width / 758, height / 435, Math.min(width / 640, height / 360));
+    const shelfShift = this.offset('shelf');
+    const shift = opening ? this.offset(opening.source === 'desk' ? 'book' : opening.source) : undefined;
+    const [ox, oy] = shift ?? [0, 0];
     const { mx, my, pan, night, t, hover, pull, zoom, cx, cy } = opening
-      ? cameraFor(state, opening, scale, width, height)
+      ? cameraFor(state, opening, scale, width, height, shift)
       : state;
     // Only rasterize projected props once the camera has settled.
     const steady = !opening && mx === this.previousLook && scale * zoom <= 3;
@@ -209,9 +227,9 @@ export class Library {
       originY = height / 2 - cy * s;
     const vanX = 320 + mx * 35,
       vanY = 154 + my * 20;
-    const layer = (k: number) => {
-      const x = mx * (1 - k) * 35,
-        y = my * (1 - k) * 20;
+    const layer = (k: number, shift?: [number, number]) => {
+      const x = mx * (1 - k) * 35 + (shift?.[0] ?? 0),
+        y = my * (1 - k) * 20 + (shift?.[1] ?? 0);
       c.setTransform(s, 0, 0, s, originX + x * s, originY + y * s);
       const hit = (id: Hit['id'], l: number, b: number, w: number, h: number) => {
         this.hits.push({ id, x: originX + (l + x) * s, y: originY + (b + y) * s, w: w * s, h: h * s });
@@ -255,10 +273,10 @@ export class Library {
       c.drawImage(this.cache.get(key)!, x, y, w / density, h / density);
     };
     const render = (plane: Layer) => {
-      const projection = layer(depths[plane]);
+      const projection = layer(depths[plane], plane === 'shelf' ? shelfShift : undefined);
       for (const id of this.layers.get(plane) ?? []) {
         const item = components[id];
-        const [dx, dy] = this.overrides[id]?.offset ?? [0, 0];
+        const [dx, dy] = id === 'shelf' ? [0, 0] : this.offset(id);
         c.save();
         c.translate(dx, dy);
         item.draw!({
@@ -329,7 +347,7 @@ export class Library {
       25,
     );
     if (!night) light(c, 367, 92, 167, '#ffdc682b');
-    const shelf = layer(1.19);
+    const shelf = layer(depths.shelf, shelfShift);
     if (has('shelf')) shelf.box(6, 45, 169, 218, 42, '#43202a', '#5d2826');
     render('shelf');
     const lettering: Array<() => void> = [];
@@ -405,7 +423,7 @@ export class Library {
       light(c, 324, 189, 220, '#ffbd4e29');
       poly(c, '#ffdf7410', [352, 37], [395, 37], [218, 247], [99, 247]);
     }
-    layer(1.19);
+    layer(depths.shelf, shelfShift);
     if (has('shelf')) names.forEach((name, i) => nameplate(c, name, i));
     for (const draw of lettering) draw();
     render('light');
@@ -433,8 +451,8 @@ export class Library {
         width,
         height,
         s,
-        originX + (316 - mx * 30.8) * s,
-        originY + (270 - my * 17.6) * s,
+        originX + (316 + ox - mx * 30.8) * s,
+        originY + (270 + oy - my * 17.6) * s,
         opening,
       );
       this.desk = pose;
@@ -449,7 +467,7 @@ export class Library {
         c,
         night,
         opening.progress,
-        (x, y) => [originX + (x - mx * 30.8) * s, originY + (y - my * 17.6) * s],
+        (x, y) => [originX + (x + ox - mx * 30.8) * s, originY + (y + oy - my * 17.6) * s],
         opening.ratio,
       );
     } else if (opening?.source === 'shelf')
@@ -457,7 +475,7 @@ export class Library {
         c,
         opening,
         s,
-        (k, x, y) => [originX + (x + mx * (1 - k) * 35) * s, originY + (y + my * (1 - k) * 20) * s],
+        (k, x, y) => [originX + (x + ox + mx * (1 - k) * 35) * s, originY + (y + oy + my * (1 - k) * 20) * s],
         (i) => {
           paintLabel(i);
           const { w, h } = this.spines[i];
@@ -472,7 +490,7 @@ export class Library {
     if (night) {
       rect(c, 0, 0, width, height, '#13163822');
       if (has('candles')) {
-        const [x, y] = this.overrides.candles?.offset ?? [0, 0];
+        const [x, y] = this.offset('candles');
         light(
           c,
           originX + (203 + x - mx * 30.8) * s,
@@ -490,8 +508,8 @@ export class Library {
     c.restore();
     if (opening?.source === 'map') {
       liftChart(c, this.terrain(), opening, s, [
-        originX + (wallMap.x + wallMap.w / 2 - mx * 0.07 * 35) * s,
-        originY + (wallMap.y + wallMap.h / 2 - my * 0.07 * 20) * s,
+        originX + (wallMap.x + ox + wallMap.w / 2 - mx * 0.07 * 35) * s,
+        originY + (wallMap.y + oy + wallMap.h / 2 - my * 0.07 * 20) * s,
       ]);
     }
   }

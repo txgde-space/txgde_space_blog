@@ -25,7 +25,7 @@ const info = theme.siteInfo!;
     <dt data-i18n>文章</dt>
     <dd>{count}</dd>
   </div>
-  {info.counter === 'vercount' && (
+  {theme.analytics.vercount && (
     <>
       <div>
         <dt data-i18n>访问量</dt>
@@ -46,7 +46,7 @@ const info = theme.siteInfo!;
     </>
   )}
 </dl>
-{info.counter && (
+{theme.analytics.vercount && (
   <p class="offline" data-origin={new URL(theme.site.url).origin} data-i18n>
     访问数据仅在正式站显示
   </p>

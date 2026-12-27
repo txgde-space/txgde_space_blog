@@ -7,6 +7,8 @@ import './night.css';
 import './static.css';
 import './prose.css';
 import Seo from './Seo.astro';
+import analytics from './analytics.js?raw';
+import { translate } from './i18n';
 import Footer from './Footer.astro';
 import type { RoomPage } from './route';
 import type { Theme, Friend } from './config';
@@ -87,7 +89,7 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
 ---
 
 <!doctype html>
-<html lang={site.lang}>
+<html lang={site.lang} style={theme.style} data-motion-off={!options.animation.enabled || undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -122,6 +124,9 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
           .filter(Boolean)
           .join('，')}
       ></canvas>
+      {(theme.style['--day-tint'] || theme.style['--night-tint']) && (
+        <div class="room-tint" aria-hidden="true"></div>
+      )}
       <header>
         <div class="logo">
           {site.showTitleIcon && <Fragment set:html={icon('block')} />}
@@ -328,6 +333,22 @@ const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c'
     <script>
       import './client';
     </script>
+    {theme.analytics.vercount && destination?.kind === 'post' && (
+      <span data-page-counter id="busuanzi_container_page_pv" style="display:none">
+        · <span id="busuanzi_value_page_pv"></span> <span data-i18n>次阅读</span>
+      </span>
+    )}
+    {(theme.analytics.vercount || theme.analytics.scripts.length > 0) && (
+      <script
+        is:inline
+        data-craft-analytics
+        data-origin={new URL(site.url).origin}
+        data-scripts={JSON.stringify(theme.analytics.scripts)}
+        data-counter={theme.analytics.vercount ? 'vercount' : undefined}
+        data-views={translate('次阅读', site.lang)}
+        set:html={analytics}
+      ></script>
+    )}
     <slot name="tracking" />
   </body>
 </html>

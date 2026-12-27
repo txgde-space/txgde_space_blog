@@ -103,12 +103,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     assert.equal(find('body').hasAttribute('data-rotated'), false);
     if (options.mobileLandscape) {
       const mobile = exerciseRoom('dist', file, true, new Map([['craft:language', 'en']]));
-      if (options.enabled.includes('language')) assert.equal(mobile.find('html').lang, 'en');
+      if (options.enabled.includes('language') && options.languages.includes('en')) assert.equal(mobile.find('html').lang, 'en');
       assert.ok(mobile.find('body').hasAttribute('data-rotated'));
       if (options.enabled.includes('book')) {
-        mobile.tap(316, 270);
+        const [x, y] = options.layout.book ?? [0, 0];
+        const [dx, dy] = options.layout.table ?? [0, 0];
+        mobile.tap(316 + x + dx, 270 + y + dy);
         assert.equal(mobile.panel.dataset.view, 'listing');
-        if (options.enabled.includes('language')) {
+        if (options.enabled.includes('language') && options.languages.includes('en')) {
           assert.match(mobile.find('.chapter-heading small').textContent, /^\d+ posts?$/);
           assert.match(mobile.find('.pagination span').textContent, /^Page 1 of/);
         }
@@ -116,7 +118,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
         mobile.frame();
       }
       if (options.enabled.includes('map')) {
-        mobile.tap(550, 150);
+        const [x, y] = options.layout.map ?? [0, 0];
+        mobile.tap(550 + x, 150 + y);
         assert.equal(mobile.panel.dataset.view, 'friends');
         const chart = mobile.find('#friends');
         chart.getBoundingClientRect = () => ({ width: 300, height: 500, top: 0, left: 0 });

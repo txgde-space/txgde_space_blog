@@ -31,7 +31,7 @@ const embed = (path) => {
   return type ? uri(decodeURIComponent(path), type) : origin + path;
 };
 $('link[rel=icon]').each((_, el) => $(el).attr('href', embed($(el).attr('href'))));
-$('script[src="/js/site-counter.js"]').remove();
+$('script[data-craft-analytics]').remove();
 $('img[src^="/"]').each((_, el) => $(el).attr('src', embed($(el).attr('src'))));
 $('a[href^="/"],link[rel=alternate][href^="/"]').each((_, el) =>
   $(el).attr('href', origin + $(el).attr('href')),

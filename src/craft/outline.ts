@@ -1,3 +1,4 @@
+import type { Theme } from './config';
 import { t } from './i18n';
 import { blockStart } from './viewport';
 
@@ -6,13 +7,15 @@ import { blockStart } from './viewport';
 export function connectOutline(
   root: HTMLElement,
   reader: HTMLElement,
-  wideOpen: boolean,
+  options: Theme['options']['reader'],
+  motion: MediaQueryList,
+  saved: string | null,
   remember: (visible: boolean) => void,
 ) {
   const nav = root.querySelector<HTMLElement>('.chapter-nav')!;
   const entries = root.querySelector<HTMLElement>('.chapter-links')!;
   const toggle = root.querySelector<HTMLButtonElement>('.outline-toggle')!;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let wideOpen = saved === null ? options.outlineOpen : saved !== '0';
   let headings: HTMLElement[] = [];
   let buttons: HTMLButtonElement[] = [];
   let current = -1;
@@ -86,9 +89,10 @@ export function connectOutline(
     track();
   }
   function resize(width: number) {
-    const next = width <= 820;
+    const next = width <= options.drawerWidth;
     if (next === compact) return;
     compact = next;
+    root.classList.toggle('compact-outline', compact);
     sync();
   }
   toggle.onclick = () => {

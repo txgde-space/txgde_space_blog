@@ -12,6 +12,14 @@ export default {
   },
   // 示例建站时间，部署前请替换为实际时间或移除 siteInfo
   siteInfo: { since: '2026-01-01T00:00:00+08:00' },
+  // 留空沿用内置配色。day / night 支持 paper、ink、accent 和书房叠色 tint。
+  appearance: {}, // 例 { fontFamily: 'system-ui, sans-serif', day: { paper: '#ffedc4' } }
+  animation: { enabled: true, turnSpeed: 1, cameraSpeed: 1 },
+  reader: { maxWidth: 1500, maxHeight: 1240, outlineOpen: true, drawerWidth: 820 },
+  // 相对 640 × 360 场景的 [右移, 下移]，桌面移动会带动桌上所有物品。
+  layout: { shelf: [0, 0], table: [0, 0], book: [0, 0], map: [0, 0], letter: [0, 0] },
+  i18n: {}, // 自动发现 src/craft/locales/*/index.ts，也可指定 languages: ['zh-CN', 'en']
+  analytics: { vercount: false, scripts: [] },
   footer: {
     copyright: '© {year} {author}. All Rights Reserved.',
     links: [

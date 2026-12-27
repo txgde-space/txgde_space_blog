@@ -70,7 +70,7 @@ export function tiltTracker() {
 export default {
   label: '倾斜视差',
   toolbar: 4,
-  available: (config) => config.scene?.parallax !== false,
+  available: (config) => config.scene?.parallax !== false && config.animation?.enabled !== false,
   validate({ defaultOn }) {
     if (defaultOn !== undefined && typeof defaultOn !== 'boolean')
       throw Error('tilt.settings.defaultOn 需要布尔值');

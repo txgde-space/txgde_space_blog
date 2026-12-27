@@ -1,6 +1,15 @@
 /* Keep the existing Vercount origin, visitor cookie and article URLs. */
 (() => {
-  if (window.location.origin !== 'https://blog.txgde.space') return;
+  const { origin, scripts, counter, views } = document.currentScript.dataset;
+  if (window.location.origin !== origin) return;
+  for (const { src, attributes } of JSON.parse(scripts)) {
+    const tracker = document.createElement('script');
+    tracker.src = src;
+    tracker.async = true;
+    for (const [name, value] of Object.entries(attributes ?? {})) tracker.setAttribute(name, value);
+    document.body.appendChild(tracker);
+  }
+  if (counter !== 'vercount') return;
   const script = document.createElement('script');
   script.src = 'https://cn.vercount.one/js';
   script.async = true;
@@ -22,7 +31,7 @@
       if (!response.ok) return;
       const { status, data } = await response.json();
       if (status !== 'success' || !Number.isSafeInteger(data?.page_pv) || !target.isConnected) return;
-      target.append('　·　' + data.page_pv + ' 次阅读');
+      target.append('　·　' + data.page_pv + ' ' + (detail.views || views));
       const total = document.getElementById('busuanzi_value_site_pv');
       if (total && Number.isSafeInteger(data.site_pv)) total.textContent = String(data.site_pv);
     } catch {

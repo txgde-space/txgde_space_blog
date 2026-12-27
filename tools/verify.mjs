@@ -4,7 +4,10 @@ import { load } from 'cheerio';
 import { parse } from 'yaml';
 import * as pagefind from '../dist/pagefind/pagefind.js';
 
-const origin = 'https://blog.txgde.space';
+import { runnerImport } from 'vite';
+const { module: { default: theme } } = await runnerImport('./src/craft/theme.ts', { configFile: false });
+const origin = new URL(theme.site.url).origin;
+const counter = theme.analytics.vercount;
 const read = (path) => fs.readFileSync(path, 'utf8');
 const html = (path) => load(read('dist/' + path));
 const legacy = JSON.parse(read('test/fixtures/legacy-posts.json'));
@@ -47,10 +50,14 @@ for (const file of files) {
   assert.equal($('.mast, .footline').length, 0, file);
   if (file !== 'index.html') assert.ok($('#static-page').attr('data-destination'), file);
   assert.equal(resolve(canonical), file);
-  assert.equal($('script[src="/js/site-counter.js"]').length, 1);
-  for (const key of ['site_pv', 'site_uv']) assert.equal($('#busuanzi_value_' + key).length, 1, file);
+  const script = $('script[data-craft-analytics]');
+  assert.equal(script.length, Number(counter || theme.analytics.scripts.length > 0));
+  if (script.length) assert.equal(script.attr('data-origin'), origin);
+  assert.equal(script.attr('data-counter') === 'vercount', counter);
+  for (const key of ['site_pv', 'site_uv'])
+    assert.equal($('#busuanzi_value_' + key).length, Number(counter && theme.enabled.includes('notice')), file);
   if ($('[data-pagefind-body]').length) {
-    assert.equal($('#busuanzi_value_page_pv').length, 1, file);
+    assert.equal($('#busuanzi_value_page_pv').length, Number(counter), file);
     expected.add(file);
     const post = graph.find((node) => node['@type'] === 'BlogPosting');
     assert.equal(post.mainEntityOfPage, canonical.href);

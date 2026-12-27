@@ -1,12 +1,13 @@
 /* Moonlit woodwork and warm dark paper. Keep light mode untouched. */
 :root.night {
   --frame: #100f1e;
-  --honey: #f7c779;
-  --paper: #322629;
-  --ink: #f0debf;
+  --honey: var(--night-accent, #f7c779);
+  --ui-accent: var(--night-accent);
+  --paper: var(--night-paper, #322629);
+  --ink: var(--night-ink, #f0debf);
   --muted-ink: #d2b596;
   --brass: #9a6740;
-  --highlight: #ffcf84;
+  --highlight: var(--night-accent, #ffcf84);
 }
 .night :is(.tool, .belt nav, .slot, .pin, .tooltip, .toast) {
   background: #24233a;
@@ -76,7 +77,7 @@
 }
 .night .leaf {
   border-color: #845636;
-  background: linear-gradient(90deg, #211821, transparent 6% 93%, #1c141b), #35272a;
+  background: linear-gradient(90deg, #211821, transparent 6% 93%, #1c141b), var(--night-paper, #35272a);
 }
 .night .reading-spread {
   background: linear-gradient(90deg, #251e26, transparent 16%, #3b2c29 75%, transparent), var(--paper);
