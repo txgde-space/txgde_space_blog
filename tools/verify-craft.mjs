@@ -1027,6 +1027,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
       scrolled = i;
     };
   });
+  assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'true');
+  await click('.outline-toggle');
+  assert.ok($('.chapter-nav').hidden);
+  assert.equal(storage.get('craft:outline'), '0');
+  layoutWidth = 800;
+  resize.forEach((handler) => handler());
   await click('.outline-toggle');
   escape();
   assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'false');
@@ -1037,6 +1043,12 @@ for (const source of [html, ...process.argv.slice(2).map(read)]) {
   assert.equal(scrolled, 1);
   assert.equal($('.outline-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(links[2].getAttribute('aria-current'), 'location');
+  layoutWidth = 1280;
+  resize.forEach((handler) => handler());
+  assert.ok($('.chapter-nav').hidden);
+  await click('.outline-toggle');
+  assert.equal(storage.get('craft:outline'), '1');
+  assert.ok(!$('.chapter-nav').hidden);
   const page = $('article');
   Object.defineProperties(page, {
     clientHeight: { value: 300, configurable: true },

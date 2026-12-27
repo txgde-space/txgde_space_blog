@@ -3,7 +3,12 @@ import { blockStart } from './viewport';
 
 // Work with the rendered Markdown. Duplicate labels and headings without IDs
 // retain distinct destinations because each button owns the actual heading node.
-export function connectOutline(root: HTMLElement, reader: HTMLElement) {
+export function connectOutline(
+  root: HTMLElement,
+  reader: HTMLElement,
+  wideOpen: boolean,
+  remember: (visible: boolean) => void,
+) {
   const nav = root.querySelector<HTMLElement>('.chapter-nav')!;
   const entries = root.querySelector<HTMLElement>('.chapter-links')!;
   const toggle = root.querySelector<HTMLButtonElement>('.outline-toggle')!;
@@ -11,8 +16,12 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
   let headings: HTMLElement[] = [];
   let buttons: HTMLButtonElement[] = [];
   let current = -1;
-  function expand(on: boolean) {
-    root.classList.toggle('outline-open', on);
+  let compact = false;
+  function sync(drawer = false) {
+    const on = headings.length > 0 && (compact ? drawer : wideOpen);
+    nav.hidden = !on;
+    toggle.hidden = !headings.length;
+    root.classList.toggle('outline-open', compact && on);
     toggle.setAttribute('aria-expanded', String(on));
     toggle.textContent = on ? t('收起目录') : t('目录');
   }
@@ -38,12 +47,11 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
     mark(i);
   }
   function clear() {
-    expand(false);
     headings = [];
     buttons = [];
     current = -1;
     entries.replaceChildren();
-    nav.hidden = toggle.hidden = true;
+    sync();
   }
   function build() {
     clear();
@@ -53,7 +61,7 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
     if (!sections.length) return;
     const levels = [...new Set(sections.map((h) => h.tagName))].sort();
     headings = [reader.querySelector<HTMLElement>('.headline')!, ...sections];
-    nav.hidden = toggle.hidden = false;
+    sync();
     buttons = headings.map((heading, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -61,7 +69,7 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
       button.textContent = i ? heading.textContent!.trim() : t('文章开头');
       button.style.setProperty('--depth', String(i ? levels.indexOf(heading.tagName) : 0));
       button.onclick = () => {
-        expand(false);
+        if (compact) sync();
         reader.focus({ preventScroll: true });
         heading.scrollIntoView({ block: 'start', behavior: motion.matches ? 'instant' : 'smooth' });
         mark(i);
@@ -73,16 +81,32 @@ export function connectOutline(root: HTMLElement, reader: HTMLElement) {
     mark(0);
     track();
   }
-  toggle.onclick = () => expand(!root.classList.contains('outline-open'));
+  function resize(width: number) {
+    const next = width <= 820;
+    if (next === compact) return;
+    compact = next;
+    sync();
+  }
+  toggle.onclick = () => {
+    if (!compact) {
+      wideOpen = !wideOpen;
+      remember(wideOpen);
+    }
+    sync(nav.hidden);
+    current = -1;
+    track();
+  };
   reader.addEventListener('scroll', track, { passive: true });
   reader.addEventListener('load', track, true);
-  reader.addEventListener('pointerdown', () => expand(false));
+  reader.addEventListener('pointerdown', () => {
+    if (compact && !nav.hidden) sync();
+  });
   window.addEventListener('resize', track);
   function dismiss() {
     if (!root.classList.contains('outline-open')) return false;
-    expand(false);
+    sync();
     toggle.focus({ preventScroll: true });
     return true;
   }
-  return { build, clear, dismiss };
+  return { build, clear, dismiss, resize };
 }

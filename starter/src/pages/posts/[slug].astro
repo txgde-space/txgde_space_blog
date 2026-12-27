@@ -15,12 +15,12 @@ const { entry, Content, headings } = posts[Astro.props.index];
     <h1>{entry.title}</h1>
     <time>{entry.day}</time> · {entry.minutes} {translate('分钟阅读', theme.site.lang)}
     {headings.length > 0 && (
-      <aside class="toc">
-        <h2>{translate('文章目录', theme.site.lang)}</h2>
+      <details open class="toc">
+        <summary>{translate('文章目录', theme.site.lang)}</summary>
         {headings.map((h) => (
           <a href={'#' + h.slug}>{h.text}</a>
         ))}
-      </aside>
+      </details>
     )}
     <article class="prose">
       <Content />

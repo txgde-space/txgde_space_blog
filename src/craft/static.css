@@ -46,6 +46,11 @@ html:not(.interactive) body {
   max-width: 100%;
   height: auto;
 }
+#static-page .toc summary {
+  font-size: 1.2em;
+  font-weight: bold;
+  cursor: pointer;
+}
 #static-page .pager {
   margin: 1.5rem 0;
 }

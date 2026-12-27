@@ -137,7 +137,6 @@ const tooltip = get('.tooltip'),
   titles = get('.titles'),
   reader = get('#reading article'),
   input = get<HTMLInputElement>('.filters input');
-const outline = connectOutline(panel, reader);
 const bookIndex = attachBookIndex(panel);
 const turns = bookTurns(reduced);
 const back = get<HTMLButtonElement>('.back'),
@@ -166,6 +165,9 @@ function writeKey(key: string, value: string) {
     return false;
   }
 }
+const outline = connectOutline(panel, reader, readKey('outline') !== '0', (visible) =>
+  writeKey('outline', visible ? '1' : '0'),
+);
 const labels = { ...sourceLabels };
 const localize = bindLanguage(document);
 const defaults = document.documentElement.lang || 'zh-CN';
@@ -1073,6 +1075,7 @@ function size() {
   initialPaint = !!loading;
   lastStatic = '';
   bookIndex.resize(w, h);
+  outline.resize(w);
   layoutWidth = w;
   layoutHeight = h;
   ratio = Math.min(2, Math.max(1, devicePixelRatio), 1800 / w, 1120 / h);
