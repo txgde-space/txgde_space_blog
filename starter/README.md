@@ -16,7 +16,7 @@ A Minecraft-inspired pixel art static blog theme built with Astro.
 - Automatic landscape layout on phones, with a short rotation hint, larger books and compact reading controls
 - Pinch to frame the room, tilt your phone for parallax and return to the same view after reading
 - Switch between English and Simplified Chinese in the room. The archive and standalone reader remember your choice.
-- Standalone post pages, plain-text archive (`/posts/`), and RSS feed (`/rss.xml`)
+- Post links open the reader in the room. Browse `/posts/`, `/categories/`, `/tags/` or `/archives/`, read without JavaScript, or subscribe via `/rss.xml`.
 - Light / dark mode with 4 built-in parallax window scenes
 - Three-tier bookshelf (categories, tags, years) and instant search (`/`)
 - Zoomable friend-link map, project frames (manual or GitHub sync), and online playlist jukebox

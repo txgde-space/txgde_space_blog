@@ -5,12 +5,12 @@ import { tags } from '../../lib/blog';
 export function getStaticPaths() {
   return tags.map(([t, list]) => ({
     params: { tag: t.replace(/^\./, '') },
-    props: { title: '# ' + t, list },
+    props: { title: '# ' + t, label: t, list },
   }));
 }
-const { title, list } = Astro.props;
+const { title, label, list } = Astro.props;
 ---
 
-<Site title={title}>
+<Site title={title} destination={{ kind: 'list', row: 1, label, urls: list.map((p) => p.url) }}>
   <Timeline title={title} list={list} parent="/tags/" label="全部标签" />
 </Site>

@@ -4,7 +4,7 @@ import { categories, categoryUrl } from '../../lib/blog';
 import { Folder, ArrowUpRight } from '@lucide/astro';
 ---
 
-<Site title="分类">
+<Site destination={{ kind: 'list', row: 0 }} title="分类">
   <div class="narrow">
     <h1 class="page-title">文章分类</h1>
     {categories.map(([label, list]) => (

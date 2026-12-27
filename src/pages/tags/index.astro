@@ -3,7 +3,7 @@ import Site from '../../layouts/Site.astro';
 import { tags, tagUrl } from '../../lib/blog';
 ---
 
-<Site title="标签">
+<Site destination={{ kind: 'list', row: 1 }} title="标签">
   <div class="narrow">
     <h1 class="page-title">
       文章标签<small>{tags.length} 个</small>

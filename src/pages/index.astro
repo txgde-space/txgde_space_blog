@@ -1,17 +1,14 @@
 ---
-import theme from '../craft/theme';
-import { Content, frontmatter } from '../../source/friends/index.md';
-import Room from '../craft/Room.astro';
+import Site from '../layouts/Site.astro';
 import { posts } from '../lib/blog';
-import { normalizeFriends, normalizePost } from '../craft/content';
-import { parse } from 'yaml';
-import data from '../../source/_data/links.yml?raw';
-
-const entries = posts.map((p) => normalizePost(p, p.url, p.minutes));
-const documents = [...posts, { url: '/friends/', title: frontmatter.title, Content }];
-const friends = [...normalizeFriends(parse(data)), ...theme.friends];
+import theme from '../craft/theme';
 ---
 
-<Room {theme} {entries} {documents} {friends}>
-  <script slot="tracking" is:inline src="/js/site-counter.js" defer></script>
-</Room>
+<Site>
+  <h1>{theme.site.title}</h1>
+  {posts.map((p) => (
+    <p>
+      <time>{p.day}</time>　<a href={p.url}>{p.title}</a>
+    </p>
+  ))}
+</Site>

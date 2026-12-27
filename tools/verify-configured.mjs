@@ -43,6 +43,7 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
   const frame = () => raf((now += 100));
   const env = {
     document,
+    CustomEvent: document.defaultView.CustomEvent,
     window: { addEventListener() {}, setTimeout: () => 0 },
     DOMParser,
     localStorage: {
@@ -87,7 +88,7 @@ export function exerciseRoom(dist, file, phone = false, storage = new Map()) {
     canvas.onpointerup(event);
     frame();
   };
-  if (find('[data-act=lamp]')) {
+  if (!panel.open && find('[data-act=lamp]')) {
     const night = document.documentElement.classList.contains('night');
     find('[data-act=lamp]').click();
     frame();

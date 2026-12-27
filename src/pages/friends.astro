@@ -8,14 +8,21 @@ type Friend = { name: string; avatar: string; description: string; link: string 
 const groups: { links_category: string; list: Friend[] }[] = parse(data);
 ---
 
-<Site title="友情链接">
+<Site destination={{ kind: 'map' }} title="友情链接">
   <div class="narrow">
     <h1 class="page-title">友情链接</h1>
     {groups.map((group) => (
       <section class="friends" aria-label={group.links_category}>
         {group.list.map((f) => (
           <a class="friend panel" href={f.link} target="_blank" rel="noopener noreferrer">
-            <img src={f.avatar} alt="" width="64" height="64" referrerpolicy="no-referrer" />
+            <img
+              src={f.avatar}
+              loading="lazy"
+              alt=""
+              width="64"
+              height="64"
+              referrerpolicy="no-referrer"
+            />
             <div>
               <strong>{f.name}</strong>
               <p>{f.description}</p>

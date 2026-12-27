@@ -10,9 +10,9 @@ const date =
   first && new Date(first.day).toLocaleDateString('zh-CN', { dateStyle: 'long', timeZone: 'UTC' });
 ---
 
-<Site title="关于">
+<Site destination={{ kind: 'page' }} title="关于">
   <div class="narrow about">
-    <img src={theme.profile?.avatar ?? avatar} alt={author} width="88" height="88" />
+    <img src={theme.profile?.avatar ?? avatar} alt={author} loading="lazy" width="88" height="88" />
     <h1 class="page-title">你好，我是 {author}。</h1>
     <div class="prose">
       {first && (

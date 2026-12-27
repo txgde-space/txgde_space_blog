@@ -1,60 +1,86 @@
-// Exercise the built site's own handlers with an in-memory DOM and local search files.
+// Exercise the deployed client against real prerendered routes without network access.
 import { readFileSync } from 'node:fs';
-import { strict as assert } from 'node:assert';
-import { parseHTML, DOMParser } from 'linkedom';
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as pagefind from '../dist/pagefind/pagefind.js';
+import { exerciseRoom } from './verify-configured.mjs';
 
-const { document, Event } = parseHTML(readFileSync('dist/posts/index.html', 'utf8'));
-const get = (s) => document.querySelector(s);
-const store = new Map();
-const storage = { getItem: (k) => store.get(k), setItem: (k, v) => store.set(k, v) };
-const dialog = get('dialog');
-dialog.showModal = () => (dialog.open = true);
-dialog.close = () => (dialog.open = false);
-const input = get('#query');
-input.select = () => {};
+const enter = (url) => exerciseRoom('dist', 'dist' + decodeURIComponent(url) + 'index.html');
+const { find, panel, frame } = enter('/posts/');
+const entries = JSON.parse(find('#books').textContent);
+assert.equal(panel.dataset.view, 'listing');
+assert.equal(find('.item b').textContent, entries[0].title);
+for (const [url, row] of [
+  ['/categories/', 0],
+  ['/tags/', 1],
+  ['/archives/', 2],
+]) {
+  const room = enter(url);
+  assert.equal(room.panel.dataset.view, 'listing');
+  assert.equal(room.find('.tabs [aria-pressed=true]').dataset.index, String(row));
+}
+for (const [url, matches] of [
+  ['/categories/学习笔记/研究生/', (p) => p.categories.join('/') === '学习笔记/研究生'],
+  ['/tags/CTFHub/', (p) => p.tags.includes('CTFHub')],
+  ['/archives/2021/09/', (p) => p.day.startsWith('2021-09')],
+  ['/page/2/', (_, i) => i >= 10 && i < 20],
+]) {
+  const room = enter(url);
+  const expected = entries.filter(matches).map((p) => p.title);
+  const actual = [];
+  do {
+    for (const node of room.panel.querySelectorAll('.item b')) actual.push(node.textContent);
+    if (room.find('.next-page').disabled) break;
+    room.find('.next-page').click();
+  } while (actual.length <= entries.length);
+  assert.deepEqual(actual, expected, url);
+}
+assert.equal(enter('/friends/').panel.dataset.view, 'friends');
+assert.ok(enter('/about/').find('#document-page .prose'));
+for (const entry of [entries[0], entries.at(-1)]) {
+  const room = enter(entry.url);
+  assert.equal(room.panel.dataset.view, 'reading');
+  assert.equal(room.find('#reading .headline').textContent, entry.title);
+  assert.ok(room.find('#reading .prose'));
+  assert.ok(room.find('#reading .craft-credits'));
+  assert.ok(room.find('#reading [data-page-counter]'));
+  room.find('.back').click();
+  assert.equal(room.panel.dataset.view, 'listing');
+  assert.ok([...room.panel.querySelectorAll('.item b')].some((n) => n.textContent === entry.title));
+  room.panel.close();
+  room.frame();
+  assert.ok(!room.panel.open && !room.find('.room').hasAttribute('inert'));
+}
+
+const document = panel.ownerDocument;
+const { Event } = document.defaultView;
+const origin = 'https://blog.txgde.space';
 globalThis.fetch = async (file) => {
-  const { pathname } = new URL(file, 'https://blog.txgde.space');
+  const { pathname } = new URL(file, origin);
   assert.ok(pathname.startsWith('/pagefind/'));
   return new Response(readFileSync('dist' + pathname));
 };
 await pagefind.options({ basePath: '/pagefind/', baseUrl: '/' });
-for (const script of document.querySelectorAll('script:not([src])')) {
-  const source = script.textContent.replace(
-    /import\(['"]\/pagefind\/pagefind.js['"]\)/,
-    'Promise.resolve(pagefind)',
-  );
-  const run = new Function('document', 'localStorage', 'pagefind', 'DOMParser', source);
-  run(document, storage, pagefind, DOMParser);
-}
-assert.equal(document.documentElement.dataset.theme, 'light');
-get('.theme').click();
-assert.equal(store.get('thou-theme'), 'dark');
-get('.theme').click();
-assert.equal(document.documentElement.dataset.theme, 'light');
-get('#menu').click();
-assert.ok(get('#nav.open'));
-document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'Escape' }));
-assert.equal(get('#nav.open'), null);
+const source = find('script[data-fulltext]').textContent.replace(
+  /import\(['"]\/pagefind\/pagefind.js['"]\)/,
+  'Promise.resolve(pagefind)',
+);
+new Function('document', 'pagefind', source)(document, pagefind);
 document.dispatchEvent(Object.assign(new Event('keydown'), { key: 'k', ctrlKey: true }));
-assert.ok(dialog.open);
-async function waitForResults() {
-  for (let i = 0; i < 60 && get('.results').textContent === '搜索中…'; i++) await delay(25);
+assert.ok(panel.open && !find('.filters').hidden);
+const input = find('.filters input');
+for (const term of ['CTF', 'AquaSimHelper']) {
+  input.value = term;
+  input.oninput();
 }
-get('.suggestions button').click();
-await waitForResults();
-assert.ok(get('.results a'), get('.results').textContent);
-for (const q of ['CTF', '水下']) {
-  input.value = q;
-  input.dispatchEvent(new Event('input'));
-}
-await waitForResults();
-assert.match(get('.results a').textContent, /broadcastMAC_example/);
-assert.ok(get('.results small').textContent.length > 0);
+for (let i = 0; i < 100 && !find('.item'); i++) await delay(25);
+assert.match(find('.item b')?.textContent || '', /broadcastMAC_example/);
 input.value = '';
-input.dispatchEvent(new Event('input'));
-assert.ok(!get('.suggestions').hidden);
-get('#search-close').click();
-assert.ok(!dialog.open);
-console.log('Verified menu, persisted theme, search shortcut, suggested tags and rapid input.');
+input.oninput();
+assert.equal(find('.item b').textContent, entries[0].title);
+panel.close();
+frame();
+assert.equal(panel.open, false);
+console.log(
+  'Verified room permalinks, filtered shelves, direct reading, close, search shortcut and Pagefind.',
+);

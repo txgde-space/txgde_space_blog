@@ -24,6 +24,8 @@ import { wholeMap } from './atlas';
 import { Library, initial, type Hit, type Target } from './scene';
 import { catalog, type Entry } from './catalog';
 import { attachChart } from './map-view';
+import { enhanceProse } from './prose';
+import { routeGroup, type Destination } from './route';
 const get = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -32,6 +34,27 @@ const make = (name: string, text = '') => {
   node.textContent = text;
   return node;
 };
+// Detach the crawlable document before binding any room controls or Markdown IDs.
+const landing = get('#static-page');
+landing.remove();
+const destination: Destination | undefined = landing.dataset.destination
+  ? JSON.parse(landing.dataset.destination)
+  : undefined;
+const credit = landing.querySelector('.craft-credits')!;
+const homeTitle = landing.dataset.site!;
+const entryTitle = document.title;
+const entryPath = location.pathname + location.search;
+let listPath = destination?.kind === 'list' ? entryPath : '/posts/';
+let listTitle = destination?.kind === 'list' ? entryTitle : homeTitle;
+function address(path: string, title: string) {
+  if (pages || !window.history || !/^https?:$/.test(location.protocol)) return;
+  document.title = title;
+  if (location.pathname + location.search + location.hash !== path) {
+    window.history.replaceState(window.history.state, '', path);
+    const canonical = get<HTMLLinkElement>('link[rel=canonical]');
+    canonical.href = new URL(location.pathname, canonical.href).href;
+  }
+}
 const books: Entry[] = JSON.parse(get('#books').textContent!);
 const options: Theme['options'] = JSON.parse(get('#craft-options').textContent!);
 const has = (id: Tool) => options.enabled.includes(id);
@@ -258,12 +281,16 @@ let indexRow = 0,
   pageIndex = 0,
   matching: number[] = [];
 const feed = books.map((_, i) => i);
+let landingGroup: ReturnType<typeof routeGroup>;
+function groups(row: number) {
+  return landingGroup?.row === row ? [landingGroup, ...library.all[row]] : library.all[row];
+}
 
 function chooseIndex(row: number) {
   indexRow = row;
   tabs.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === row)));
   chapters.replaceChildren();
-  const options = [{ label: labels.book, items: feed }, ...library.all[row]];
+  const options = [{ label: labels.book, items: feed }, ...groups(row)];
   for (const [i, g] of options.entries()) {
     const btn = make('button');
     btn.dataset.group = String(i - 1);
@@ -272,12 +299,14 @@ function chooseIndex(row: number) {
   }
   chapters.scrollTop = 0;
 }
+let fullText: Set<string> | undefined;
 function renderList() {
   turns.cancel();
   const query = input.value.trim().toLowerCase();
-  const group = library.all[indexRow][selected];
+  const group = groups(indexRow)[selected];
   const title =
     group?.label ??
+    (screen.startsWith('row') ? names[indexRow] : undefined) ??
     (screen === 'clock' || screen === 'search' || screen === 'archive' ? labels[screen] : labels.book);
   const isChapters = screen === 'clock' || screen === 'search' || screen === 'archive';
   for (const el of all('.chapters button'))
@@ -290,6 +319,7 @@ function renderList() {
     const post = books[i];
     return (
       !query ||
+      fullText?.has(decodeURI(post.url)) ||
       [post.title, post.description, ...post.categories, ...post.tags]
         .join(' ')
         .toLowerCase()
@@ -328,6 +358,7 @@ function renderList() {
     msg.className = 'empty';
     titles.append(msg);
   }
+  if (pageIndex === total - 1 && matching.length) titles.append(credit.cloneNode(true));
   titles.scrollTop = 0;
 }
 function turnPage(delta: number) {
@@ -347,6 +378,7 @@ function list(mode: string, resume = false, selection = -1, preview = false) {
     pageIndex = 0;
     categoryScroll = 0;
     input.value = '';
+    fullText = undefined;
     chooseIndex(mode.startsWith('row') ? Number(mode.slice(3)) : mode === 'archive' ? 2 : 0);
   }
   filters.hidden = mode !== 'search';
@@ -407,9 +439,13 @@ function saveScroll() {
     writeKey('pos:' + books[book].url, String(reader.scrollTop));
 }
 function goToHash(anchor: string) {
-  const target = Array.from(reader.querySelectorAll('[id]')).find(
-    (el) => el.id === decodeURIComponent(anchor),
-  );
+  let id = anchor;
+  try {
+    id = decodeURIComponent(anchor);
+  } catch {
+    /* A literal percent can be part of a heading. */
+  }
+  const target = Array.from(reader.querySelectorAll('[id]')).find((el) => el.id === id);
   target?.scrollIntoView({ block: 'start' });
 }
 // Resolve the hint and the click from the same position in the active list.
@@ -427,7 +463,7 @@ function linkArticle(selector: string, target: number | undefined) {
   button.setAttribute('aria-label', button.textContent!.trim() + ' ' + title);
   button.onclick = () => read(target, selector === '.next-post' ? 1 : -1);
 }
-async function read(i: number, direction = 0) {
+async function read(i: number, direction = 0, initial?: HTMLElement) {
   if (!books[i]) return;
   const p = books[i],
     id = ++loadId;
@@ -457,9 +493,13 @@ async function read(i: number, direction = 0) {
       contents.delete(i);
       contents.set(i, cached);
     } else {
-      const res = pages ? new Response(pages[i]) : await fetch(p.url);
-      if (!res.ok) throw Error();
-      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      // A direct visit already has both the HTML and a real page view.
+      let doc: Document | HTMLElement = initial ?? document;
+      if (!initial) {
+        const res = pages ? new Response(pages[i]) : await fetch(p.url);
+        if (!res.ok) throw Error();
+        doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      }
       const el = doc.querySelector<HTMLElement>('.reading .prose');
       if (!el) throw Error();
       el.querySelectorAll('script,style,iframe,object,embed').forEach((node) => node.remove());
@@ -470,13 +510,17 @@ async function read(i: number, direction = 0) {
       });
       el.querySelectorAll('img').forEach((img) => {
         img.loading = 'lazy';
+        const src = img.getAttribute('src');
+        if (src && !pages) img.src = new URL(src, new URL(p.url, location.href)).href;
       });
       // Keep a small reading history without retaining each parsed page's layout and scripts.
       if (id !== loadId || !panel.open) return;
       if (contents.size >= 6) contents.delete(contents.keys().next().value!);
       contents.set(i, {
         body: document.adoptNode?.(el) ?? el,
-        canonical: doc.querySelector('link[rel="canonical"]')?.getAttribute('href') || p.url,
+        canonical:
+          (initial ? document : doc).querySelector('link[rel="canonical"]')?.getAttribute('href') ||
+          p.url,
       });
     }
   } catch {
@@ -496,23 +540,37 @@ async function read(i: number, direction = 0) {
     const content = contents.get(i);
     if (!content) return;
     remember(p.url);
-    status.replaceWith(content.body.cloneNode(true));
-    if (!pages)
+    const prose = content.body.cloneNode(true) as HTMLElement;
+    enhanceProse(prose);
+    status.replaceWith(prose);
+    reader.append(credit.cloneNode(true));
+    if (initial) {
+      const counter = document.querySelector('[data-page-counter]');
+      if (counter) meta.append(counter);
+    } else if (!pages)
       meta.dispatchEvent(
         new CustomEvent('craft:read', { bubbles: true, detail: { url: content.canonical } }),
       );
+    if (!initial) address(p.url, p.title + ' · ' + homeTitle);
     outline.build();
     reader.scrollTop = Number(readKey('pos:' + p.url) || 0);
     reader.focus({ preventScroll: true });
+    if (initial && location.hash) goToHash(location.hash.slice(1));
   });
 }
 get('.close').onclick = () => panel.close();
 back.onclick = () => {
   saveScroll();
+  address(listPath, listTitle);
   list(screen, true);
 };
 panel.addEventListener('close', () => {
   if (panel.open) return;
+  address('/', homeTitle);
+  landingGroup = undefined;
+  fullText = undefined;
+  listPath = '/posts/';
+  listTitle = homeTitle;
   window.clearTimeout?.(uptimeTimer);
   lastStatic = '';
   last = undefined;
@@ -550,9 +608,28 @@ reader.addEventListener('click', (e) => {
     goToHash(href.slice(1));
   }
 });
+// Hosts may supplement instant metadata matches with an asynchronous search index.
+let searchRevision = 0;
 input.oninput = () => {
+  const revision = ++searchRevision;
+  fullText = undefined;
   pageIndex = 0;
   renderList();
+  const query = input.value.trim();
+  if (!query || pages || typeof CustomEvent === 'undefined') return;
+  const include = (urls: string[]) => {
+    if (
+      revision !== searchRevision ||
+      !panel.open ||
+      screen !== 'search' ||
+      panel.dataset.view !== 'listing' ||
+      query !== input.value.trim()
+    )
+      return;
+    fullText = new Set(urls.map((url) => decodeURI(new URL(url, location.href).pathname)));
+    renderList();
+  };
+  input.dispatchEvent(new CustomEvent('craft:search', { detail: { query, include } }));
 };
 input.onkeydown = (e) => {
   if (e.key === 'Enter' && !e.isComposing) titles.querySelector<HTMLButtonElement>('.item')?.click();
@@ -815,6 +892,18 @@ document.addEventListener('keydown', (e) => {
   if (loading) return;
   if (flight) {
     if (e.key === 'Escape') stopFlight();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === 'k' && has('search')) {
+    e.preventDefault();
+    if (panel.open) {
+      saveScroll();
+      anchored = undefined;
+      address('/', homeTitle);
+      listPath = '/posts/';
+      listTitle = homeTitle;
+      list('search');
+    } else act('search');
     return;
   }
   if (panel.open && (panel.dataset.view === 'music' || bookIndex.isOpen())) return;
@@ -1139,6 +1228,31 @@ document.addEventListener('visibilitychange', () => {
     scheduleFrame();
   }
 });
+// Run once after layout, translation, camera and the first hit boxes are ready.
+function enterRoom() {
+  if (!destination) return;
+  if (destination.kind === 'post') {
+    const index = books.findIndex((entry) => entry.url === destination.url);
+    list('book', false, -1, true);
+    void read(index, 0, landing);
+  } else if (destination.kind === 'list') {
+    const { row, label } = destination;
+    const options = library.all[row ?? 0];
+    let selection = label ? options.findIndex((group) => group.label === label) : -1;
+    const exact = routeGroup(destination, books);
+    if (exact && options[selection]?.items.join() !== exact.items.join()) {
+      landingGroup = exact;
+      selection = 0;
+    }
+    list(row === undefined ? 'book' : 'row' + row, false, selection);
+  } else if (destination.kind === 'map' && chart) {
+    act('map');
+  } else {
+    const page = get('#document-page article');
+    page.append(landing.querySelector('.static-content')!, credit.cloneNode(true));
+    open('document-page', landing.dataset.title || homeTitle);
+  }
+}
 function frame(now: number) {
   pending = false;
   if (panel.open || document.hidden) return;
@@ -1176,7 +1290,9 @@ function frame(now: number) {
     }
     if (loading(now, canvas, slow)) {
       loading = undefined;
-      if (canvas.width / canvas.height < 1.38) tell(t('左右拖动，看看书架和地图'));
+      enterRoom();
+      landing.replaceChildren();
+      if (!destination && canvas.width / canvas.height < 1.38) tell(t('左右拖动，看看书架和地图'));
     }
     return;
   }

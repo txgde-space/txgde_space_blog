@@ -1,0 +1,45 @@
+---
+import Site from '../layouts/Site.astro';
+import { catalog, shelves } from '../craft/catalog';
+import { translate } from '../craft/i18n';
+import theme from '../craft/theme';
+import { posts } from '../lib/posts';
+
+export function getStaticPaths() {
+  const entries = posts.map((post) => post.entry);
+  return catalog(entries).all.flatMap((groups, row) => {
+    const root = ['categories', 'tags', 'archives'][row];
+    const title = translate(shelves[row], theme.site.lang);
+    // Astro expects decoded path params. Escape separators and reserved characters
+    // without changing the visible label or colliding with another label.
+    const paths = groups.map(({ label }) => {
+      const slug = label.replace(/[^\p{L}\p{N}_-]/gu, (c) => '~' + c.codePointAt(0)!.toString(16) + '~');
+      return root + '/' + slug;
+    });
+    return [
+      { params: { catalog: root }, props: { row, title, paths, groups, index: -1 } },
+      ...paths.map((path, index) => ({
+        params: { catalog: path },
+        props: { row, title, paths, groups, index },
+      })),
+    ];
+  });
+}
+const { row, title, paths, groups, index } = Astro.props;
+const group = groups[index];
+---
+
+<Site title={group?.label ?? title} destination={{ kind: 'list', row, label: group?.label }}>
+  <h1>{group?.label ?? title}</h1>
+  {group
+    ? group.items.map((i) => (
+        <p>
+          <a href={posts[i].entry.url}>{posts[i].entry.title}</a>
+        </p>
+      ))
+    : groups.map(({ label }, i) => (
+        <p>
+          <a href={'/' + paths[i] + '/'}>{label}</a>
+        </p>
+      ))}
+</Site>

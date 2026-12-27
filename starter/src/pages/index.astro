@@ -1,11 +1,5 @@
 ---
-import Room from '../craft/Room.astro';
-import theme from '../craft/theme';
-import { posts } from '../lib/posts';
+import Site from '../layouts/Site.astro';
 ---
 
-<Room
-  {theme}
-  documents={posts.map(({ entry, Content }) => ({ ...entry, Content }))}
-  entries={posts.map((p) => p.entry)}
-/>
+<Site />

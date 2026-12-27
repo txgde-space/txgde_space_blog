@@ -14,7 +14,7 @@ const previous = posts[index - 1],
 const toc = p.headings;
 ---
 
-<Site title={p.title} description={p.description} article>
+<Site title={p.title} description={p.description} destination={{ kind: 'post', url: p.url }}>
   <div class:list={['reading', { solo: !toc.length }]}>
     {toc.length > 0 && (
       <aside class="toc panel">
@@ -44,9 +44,6 @@ const toc = p.headings;
           <span>
             <Clock />
             {p.minutes} 分钟阅读
-          </span>
-          <span id="busuanzi_container_page_pv" style="display:none">
-            <span id="busuanzi_value_page_pv"></span> 次阅读
           </span>
           <a href={categoryUrl(p.categories.join('/'))}>
             <Folder />
@@ -88,43 +85,3 @@ const toc = p.headings;
     </article>
   </div>
 </Site>
-<script>
-  for (const image of document.querySelectorAll<HTMLImageElement>('.prose img')) {
-    const fallback = () => {
-      const link = document.createElement('a');
-      link.href = image.src;
-      link.className = 'missing-image';
-      link.textContent = '图片加载失败，打开原图 ↗';
-      if (!image.closest('a')) image.replaceWith(link);
-    };
-    if (image.complete && !image.naturalWidth) fallback();
-    else image.addEventListener('error', fallback, { once: true });
-  }
-  for (const pre of document.querySelectorAll<HTMLElement>('.prose pre')) {
-    const box = document.createElement('div');
-    box.className = 'codeblock';
-    pre.before(box);
-    const button = document.createElement('button');
-    button.textContent = '复制';
-    button.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(pre.innerText);
-        button.textContent = '已复制';
-      } catch {
-        button.textContent = '请手动复制';
-      }
-      setTimeout(() => (button.textContent = '复制'), 1800);
-    };
-    box.append(pre, button);
-  }
-  const items = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a'));
-  const headings = items.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
-  function highlight() {
-    const index = headings.findLastIndex((h) => h && h.getBoundingClientRect().top < 130);
-    items.forEach((a, i) => a.classList.toggle('current', i === index));
-  }
-  if (items.length) {
-    highlight();
-    window.addEventListener('scroll', highlight, { passive: true });
-  }
-</script>

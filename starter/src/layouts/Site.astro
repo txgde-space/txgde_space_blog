@@ -1,0 +1,31 @@
+---
+import Room from '../craft/Room.astro';
+import type { RoomPage } from '../craft/route';
+import theme from '../craft/theme';
+import { translate } from '../craft/i18n';
+import { posts } from '../lib/posts';
+
+type Props = RoomPage;
+const entries = posts.map((p) => p.entry);
+---
+
+<Room
+  {theme}
+  {...Astro.props}
+  documents={posts.map(({ entry, Content }) => ({ ...entry, Content }))}
+  {entries}
+>
+  <slot>
+    <nav>
+      <a href="/categories/">{translate('文章分类', theme.site.lang)}</a>
+      <a href="/tags/">{translate('热门标签', theme.site.lang)}</a>
+      <a href="/archives/">{translate('年度归档', theme.site.lang)}</a>
+    </nav>
+    <h1>{Astro.props.title || theme.site.title}</h1>
+    {entries.map((p) => (
+      <p>
+        <time>{p.day}</time>　<a href={p.url}>{p.title}</a>
+      </p>
+    ))}
+  </slot>
+</Room>

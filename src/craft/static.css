@@ -1,0 +1,65 @@
+/* Keep the same HTML readable when scripting is disabled. */
+.interactive #static-page,
+html:not(.interactive) body > :is(.room, #generation, dialog) {
+  display: none;
+}
+html:not(.interactive) {
+  overflow: auto;
+  background: #281c23;
+}
+html:not(.interactive) body {
+  position: static;
+  width: auto;
+  height: auto;
+}
+#static-page {
+  max-width: 54rem;
+  margin: 2rem auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: #412419;
+  background: #ffedc4;
+  border: 6px double #ae7540;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+#static-page a {
+  color: #80351f;
+  text-decoration: underline;
+}
+#static-page :is(nav, .meta, .row-tags, .pills, .social) {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+#static-page :is(.archive-row, .friend, .toc a) {
+  display: block;
+}
+#static-page :is(article, .entry) {
+  padding: 0;
+  overflow: visible;
+}
+#static-page :is(svg, .friend img) {
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+#static-page img {
+  max-width: 100%;
+  height: auto;
+}
+#static-page .pager {
+  margin: 1.5rem 0;
+}
+#static-page .entry h3 {
+  margin: 0.5rem 0;
+}
+#static-page .entry time {
+  font-weight: normal;
+  margin-right: 1rem;
+}
+#static-page .archive-row > * {
+  margin-right: 0.7rem;
+}
+#static-page .craft-credits {
+  border-top: 1px solid #ae7540;
+  padding-top: 1em;
+}

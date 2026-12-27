@@ -10,21 +10,10 @@ export const contact = {
   email: 'mailto:tongxuguang23@icloud.com',
 };
 
-// 普通版首页和导航。作者、头像、标语与备案信息和书房共用。
-export const classic = {
-  title: 'Thouの空间',
-  pageSize: 10,
-  nav: [
-    ['文章', '/posts/'],
-    ['归档', '/archives/'],
-    ['分类', '/categories/'],
-    ['标签', '/tags/'],
-    ['友链', '/friends/'],
-    ['关于', '/about/'],
-  ],
-};
-if (!Number.isSafeInteger(classic.pageSize) || classic.pageSize < 1)
-  throw Error('classic.pageSize 需要正整数');
+// 保留旧分页链接的文章范围，与书中每页的行数分开设置。
+export const legacyPageSize = 10;
+if (!Number.isSafeInteger(legacyPageSize) || legacyPageSize < 1)
+  throw Error('legacyPageSize 需要正整数');
 
 export default {
   site: {

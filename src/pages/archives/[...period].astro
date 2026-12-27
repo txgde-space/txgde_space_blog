@@ -5,19 +5,26 @@ import { years, months, posts, pageSize } from '../../lib/blog';
 export function getStaticPaths() {
   return [...years, ...months, ['', posts] as [string, typeof posts]].flatMap(([key, list]) => {
     const title = key.replace('/', ' 年 ') + (key.length === 4 ? ' 年' : key ? ' 月' : '文章归档');
-    const base = key ? [{ params: { period: key }, props: { title, list } }] : [];
+    const base = key
+      ? [{ params: { period: key }, props: { title, label: key.length === 4 ? key : title, list } }]
+      : [];
     for (let i = 1; i * pageSize < list.length; i++) {
+      const pageTitle = title + ' · 第 ' + (i + 1) + ' 页';
       base.push({
         params: { period: (key ? key + '/' : '') + 'page/' + (i + 1) },
-        props: { title, list: list.slice(i * pageSize, (i + 1) * pageSize) },
+        props: {
+          title: pageTitle,
+          label: pageTitle,
+          list: list.slice(i * pageSize, (i + 1) * pageSize),
+        },
       });
     }
     return base;
   });
 }
-const { title, list } = Astro.props;
+const { title, label, list } = Astro.props;
 ---
 
-<Site title={title}>
+<Site title={title} destination={{ kind: 'list', row: 2, label, urls: list.map((p) => p.url) }}>
   <Timeline title={title} list={list} parent="/archives/" label="全部归档" />
 </Site>

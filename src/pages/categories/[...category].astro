@@ -7,7 +7,7 @@ export function getStaticPaths() {
     Array.from({ length: Math.ceil(list.length / pageSize) }, (_, i) => ({
       params: { category: category + (i ? '/page/' + (i + 1) : '') },
       props: {
-        title: category.replaceAll('/', ' / '),
+        title: category.replaceAll('/', ' / ') + (i ? ' · 第 ' + (i + 1) + ' 页' : ''),
         list: i ? list.slice(i * pageSize, (i + 1) * pageSize) : list,
       },
     })),
@@ -16,6 +16,6 @@ export function getStaticPaths() {
 const { title, list } = Astro.props;
 ---
 
-<Site title={title}>
+<Site title={title} destination={{ kind: 'list', row: 0, label: title, urls: list.map((p) => p.url) }}>
   <Timeline title={title} list={list} parent="/categories/" label="全部分类" />
 </Site>

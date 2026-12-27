@@ -1,142 +1,45 @@
 ---
-import Credits from '../craft/Credits.astro';
-import '@fontsource-variable/space-grotesk';
-import '@fontsource-variable/jetbrains-mono';
-import '../styles/site.css';
-import { Moon, Sun, Menu, X, ArrowUp, Rss } from '@lucide/astro';
-import config from '../craft/theme';
-import { author, classic } from '../../craft.config';
-import Search from '../components/Search.astro';
-import { avatar, name, summary } from '../lib/blog';
-interface Props {
-  title?: string;
-  description?: string;
-  article?: boolean;
-}
-const { title, description = summary, article = false } = Astro.props;
-const { nav } = classic;
-const { siteInfo, navigation, site } = config;
-const active = (href: string) =>
-  Astro.url.pathname.startsWith(href) || (href === '/posts/' && Astro.url.pathname.startsWith('/page/'));
-const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
+import theme from '../craft/theme';
+import { Content, frontmatter } from '../../source/friends/index.md';
+import Room from '../craft/Room.astro';
+import { avatar, posts } from '../lib/blog';
+import type { RoomPage } from '../craft/route';
+import { normalizeFriends, normalizePost } from '../craft/content';
+import { parse } from 'yaml';
+import data from '../../source/_data/links.yml?raw';
+
+type Props = Omit<RoomPage, 'image'>;
+const entries = posts.map((p) => normalizePost(p, p.url, p.minutes));
+const documents = [...posts, { url: '/friends/', title: frontmatter.title, Content }];
+const friends = [...normalizeFriends(parse(data)), ...theme.friends];
 ---
 
-<!doctype html>
-<html lang={site.lang}>
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? title + ' · ' + name : name}</title>
-    <meta name="description" content={description} />
-    <meta property="og:title" content={title || name} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
-    <meta property="og:type" content={article ? 'article' : 'website'} />
-    <meta property="og:image" content={new URL(avatar, Astro.site)} />
-    <link rel="canonical" href={canonical} />
-    {site.favicon && <link rel="icon" href={site.favicon} />}
-    {navigation.rss && (
-      <link rel="alternate" type="application/rss+xml" href={navigation.rss} title={name} />
+<Room {theme} {entries} {documents} {friends} image={avatar} {...Astro.props}>
+  <slot />
+  <Fragment slot="tracking">
+    {Astro.props.destination?.kind === 'post' && (
+      <span data-page-counter id="busuanzi_container_page_pv" style="display:none">
+        · <span id="busuanzi_value_page_pv"></span> 次阅读
+      </span>
     )}
-    <script is:inline>
-      try {
-        document.documentElement.dataset.theme = localStorage.getItem('thou-theme') || 'light';
-      } catch {}
-    </script>
-  </head>
-  <body id="top">
-    <a href="#content" class="skip">
-      跳到正文
-    </a>
-    <header class="mast">
-      <div class="wrap bar">
-        <a href="/" class="brand">
-          <img src={config.profile?.avatar ?? avatar} width="35" height="35" alt="" />
-          {name}
-        </a>
-        <nav id="nav" aria-label="主导航">
-          {nav.map(([text, href]) => (
-            <a href={href} aria-current={active(href) ? 'page' : undefined}>
-              {text}
-            </a>
-          ))}
-        </nav>
-        <div class="actions">
-          <Search />
-          <button class="theme" title="切换明暗模式" aria-label="切换明暗模式">
-            <Moon size={21} />
-            <Sun size={21} />
-          </button>
-          <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="导航菜单">
-            <Menu />
-            <X />
-          </button>
-        </div>
-      </div>
-    </header>
-    <main class="wrap" id="content">
-      <slot />
-    </main>
-    <footer class="wrap">
-      <div class="footline">
-        <span>
-          © {siteInfo?.since && siteInfo.since.slice(0, 4) + '–'}
-          {new Date().getFullYear()} {author}
-        </span>
-        {navigation.rss && (
-          <a href={navigation.rss}>
-            <Rss size={14} /> RSS
-          </a>
-        )}
-        <a class="to-top" href="#top">
-          回到顶部 <ArrowUp size={15} />
-        </a>
-      </div>
-      <div class="legal">
-        {siteInfo?.counter === 'vercount' && (
-          <>
-            <span id="busuanzi_container_site_pv" style="display:none">访问量 <span id="busuanzi_value_site_pv"></span></span>
-            <span id="busuanzi_container_site_uv" style="display:none">访客数 <span id="busuanzi_value_site_uv"></span></span>
-          </>
-        )}
-        {siteInfo?.records?.map(({ name, url }) => (
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            {name}
-          </a>
-        ))}
-        <a
-          href="https://www.upyun.com/?utm_source=lianmeng&amp;utm_medium=referral"
-          target="_blank"
-          rel="noopener"
-        >
-          <img src="/images/upyun.svg" loading="lazy" width="58" height="22" alt="又拍云" />
-        </a>
-      </div>
-      <Credits />
-    </footer>
-    <script>
-      const theme = document.querySelector<HTMLButtonElement>('.theme')!;
-      theme.onclick = () => {
-        const data = document.documentElement.dataset;
-        data.theme = data.theme === 'dark' ? 'light' : 'dark';
-        try {
-          localStorage.setItem('thou-theme', data.theme);
-        } catch {}
-      };
-      const menu = document.querySelector<HTMLButtonElement>('#menu')!;
-      const nav = document.getElementById('nav')!;
-      function toggle(open: boolean) {
-        menu.setAttribute('aria-expanded', String(open));
-        nav.classList.toggle('open', open);
-      }
-      menu.onclick = () => toggle(!nav.classList.contains('open'));
-      document.addEventListener('click', (e) => {
-        if (!menu.contains(e.target as Node)) toggle(false);
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') toggle(false);
-      });
-    </script>
     <script is:inline src="/js/site-counter.js" defer></script>
-  </body>
-</html>
+    <script is:inline data-fulltext>
+      (() => {
+        let timer;
+        document.querySelector('.filters input').addEventListener('craft:search', ({ detail }) => {
+          clearTimeout(timer);
+          timer = setTimeout(async () => {
+            try {
+              const index = await import('/pagefind/pagefind.js');
+              const { results } = await index.search(detail.query);
+              const matches = await Promise.all(results.slice(0, 50).map((hit) => hit.data()));
+              detail.include(matches.map((hit) => hit.url));
+            } catch {
+              // Dev previews without a built index still search titles, descriptions and tags.
+            }
+          }, 150);
+        });
+      })();
+    </script>
+  </Fragment>
+</Room>

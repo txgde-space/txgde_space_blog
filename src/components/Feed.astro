@@ -1,117 +1,29 @@
 ---
-import { getImage } from 'astro:assets';
-import {
-  ArrowRight,
-  CalendarDays,
-  Clock,
-  Hash,
-  Folder,
-  Tags,
-  ChevronRight,
-  ChevronLeft,
-  NotebookText,
-} from '@lucide/astro';
-import covers from '../assets/covers.png';
-import { posts, tags, pageSize, pageUrl, tagUrl, categoryUrl, topCategories } from '../lib/blog';
+import { posts, pageSize, pageUrl } from '../lib/blog';
 const { page = 1 } = Astro.props;
 const total = Math.ceil(posts.length / pageSize);
 const visible = posts.slice((page - 1) * pageSize, page * pageSize);
-const sheet = await getImage({ src: covers, format: 'webp', width: 1000, quality: 87 });
 ---
 
-<div class="columns">
-  <section class="feed">
-    <div class="section-head">
-      <h2>
-        <NotebookText size={23} />
-        {page === 1 ? '最新文章' : '往期文章'}
-      </h2>
-      <a href="/archives/">
-        全部文章 <ArrowRight size={16} />
-      </a>
-    </div>
-    {visible.map((p) => (
-      <article class="entry">
-        <a class="cover" href={p.url} aria-hidden="true" tabindex="-1">
-          <span
-            style={{
-              backgroundImage: 'url(' + sheet.src + ')',
-              backgroundPosition: (p.cover % 2) * 100 + '% ' + Math.floor(p.cover / 2) * 50 + '%',
-            }}
-          ></span>
-        </a>
-        <div class="info">
-          <div class="meta">
-            <time datetime={p.day}>
-              <CalendarDays />
-              {p.day}
-            </time>
-            <span>
-              <Clock />
-              {p.minutes} 分钟阅读
-            </span>
-          </div>
-          <h3>
-            <a href={p.url}>{p.display}</a>
-          </h3>
-          <p>{p.description}</p>
-          <div class="row-tags">
-            {p.tags.slice(0, 3).map((t) => (
-              <a href={tagUrl(t)}>
-                <Hash size={13} />
-                {t}
-              </a>
-            ))}
-          </div>
-        </div>
-      </article>
-    ))}
-    <nav class="pager" aria-label="文章分页">
-      {page > 1 && (
-        <a href={pageUrl(page - 1)} aria-label="上一页">
-          <ChevronLeft size={17} />
-        </a>
-      )}
-      {Array.from({ length: total }, (_, i) => (
-        <a href={pageUrl(i + 1)} aria-current={i + 1 === page ? 'page' : undefined}>
-          {i + 1}
-        </a>
-      ))}
-      {page < total && (
-        <a href={pageUrl(page + 1)} aria-label="下一页">
-          <ChevronRight size={17} />
-        </a>
-      )}
-    </nav>
-  </section>
-  <aside class="sidebar">
-    <section class="panel">
-      <h2>
-        <Folder size={20} />
-        文章分类
-      </h2>
-      {topCategories.map(([label, list]) => (
-        <a class="category" href={categoryUrl(label)}>
-          <span>{label}</span>
-          <small>{list.length}</small>
-        </a>
-      ))}
-    </section>
-    <section class="panel">
-      <h2>
-        <Tags size={20} />
-        热门标签
-      </h2>
-      <div class="pills">
-        {tags.slice(0, 15).map(([t]) => (
-          <a class="pill" href={tagUrl(t)}>
-            {t}
-          </a>
-        ))}
-      </div>
-      <a href="/tags/" class="more">
-        全部标签 <ArrowRight size={15} />
-      </a>
-    </section>
-  </aside>
-</div>
+<nav>
+  <a href="/archives/">归档</a>
+  <a href="/categories/">分类</a>
+  <a href="/tags/">标签</a>
+  <a href="/friends/">友链</a>
+</nav>
+<h1>文章目录</h1>
+{visible.map((p) => (
+  <div class="entry">
+    <h3>
+      <time datetime={p.day}>{p.day}</time>
+      <a href={p.url}>{p.title}</a>
+    </h3>
+  </div>
+))}
+<nav class="pager" aria-label="文章分页">
+  {Array.from({ length: total }, (_, i) => (
+    <a href={pageUrl(i + 1)} aria-current={i + 1 === page ? 'page' : undefined}>
+      {i + 1}
+    </a>
+  ))}
+</nav>

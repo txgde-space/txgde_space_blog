@@ -7,8 +7,11 @@ export function getStaticPaths() {
     params: { number: String(i + 2) },
   }));
 }
+const page = Number(Astro.params.number);
+const title = '第 ' + page + ' 页';
+const urls = posts.slice((page - 1) * pageSize, page * pageSize).map((p) => p.url);
 ---
 
-<Site title={'第 ' + Astro.params.number + ' 页'}>
-  <Feed page={Number(Astro.params.number)} />
+<Site {title} destination={{ kind: 'list', label: title, urls }}>
+  <Feed {page} />
 </Site>

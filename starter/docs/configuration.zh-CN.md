@@ -2,7 +2,7 @@
 
 🌏 [English](configuration.md) / **简体中文**
 
-AstroCraft 用 Astro 生成纯静态页面，不需要数据库或后端。首页是可交互的像素书房，每篇文章同时生成独立页面（`/posts/<slug>/`），并带有纯文字目录（`/posts/`）和 RSS（`/rss.xml`）。默认部署在域名根路径（`/`）。
+AstroCraft 用 Astro 生成纯静态页面，不需要数据库或后端。文章链接（`/posts/<slug>/`）会在书房里直接打开正文。目录（`/posts/`）、分类（`/categories/`）、标签（`/tags/`）和归档（`/archives/`）会打开相应书目，关闭后回到首页。每个地址都保留静态 HTML，禁用脚本也可阅读。RSS 地址为 `/rss.xml`。默认部署在域名根路径（`/`）。
 
 ## 本地开发与构建
 

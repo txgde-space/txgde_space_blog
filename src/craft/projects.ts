@@ -59,3 +59,15 @@ export async function resolveProjects(config?: Projects, request = fetch): Promi
     return defaults.slice(0, limit);
   }
 }
+
+// Each static route renders a room. Share the in-flight request within a build.
+const projectLists = new WeakMap<Projects, Promise<Project[]>>();
+export function roomProjects(config?: Projects) {
+  if (!config) return [];
+  let pending = projectLists.get(config);
+  if (!pending) {
+    pending = resolveProjects(config);
+    projectLists.set(config, pending);
+  }
+  return pending;
+}

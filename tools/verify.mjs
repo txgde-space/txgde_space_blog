@@ -19,6 +19,10 @@ for (const file of files) {
   const base = new URL('/' + file, origin);
   const canonical = new URL($('link[rel=canonical]').attr('href'));
   assert.equal(canonical.origin, origin);
+  assert.equal($('#world').length, 1, file);
+  assert.equal($('#static-page').length, 1, file);
+  assert.equal($('.mast, .footline').length, 0, file);
+  if (file !== 'index.html') assert.ok($('#static-page').attr('data-destination'), file);
   assert.equal(resolve(canonical), file);
   assert.equal($('script[src="/js/site-counter.js"]').length, 1);
   for (const key of ['site_pv', 'site_uv']) assert.equal($('#busuanzi_value_' + key).length, 1, file);

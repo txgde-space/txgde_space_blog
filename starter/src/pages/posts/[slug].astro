@@ -1,56 +1,29 @@
 ---
-import Credits from '../../craft/Credits.astro';
-import ReaderLanguage from '../../ReaderLanguage.astro';
+import Site from '../../layouts/Site.astro';
 import { translate } from '../../craft/i18n';
 import theme from '../../craft/theme';
 import { posts } from '../../lib/posts';
-import '../../reader.css';
-const archive = translate('文章归档', theme.site.lang);
 export function getStaticPaths() {
   return posts.map(({ slug }, index) => ({ params: { slug }, props: { index } }));
 }
 const { entry, Content, headings } = posts[Astro.props.index];
 ---
 
-<html lang={theme.site.lang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{entry.title} · {theme.site.title}</title>
-    <meta name="description" content={entry.description || theme.site.description} />
-    {theme.site.favicon && <link rel="icon" href={theme.site.favicon} />}
-    <link rel="canonical" href={new URL(entry.url, theme.site.url)} />
-  </head>
-  <body class="reading">
-    <nav>
-      <a href="/">← {theme.site.title}</a>{' '}
-      <a href="/posts/" data-reader-label="archive">
-        {archive}
-      </a>
-    </nav>
-    <div class:list={['spread', { indexed: headings.length > 0 }]}>
-      {headings.length > 0 && (
-        <aside aria-labelledby="contents">
-          <h2 id="contents" data-reader-label="contents">
-            {translate('文章目录', theme.site.lang)}
-          </h2>
-          {headings.map((h) => (
-            <a href={'#' + h.slug} style={{ paddingLeft: (h.depth - 1) * 12 + 'px' }}>
-              {h.text}
-            </a>
-          ))}
-        </aside>
-      )}
-      <article>
-        <h1>{entry.title}</h1>
-        <time>{entry.day}</time> · {entry.minutes}{' '}
-        <span data-reader-label="minutes">{translate('分钟阅读', theme.site.lang)}</span>
-        <div class="prose">
-          <Content />
-        </div>
-      </article>
-    </div>
-    <Credits />
-    <ReaderLanguage />
-  </body>
-</html>
+<Site title={entry.title} description={entry.description} destination={{ kind: 'post', url: entry.url }}>
+  <div class="reading">
+    <a href="/posts/">{translate('文章归档', theme.site.lang)}</a>
+    <h1>{entry.title}</h1>
+    <time>{entry.day}</time> · {entry.minutes} {translate('分钟阅读', theme.site.lang)}
+    {headings.length > 0 && (
+      <aside class="toc">
+        <h2>{translate('文章目录', theme.site.lang)}</h2>
+        {headings.map((h) => (
+          <a href={'#' + h.slug}>{h.text}</a>
+        ))}
+      </aside>
+    )}
+    <article class="prose">
+      <Content />
+    </article>
+  </div>
+</Site>

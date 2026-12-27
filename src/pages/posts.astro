@@ -1,10 +1,8 @@
 ---
 import Site from '../layouts/Site.astro';
-import Hero from '../components/Hero.astro';
 import Feed from '../components/Feed.astro';
 ---
 
-<Site>
-  <Hero />
+<Site title="文章目录" destination={{ kind: 'list' }}>
   <Feed />
 </Site>

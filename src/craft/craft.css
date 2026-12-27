@@ -1613,3 +1613,30 @@ dialog[data-view='letter'] .binding h1 {
 @media (prefers-reduced-motion: no-preference) {
   dialog.arrived[data-view='letter'] .paper { animation: ink-in 155ms ease-out both; }
 }
+
+dialog[data-view='document-page'] { width: min(820px, 93cqw); }
+#document-page { overflow-y: auto; min-height: 0; }
+#document-page .social { display: flex; gap: 16px; margin-top: 1em; }
+#document-page img { max-width: 100%; }
+:is(.titles, article) .craft-credits {
+  text-align: center;
+  padding: 8px 0;
+  --muted: #795136;
+  --accent: #833815;
+}
+.night :is(.titles, article) .craft-credits {
+  --muted: #d7b692;
+  --accent: #ffcf76;
+}
+.code-block { position: relative; }
+.code-block pre { padding-top: 32px; }
+.code-block button {
+  position: absolute;
+  inset: 4px 6px auto auto;
+  padding: 2px 8px;
+  background: #38251c;
+  border: 1px solid #c08b54;
+  color: #ffe5ae;
+  font-size: 12px;
+}
+.code-block button:hover { background: #754027; }

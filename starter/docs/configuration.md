@@ -2,7 +2,7 @@
 
 🌏 **English** / [简体中文](configuration.zh-CN.md)
 
-AstroCraft generates a static site with Astro—no database or backend needed. The home page is an interactive pixel-art study room on Canvas, while every post also builds to its own static URL (`/posts/<slug>/`) alongside a plain-text archive (`/posts/`) and an RSS feed (`/rss.xml`). It assumes root-path (`/`) hosting by default.
+AstroCraft generates a static site with Astro—no database or backend needed. Each post URL (`/posts/<slug>/`) opens the reader in the study. The list (`/posts/`), categories (`/categories/`), tags (`/tags/`) and archive (`/archives/`) open the corresponding book. Closing the book returns to `/`. Each route includes readable static HTML for browsers without JavaScript. The feed remains at `/rss.xml`. It assumes root-path (`/`) hosting by default.
 
 ## Local Setup & Build
 

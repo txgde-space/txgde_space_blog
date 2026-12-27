@@ -27,21 +27,19 @@ description: 一句话概括本文。
 tags: [Linux, Ubuntu]
 categories: [瞎折腾]
 draft: true
-cover: 4
 ---
 ```
 
 - 设为 `draft: false` 后进入构建。日期按 UTC+8 处理，文件名和日期决定永久链接。保留已有文件名的大小写、空格和标点。可选的 `slug` 可指定最后一段路径。
-- `shortTitle` 用于列表和相邻文章导航，正文、分享标题和 RSS 保留完整标题。
-- `cover` 是文章配图的序号。0 对应潜艇，1 对应电脑，2 对应射电望远镜，3 对应货轮，4 对应窗边的猫，5 对应城堡。不填时由站点分配。
+- `shortTitle` 可用于静态归档和相邻文章链接，书房使用完整标题。
 - 友链读取 `source/_data/links.yml`，按列表顺序显示。申请说明保存在 `source/friends/index.md`。
-- 文章列表页插画位于 `src/assets/twilight.png`，文章封面图集位于 `src/assets/covers.png`。[插画生成记录](docs/artwork.md) 包含原始提示词。
-- 全站样式在 `src/styles/site.css`，导航及页脚在 `src/layouts/Site.astro`，主页介绍在 `src/components/Hero.astro` 及 `src/lib/blog.ts`。
+- 文章和目录都生成可直接阅读的静态 HTML。禁用 JavaScript 时显示正文和链接，RSS 和原有地址继续可用。
+- 书房布局位于 `src/craft/Room.astro`，站点数据由 `src/layouts/Site.astro` 传入，静态阅读样式位于 `src/craft/static.css`。
 - 历史文章仍依赖原来的外部图床。执行 `npm run audit:images` 可单独检查图片响应。该操作会访问外部主机，未纳入自动构建。
 
 ## 验证与发布
 
-`npm run check` 执行类型检查、统计脚本测试、静态构建、中文索引、站内链接及资源检查、26 个原始永久链接测试、分页、RSS 与友链核对，再用内存 DOM 测试菜单、主题和搜索。浏览器里的搜索可用 Ctrl+K 或 ⌘K 打开。
+`npm run check` 执行类型检查、统计脚本测试、静态构建、中文索引、站内链接及资源检查、26 个原始永久链接测试、分页、RSS 与友链核对，再用内存 DOM 测试路由直达、翻页、关闭和搜索。浏览器里的搜索可用 Ctrl+K 或 ⌘K 打开。
 
 Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录 `dist`。构建和发布均无需 Hexo。原版最后一次提交为 `2b4e760`。正式域名以外不会加载原站统计脚本。历史 Hexo 版本的操作记录见 [旧站维护记录](docs/maintenance-2026-09.md)。
 
@@ -64,7 +62,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 手机竖持时，书房和阅读面板默认横向显示，不依赖系统自动旋转。竖屏进入时会短暂显示向左旋转手机的提示，轻触即可收起。设置 `features: { 'rotate-hint': false }` 可单独关闭提示。设置 `scene.mobileLandscape: false` 可跟随窗口方向。文章列表和正文使用加大的书页，手机横屏时工具栏会收紧。书房与地图分别支持双指缩放与平移。手机倾斜时可产生视差，转到横屏后会重新校准，需要方向权限时点右上角的手机图标开启。手机视差由 `components.tilt.settings.defaultOn` 控制，默认开启，读者选择优先。设置 `features.tilt: false` 可关闭功能并隐藏按钮。
 
-右上角的 **EN** 和 **中** 按钮可即时切换书房界面语言。默认值由 `site.lang` 指定，浏览器记住读者上次选择。设置 `features.language: false` 可固定使用默认语言。文章内容、自定义标签和普通版页面保留原文。
+右上角的 **EN** 和 **中** 按钮可即时切换书房界面语言。默认值由 `site.lang` 指定，浏览器记住读者上次选择。设置 `features.language: false` 可固定使用默认语言。文章内容和自定义标签保留原文。
 
 右上角还有昼夜切换和全屏按钮。昼夜切换同时改变书房、桌书与阅读面板的配色。灯笼与蜡烛在夜间点亮。设置 `features.search: false` 会同时关闭桌面放大镜与搜索快捷键。地图手势、放大镜、开合动画与夜间配色分别在 `src/craft/` 下的 `map-view.ts`、`magnifier.ts`、`opening.ts` 和 `night.css` 中维护。
 
@@ -76,7 +74,7 @@ Vercel 配置使用 Astro、Node 24、`npm ci`、`npm run check` 和输出目录
 
 窗景独立放在 [src/craft/scenery/](src/craft/scenery/)。在 [craft.config.ts](craft.config.ts) 的 `scene` 中设置 `window: 'random'`，从风车湖谷、樱花溪谷、雪松木屋和海岬灯塔中随机选择。点窗户可以切换。也可固定为 `window: 'snow'` 或限定为 `window: ['cherry', 'coast']`。见[昼夜对照图](docs/window-scenes.png)和[窗景扩展方法](starter/docs/configuration.zh-CN.md#窗景scenewindow)。
 
-普通版配置也在 `craft.config.ts`，其中 `classic` 指定普通版标题、每页篇数和导航，`author`、`avatar`、`summary`、`contact`、`siteInfo` 与书房共用。普通版关于页的文字在 [source/about/index.md](source/about/index.md)，友链指南中的站点名片在 [source/friends/index.md](source/friends/index.md) 手动维护。普通版布局与插画、正式站统计脚本的域名限制保留在宿主博客中，不随独立模板导出。
+所有入口共用像素书房。直接打开文章地址会展开正文，点左上角回到书目，点右上角关闭后回到首页。归档、分类、标签、年月和旧分页地址保留原有文章范围。`legacyPageSize` 控制旧分页地址，书内分页仍由 `posts.perPage` 控制。关于页和友链说明分别保存在 [source/about/index.md](source/about/index.md) 和 [source/friends/index.md](source/friends/index.md)。
 
 进入书房时，本次选中的窗景会先铺满屏幕，中央的区块逐渐生成。进度表示已生成的区块比例。设置 `scene.loading: false` 或开启系统的减少动态效果选项可跳过动画。
 
